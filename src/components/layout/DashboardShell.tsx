@@ -176,7 +176,10 @@ export function DashboardShell({
     }
 
     let active = true;
+    let refreshing = false;
     const refreshOfflineMusterCounts = async (sync = false) => {
+      if (!active || refreshing || document.visibilityState === "hidden") return;
+      refreshing = true;
       try {
         await musterOfflineStore.purgeExpiredSnapshots();
         let items = await musterOfflineStore.listMarks();
@@ -204,6 +207,8 @@ export function DashboardShell({
         }
       } catch {
         if (active) setOfflineMusterCounts({ owned: 0, foreign: 0, failed: true });
+      } finally {
+        refreshing = false;
       }
     };
 
@@ -248,48 +253,102 @@ export function DashboardShell({
     }
 
     let active = true;
+    let controller: AbortController | null = null;
     const loadActiveMusterEvents = async () => {
-      if (document.hidden) return;
+      if (!active || document.visibilityState === "hidden" || controller) return;
+      const requestController = new AbortController();
+      controller = requestController;
       try {
-        const response = await fetch("/api/muster/active", { cache: "no-store" });
+        const response = await fetch("/api/muster/active", {
+          cache: "no-store",
+          signal: requestController.signal,
+        });
         const body: unknown = await response.json();
         if (!response.ok) throw new Error("Unable to read active emergency status");
         const events = parseActiveMusterEvents(body);
-        if (!active) return;
+        if (!active || requestController.signal.aborted) return;
         setActiveMusterEvents(events);
         setMusterBannerError(false);
-      } catch {
-        if (active) setMusterBannerError(true);
+      } catch (error) {
+        if (
+          active &&
+          !requestController.signal.aborted &&
+          !(error instanceof DOMException && error.name === "AbortError")
+        ) {
+          setMusterBannerError(true);
+        }
+      } finally {
+        if (controller === requestController) controller = null;
       }
     };
 
     void loadActiveMusterEvents();
     const timer = window.setInterval(() => void loadActiveMusterEvents(), 15_000);
     const handleVisibility = () => {
-      if (!document.hidden) void loadActiveMusterEvents();
+      if (document.visibilityState === "hidden") {
+        controller?.abort();
+        controller = null;
+      } else {
+        void loadActiveMusterEvents();
+      }
     };
     document.addEventListener("visibilitychange", handleVisibility);
     return () => {
       active = false;
+      controller?.abort();
+      controller = null;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
   }, [currentUser?.organizationId]);
 
   useEffect(() => {
+    const controller = new AbortController();
     const loadBadges = async () => {
-      const results = await Promise.allSettled([
-        fetch("/api/approvals").then((res) => res.json()),
-        fetch("/api/self-checkin/sessions").then((res) => res.json()),
-      ]);
-      const approvals = results[0].status === "fulfilled" ? results[0].value.data : undefined;
-      const queue = results[1].status === "fulfilled" ? results[1].value.data : undefined;
-      setBadges({
-        approvals: Array.isArray(approvals) ? approvals.filter((item) => item.status === "PENDING").length : undefined,
-        queue: Array.isArray(queue) ? queue.length : undefined,
-      });
+      if (document.visibilityState === "hidden") return;
+      try {
+        const responses = await Promise.all([
+          fetch("/api/approvals", { cache: "no-store", signal: controller.signal }),
+          fetch("/api/self-checkin/sessions", { cache: "no-store", signal: controller.signal }),
+        ]);
+        if (responses.some((response) => !response.ok)) return;
+        const [approvalsBody, queueBody]: unknown[] = await Promise.all(
+          responses.map((response) => response.json())
+        );
+        if (controller.signal.aborted) return;
+        const approvals =
+          approvalsBody !== null &&
+          typeof approvalsBody === "object" &&
+          "data" in approvalsBody &&
+          Array.isArray(approvalsBody.data)
+            ? approvalsBody.data
+            : undefined;
+        const queue =
+          queueBody !== null &&
+          typeof queueBody === "object" &&
+          "data" in queueBody &&
+          Array.isArray(queueBody.data)
+            ? queueBody.data
+            : undefined;
+        setBadges((current) => ({
+          approvals: Array.isArray(approvals)
+            ? approvals.filter(
+                (item): item is { status: string } =>
+                  item !== null &&
+                  typeof item === "object" &&
+                  "status" in item &&
+                  typeof item.status === "string" &&
+                  item.status === "PENDING"
+              ).length
+            : current.approvals,
+          queue: Array.isArray(queue) ? queue.length : current.queue,
+        }));
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === "AbortError")) return;
+      }
     };
     void loadBadges();
+    return () => controller.abort();
   }, [pathname]);
 
   useEffect(() => {

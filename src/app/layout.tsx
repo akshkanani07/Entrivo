@@ -73,7 +73,7 @@ export default async function RootLayout({
             __html: `(() => {
   const getPreference = () => {
     const savedTheme = document.cookie.match(/(?:^|;\\s*)${THEME_COOKIE_NAME}=(system|light|dark)(?:;|$)/);
-    return savedTheme ? savedTheme[1] : "dark";
+    return savedTheme ? savedTheme[1] : "system";
   };
   const colorScheme = window.matchMedia("(prefers-color-scheme: light)");
   const applyTheme = () => {

@@ -4,6 +4,25 @@ import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { Bell, Check, ExternalLink, Loader2, Mail, ShieldAlert, UserCheck, CheckCircle2 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { z } from "zod";
+
+const notificationItemSchema = z.object({
+  id: z.string(),
+  channel: z.string(),
+  event: z.string(),
+  title: z.string(),
+  body: z.string(),
+  data: z
+    .object({ url: z.string().optional(), qrPassUrl: z.string().optional() })
+    .nullable()
+    .catch(null),
+  readAt: z.string().nullable(),
+  createdAt: z.string(),
+});
+const notificationResponseSchema = z.object({
+  success: z.literal(true),
+  data: z.array(notificationItemSchema),
+});
 
 interface NotificationItem {
   id: string;
@@ -11,7 +30,7 @@ interface NotificationItem {
   event: string;
   title: string;
   body: string;
-  data: any;
+  data: { url?: string; qrPassUrl?: string } | null;
   readAt: string | null;
   createdAt: string;
 }
@@ -23,40 +42,93 @@ export function NotificationBell() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-
-  const fetchUnreadCount = async () => {
-    try {
-      const res = await fetch("/api/notifications/unread-count");
-      const data = await res.json();
-      if (data.success) {
-        setUnreadCount(data.count || 0);
-      }
-    } catch {}
-  };
-
-  const fetchRecent = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch("/api/notifications?limit=8");
-      const data = await res.json();
-      if (data.success) {
-        setNotifications(data.data || []);
-      }
-    } catch {} finally {
-      setLoading(false);
-    }
-  };
+  const unreadControllerRef = useRef<AbortController | null>(null);
+  const recentControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
+    const fetchUnreadCount = async () => {
+      if (document.visibilityState !== "visible" || unreadControllerRef.current) return;
+      const controller = new AbortController();
+      unreadControllerRef.current = controller;
+      try {
+        const response = await fetch("/api/notifications/unread-count", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const payload: unknown = await response.json();
+        if (
+          !controller.signal.aborted &&
+          payload !== null &&
+          typeof payload === "object" &&
+          "success" in payload &&
+          payload.success === true &&
+          "count" in payload &&
+          typeof payload.count === "number"
+        ) {
+          setUnreadCount(payload.count);
+        }
+      } catch {
+        if (!controller.signal.aborted) return;
+      } finally {
+        if (unreadControllerRef.current === controller) unreadControllerRef.current = null;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        unreadControllerRef.current?.abort();
+        unreadControllerRef.current = null;
+      } else {
+        void fetchUnreadCount();
+      }
+    };
     void fetchUnreadCount();
-    const interval = setInterval(fetchUnreadCount, 15000);
-    return () => clearInterval(interval);
+    const interval = window.setInterval(() => void fetchUnreadCount(), 15_000);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      unreadControllerRef.current?.abort();
+      unreadControllerRef.current = null;
+    };
   }, []);
 
   useEffect(() => {
-    if (isOpen) {
-      void fetchRecent();
+    if (!isOpen) {
+      recentControllerRef.current?.abort();
+      recentControllerRef.current = null;
+      return;
     }
+
+    const controller = new AbortController();
+    recentControllerRef.current?.abort();
+    recentControllerRef.current = controller;
+    setLoading(true);
+    const fetchRecent = async () => {
+      try {
+        const response = await fetch("/api/notifications?limit=8", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const payload: unknown = await response.json();
+        const parsed = notificationResponseSchema.safeParse(payload);
+        if (!controller.signal.aborted && parsed.success) setNotifications(parsed.data.data);
+      } catch {
+        if (!controller.signal.aborted) return;
+      } finally {
+        if (recentControllerRef.current === controller) {
+          recentControllerRef.current = null;
+          setLoading(false);
+        }
+      }
+    };
+    void fetchRecent();
+    return () => {
+      controller.abort();
+      if (recentControllerRef.current === controller) recentControllerRef.current = null;
+    };
   }, [isOpen]);
 
   // Click outside to close
@@ -154,7 +226,7 @@ export function NotificationBell() {
           </div>
 
           <div className="max-h-96 overflow-y-auto divide-y divide-slate-800/60">
-            {loading ? (
+            {loading && notifications.length === 0 ? (
               <div className="p-6 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
                 <Loader2 className="w-4 h-4 animate-spin text-indigo-400" />
                 Loading alerts...

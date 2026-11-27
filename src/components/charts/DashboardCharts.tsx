@@ -24,6 +24,7 @@ import {
   Users,
   Award,
 } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
 
 export interface DashboardChartsProps {
   dailyVisitors: { date: string; fullDate: string; visitors: number; checkedIn: number }[];
@@ -42,13 +43,36 @@ export function DashboardCharts({
   hourlyFootfall = [],
   topHosts = [],
 }: DashboardChartsProps) {
+  const reduceMotion = useReducedMotion();
   const totalVisitorsInPeriod = dailyVisitors.reduce((sum, d) => sum + d.visitors, 0);
   const totalCheckedInInPeriod = dailyVisitors.reduce((sum, d) => sum + d.checkedIn, 0);
+  const totalDepartmentVisits = byDepartment.reduce((sum, department) => sum + department.value, 0);
+  const totalVisitorTypes = visitorTypeMix.reduce((sum, visitorType) => sum + visitorType.value, 0);
+  const totalHourlyFootfall = hourlyFootfall.reduce((sum, hour) => sum + hour.count, 0);
+  const containerVariants = {
+    hidden: {},
+    visible: {
+      transition: { staggerChildren: reduceMotion ? 0 : 0.08 },
+    },
+  };
+  const rowVariants = {
+    hidden: { opacity: 0, y: reduceMotion ? 0 : 8 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: { duration: reduceMotion ? 0 : 0.24 },
+    },
+  };
 
   return (
-    <div className="space-y-6">
+    <motion.div
+      className="space-y-6"
+      variants={containerVariants}
+      initial={reduceMotion ? "visible" : "hidden"}
+      animate="visible"
+    >
       {/* Row 1: Daily Volume Trend & Department Breakdown */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <motion.div variants={rowVariants} className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* 1. Daily Volume Trend (Area Chart, 2 columns) */}
         <div className="lg:col-span-2 glass-card rounded-2xl border border-indigo-950/70 p-5 flex flex-col justify-between">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
@@ -146,7 +170,7 @@ export function DashboardCharts({
           </div>
 
           <div className="h-44 w-full flex items-center justify-center relative" role="img" aria-label="Visits by department. Touch the chart or use the data table for values.">
-            {byDepartment.length === 0 ? (
+            {totalDepartmentVisits === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-slate-500 text-xs">
                 <PieIcon className="w-8 h-8 mb-2 opacity-40" />
                 No department check-in data
@@ -204,10 +228,10 @@ export function DashboardCharts({
             ))}
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* Row 2: Visitor Type Mix, Purpose Analysis, Hourly Footfall */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <motion.div variants={rowVariants} className="grid grid-cols-1 gap-6 md:grid-cols-3">
         {/* 3. Visitor Type Mix */}
         <div className="glass-card rounded-2xl border border-indigo-950/70 p-5 flex flex-col justify-between">
           <div className="mb-4">
@@ -219,7 +243,7 @@ export function DashboardCharts({
           </div>
 
           <div className="h-40 w-full flex items-center justify-center relative" role="img" aria-label="Visitor type mix. Touch the chart or use the data table for values.">
-            {visitorTypeMix.length === 0 ? (
+            {totalVisitorTypes === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-slate-500 text-xs">
                 <Users className="w-7 h-7 mb-2 opacity-40" />
                 No visitor types registered
@@ -327,7 +351,7 @@ export function DashboardCharts({
           </div>
 
           <div className="h-40 w-full" role="img" aria-label="Hourly visitor footfall. Touch the chart or use the data table for values.">
-            {hourlyFootfall.length === 0 ? (
+            {totalHourlyFootfall === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-slate-500 text-xs">
                 <Clock className="w-7 h-7 mb-2 opacity-40" />
                 No hourly check-ins recorded
@@ -361,11 +385,11 @@ export function DashboardCharts({
             Monitored arrival spikes for staffing
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* Row 3: Top Hosts Leaderboard */}
       {topHosts.length > 0 && (
-        <div className="glass-card rounded-2xl border border-indigo-950/70 p-5">
+        <motion.div variants={rowVariants} className="glass-card rounded-2xl border border-indigo-950/70 p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
@@ -399,8 +423,8 @@ export function DashboardCharts({
               </div>
             ))}
           </div>
-        </div>
+        </motion.div>
       )}
-    </div>
+    </motion.div>
   );
 }

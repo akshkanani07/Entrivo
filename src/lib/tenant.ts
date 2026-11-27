@@ -1,6 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { CurrentUser } from "@/types";
+import { debugTiming } from "./debug-timing";
 
 export type TenantResult =
   | { organizationId: string; response?: never }
@@ -12,7 +13,9 @@ export type TenantResult =
  * Tenant routes must NEVER fall back to querying all organizations.
  */
 export function requireOrg(user: CurrentUser | null | undefined): TenantResult {
+  const startedAt = performance.now();
   if (!user) {
+    debugTiming("tenant.requireOrg", performance.now() - startedAt);
     return {
       response: NextResponse.json(
         { success: false, error: "Authentication required" },
@@ -22,6 +25,7 @@ export function requireOrg(user: CurrentUser | null | undefined): TenantResult {
   }
 
   if (!user.organizationId) {
+    debugTiming("tenant.requireOrg", performance.now() - startedAt);
     return {
       response: NextResponse.json(
         {
@@ -33,6 +37,7 @@ export function requireOrg(user: CurrentUser | null | undefined): TenantResult {
     };
   }
 
+  debugTiming("tenant.requireOrg", performance.now() - startedAt);
   return { organizationId: user.organizationId };
 }
 

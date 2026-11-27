@@ -11,6 +11,7 @@ import {
   can,
   canAssignRole,
 } from "./rbac-base";
+import { debugTiming } from "./debug-timing";
 
 export * from "./rbac-base";
 
@@ -19,7 +20,9 @@ export type AuthResult =
   | { user?: never; response: NextResponse };
 
 export async function requireUser(req?: Request): Promise<AuthResult> {
+  const startedAt = performance.now();
   const user = await getCurrentUser();
+  debugTiming("auth.requireUser", performance.now() - startedAt);
   if (!user) {
     return {
       response: NextResponse.json(
@@ -51,10 +54,15 @@ export async function requireUser(req?: Request): Promise<AuthResult> {
 }
 
 export async function requirePermission(perm: Permission): Promise<AuthResult> {
+  const authStartedAt = performance.now();
   const auth = await requireUser();
+  debugTiming("rbac.requirePermission.auth", performance.now() - authStartedAt);
   if (auth.response) return auth;
 
-  if (!can(auth.user, perm)) {
+  const permissionStartedAt = performance.now();
+  const allowed = can(auth.user, perm);
+  debugTiming("rbac.requirePermission.check", performance.now() - permissionStartedAt);
+  if (!allowed) {
     return {
       response: NextResponse.json(
         { success: false, error: `Forbidden: missing permission '${perm}'` },
@@ -66,10 +74,14 @@ export async function requirePermission(perm: Permission): Promise<AuthResult> {
 }
 
 export async function requireAnyPermission(perms: Permission[]): Promise<AuthResult> {
+  const authStartedAt = performance.now();
   const auth = await requireUser();
+  debugTiming("rbac.requireAnyPermission.auth", performance.now() - authStartedAt);
   if (auth.response) return auth;
 
+  const permissionStartedAt = performance.now();
   const hasAny = perms.some((p) => can(auth.user, p));
+  debugTiming("rbac.requireAnyPermission.check", performance.now() - permissionStartedAt);
   if (!hasAny) {
     return {
       response: NextResponse.json(
@@ -82,22 +94,31 @@ export async function requireAnyPermission(perms: Permission[]): Promise<AuthRes
 }
 
 export async function requirePagePermission(perm: Permission): Promise<CurrentUser> {
+  const authStartedAt = performance.now();
   const user = await getCurrentUser();
+  debugTiming("auth.requirePagePermission", performance.now() - authStartedAt);
   if (!user) {
     redirect("/login");
   }
-  if (!can(user, perm)) {
+  const permissionStartedAt = performance.now();
+  const allowed = can(user, perm);
+  debugTiming("rbac.requirePagePermission.check", performance.now() - permissionStartedAt);
+  if (!allowed) {
     redirect("/forbidden");
   }
   return user;
 }
 
 export async function requireAnyPagePermission(perms: Permission[]): Promise<CurrentUser> {
+  const authStartedAt = performance.now();
   const user = await getCurrentUser();
+  debugTiming("auth.requireAnyPagePermission", performance.now() - authStartedAt);
   if (!user) {
     redirect("/login");
   }
+  const permissionStartedAt = performance.now();
   const hasAny = perms.some((p) => can(user, p));
+  debugTiming("rbac.requireAnyPagePermission.check", performance.now() - permissionStartedAt);
   if (!hasAny) {
     redirect("/forbidden");
   }

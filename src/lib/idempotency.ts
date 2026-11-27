@@ -1,8 +1,9 @@
 import "server-only";
-import { getRedisConnection } from "./queue";
+import { getRedisConnection, getRedisConnectionIfReady } from "./queue";
+import { debugTiming } from "./debug-timing";
 
 interface CachedResponse {
-  data: any;
+  data: unknown;
   cachedAt: number;
   expiresAt: number;
 }
@@ -32,7 +33,7 @@ function pruneMemoryCache() {
  */
 export async function getIdempotencyResult(
   idempotencyKey: string | null | undefined
-): Promise<any | null> {
+): Promise<unknown | null> {
   if (!idempotencyKey) return null;
 
   const key = `entrivo:idemp:${idempotencyKey.trim()}`;
@@ -46,11 +47,15 @@ export async function getIdempotencyResult(
 
   // 2. Check Redis
   try {
-    const redis = await getRedisConnection();
+    const redisStartedAt = performance.now();
+    const redis = getRedisConnectionIfReady();
+    debugTiming("idempotency.redis.connection", performance.now() - redisStartedAt);
     if (redis) {
+      const readStartedAt = performance.now();
       const raw = await redis.get(key);
+      debugTiming("idempotency.redis.read", performance.now() - readStartedAt);
       if (raw) {
-        const parsed = JSON.parse(raw);
+        const parsed: unknown = JSON.parse(raw);
         // Refresh memory cache
         memoryCache.set(key, {
           data: parsed,
@@ -72,7 +77,7 @@ export async function getIdempotencyResult(
  */
 export async function saveIdempotencyResult(
   idempotencyKey: string | null | undefined,
-  responseData: any,
+  responseData: unknown,
   ttlSeconds = 86400
 ): Promise<void> {
   if (!idempotencyKey) return;
@@ -88,14 +93,12 @@ export async function saveIdempotencyResult(
     expiresAt: now + ttlSeconds * 1000,
   });
 
-  // 2. Save in Redis
-  try {
-    const redis = await getRedisConnection();
-    if (redis) {
-      await redis.set(key, JSON.stringify(responseData), "EX", ttlSeconds);
-    }
-  } catch {
-    // Non-blocking
-  }
+  // Keep the request independent of Redis availability after the memory write.
+  void getRedisConnection()
+    .then((redis) => {
+      if (redis) return redis.set(key, JSON.stringify(responseData), "EX", ttlSeconds);
+      return undefined;
+    })
+    .catch(() => undefined);
 }
 

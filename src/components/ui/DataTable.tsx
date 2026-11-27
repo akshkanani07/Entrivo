@@ -51,7 +51,7 @@ export function DataTable<T>({
   }, [page, pageCount]);
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-surface-border bg-surface-glass shadow-card">
+    <section className="overflow-hidden rounded-2xl border border-surface-border bg-surface shadow-card">
       <div className="flex flex-col gap-3 border-b border-surface-border p-4 sm:flex-row sm:items-center">
         <label htmlFor={searchId} className="relative min-w-0 flex-1">
           <span className="sr-only">{searchPlaceholder}</span>
@@ -62,7 +62,7 @@ export function DataTable<T>({
             value={searchValue}
             onChange={(event) => onSearchChange(event.target.value)}
             placeholder={searchPlaceholder}
-            className="min-h-11 w-full rounded-lg border border-surface-border bg-surface px-10 py-2 text-sm text-text placeholder:text-text-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            className="min-h-11 w-full rounded-control border border-strong bg-surface px-10 py-2 text-sm text-text placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
           />
         </label>
         {filters && <div className="flex flex-wrap items-center gap-2">{filters}</div>}
@@ -122,7 +122,7 @@ export function DataTable<T>({
               type="button"
               onClick={() => setPage((current) => Math.max(1, current - 1))}
               disabled={page === 1}
-              className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-surface-border px-3 text-sm font-medium text-text disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-11 items-center gap-1 rounded-control border border-strong px-3 text-sm font-medium text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-50"
             >
               <ChevronLeft aria-hidden="true" className="h-4 w-4" />
               Previous
@@ -134,7 +134,7 @@ export function DataTable<T>({
               type="button"
               onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
               disabled={page === pageCount}
-              className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-surface-border px-3 text-sm font-medium text-text disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-11 items-center gap-1 rounded-control border border-strong px-3 text-sm font-medium text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-50"
             >
               Next
               <ChevronRight aria-hidden="true" className="h-4 w-4" />

@@ -268,6 +268,7 @@ model Employee {
   @@index([organizationId])
   @@index([departmentId])
   @@index([managerId])
+  @@index([officeId])
 }
 
 model VisitorType {
@@ -389,6 +390,8 @@ model Invitation {
   @@index([qrToken])
   @@index([organizationId])
   @@index([organizationId, status, isWalkIn])
+  @@index([organizationId, scheduledDate, status])
+  @@index([hostEmployeeId, scheduledDate])
   @@index([scheduledDate])
 }
 
@@ -485,6 +488,7 @@ model CheckIn {
   @@index([badgeNumber])
   @@index([checkInTime])
   @@index([visitorId])
+  @@index([visitorId, checkInTime, status])
   @@index([hostEmployeeId])
   @@index([checkInTime, status])
   @@index([floorId])

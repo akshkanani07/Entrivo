@@ -46,6 +46,7 @@ const PUBLIC_ROUTES = [
   "/kiosk",
   "/offline",
   "/developers",
+  "/styleguide",
   "/manifest.json",
   "/sw.js",
   "/icons",
@@ -80,7 +81,16 @@ export async function middleware(request: NextRequest) {
   const sessionToken = request.cookies.get("entrivo_session_token")?.value;
 
   const isPublic = PUBLIC_ROUTES.some((route) => matchesRouteSegment(pathname, route));
+  const jwtStartedAt = performance.now();
   const hasValidToken = sessionToken ? await isSessionTokenValid(sessionToken) : false;
+  if (process.env.NODE_ENV === "development" && process.env.DEBUG_TIMING === "true") {
+    console.info(
+      "[DEBUG_TIMING]",
+      "middleware.jwtVerify",
+      Math.round((performance.now() - jwtStartedAt) * 100) / 100,
+      "ms"
+    );
+  }
 
   // If user is accessing a protected route without a valid token
   if (!hasValidToken && !isPublic) {
@@ -111,6 +121,12 @@ export async function middleware(request: NextRequest) {
     const response = NextResponse.next();
     response.cookies.delete("entrivo_session_token");
     return response;
+  }
+
+  if (pathname === "/styleguide") {
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set("x-entrivo-styleguide", "1");
+    return NextResponse.next({ request: { headers: requestHeaders } });
   }
 
   return NextResponse.next();

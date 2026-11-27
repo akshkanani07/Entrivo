@@ -1,45 +1,123 @@
+import "server-only";
 import { Queue } from "bullmq";
 import Redis from "ioredis";
 import { prisma } from "./db";
 import { logger } from "./logger";
+import { debugTiming } from "./debug-timing";
+import type { EmailJobData } from "@/services/jobs/email.job";
+import type { CalendarJobData } from "@/services/jobs/calendar.job";
+import type { ReportJobData } from "@/services/jobs/report.job";
+import type { WebhookJobData } from "@/services/jobs/webhook.job";
+import type { NotificationJobData } from "@/services/notifications/types";
 
 const REDIS_URL = process.env.REDIS_URL || "redis://localhost:6379";
 
-let redisClient: Redis | null = null;
-let redisChecked = false;
-let isRedisAvailable = false;
+interface RedisConnectionState {
+  client: Redis | null;
+  connecting: Promise<Redis | null> | null;
+  retryAfter: number;
+}
 
-export async function getRedisConnection(): Promise<Redis | null> {
+interface EntrivoRedisState {
+  request: RedisConnectionState;
+  queue: RedisConnectionState;
+  warningLogged: boolean;
+}
+
+const globalForRedis = globalThis as typeof globalThis & {
+  __entrivoRedisState?: EntrivoRedisState;
+};
+
+const redisState =
+  globalForRedis.__entrivoRedisState ??
+  (globalForRedis.__entrivoRedisState = {
+    request: { client: null, connecting: null, retryAfter: 0 },
+    queue: { client: null, connecting: null, retryAfter: 0 },
+    warningLogged: false,
+  });
+
+const RETRY_COOLDOWN_MS = 15_000;
+
+function warnRedisUnavailable(): void {
+  if (redisState.warningLogged) return;
+  redisState.warningLogged = true;
+  logger.warn("Redis unavailable; using in-memory/no-cache fallback.");
+}
+
+async function connectRedis(
+  state: RedisConnectionState,
+  maxRetriesPerRequest: number | null
+): Promise<Redis | null> {
   if (process.env.REDIS_AVAILABLE === "false") {
+    warnRedisUnavailable();
     return null;
   }
-  if (redisChecked) {
-    return isRedisAvailable ? redisClient : null;
-  }
+  if (state.client?.status === "ready") return state.client;
+  if (state.connecting) return state.connecting;
+  if (Date.now() < state.retryAfter) return null;
 
-  try {
+  const startedAt = performance.now();
+  const connectionAttempt = (async () => {
     const client = new Redis(REDIS_URL, {
-      maxRetriesPerRequest: null,
+      maxRetriesPerRequest,
       enableReadyCheck: false,
-      retryStrategy: () => null, // don't hang if redis is not running
+      enableOfflineQueue: false,
+      retryStrategy: () => null,
       lazyConnect: true,
-      connectTimeout: 2000,
+      connectTimeout: 500,
+      commandTimeout: 500,
     });
 
-    await client.connect();
-    redisClient = client;
-    isRedisAvailable = true;
-    redisChecked = true;
-    logger.info("Connected to Redis for BullMQ queues.");
-    return redisClient;
-  } catch {
-    isRedisAvailable = false;
-    redisChecked = true;
-    return null;
+    client.on("error", () => {
+      if (state.client === client) state.client = null;
+      state.retryAfter = Date.now() + RETRY_COOLDOWN_MS;
+      warnRedisUnavailable();
+    });
+
+    try {
+      await client.connect();
+      state.client = client;
+      state.retryAfter = 0;
+      return client;
+    } catch {
+      state.client = null;
+      state.retryAfter = Date.now() + RETRY_COOLDOWN_MS;
+      client.disconnect();
+      warnRedisUnavailable();
+      return null;
+    }
+  })();
+
+  state.connecting = connectionAttempt;
+  try {
+    return await connectionAttempt;
+  } finally {
+    debugTiming("redis.connect", performance.now() - startedAt);
+    if (state.connecting === connectionAttempt) state.connecting = null;
   }
 }
 
-export interface QueueJob<T = any> {
+export async function getRedisConnection(): Promise<Redis | null> {
+  return connectRedis(redisState.request, 1);
+}
+
+export function getRedisConnectionIfReady(): Redis | null {
+  if (process.env.REDIS_AVAILABLE === "false") {
+    warnRedisUnavailable();
+    return null;
+  }
+  if (redisState.request.client?.status === "ready") return redisState.request.client;
+  if (!redisState.request.connecting && Date.now() >= redisState.request.retryAfter) {
+    void connectRedis(redisState.request, 1).catch(() => null);
+  }
+  return null;
+}
+
+async function getQueueRedisConnection(): Promise<Redis | null> {
+  return connectRedis(redisState.queue, null);
+}
+
+export interface QueueJob<T = unknown> {
   name: string;
   data: T;
   retryCount?: number;
@@ -47,7 +125,7 @@ export interface QueueJob<T = any> {
 
 const RETRY_DELAYS = [5000, 30000, 120000]; // 5s, 30s, 2m
 
-export class ResilientQueue<T = any> {
+export class ResilientQueue<T = unknown> {
   public readonly queueName: string;
   private bullQueue: Queue | null = null;
   private processor?: (data: T) => Promise<void>;
@@ -68,7 +146,7 @@ export class ResilientQueue<T = any> {
   }
 
   async add(jobName: string, data: T, opts?: { attempts?: number; delay?: number }) {
-    const connection = await getRedisConnection();
+    const connection = await getQueueRedisConnection();
     if (connection) {
       try {
         if (!this.bullQueue) {
@@ -81,8 +159,8 @@ export class ResilientQueue<T = any> {
           removeOnFail: false, // Keep in failed state for dead-letter inspection
           delay: opts?.delay,
         });
-      } catch (err) {
-        logger.warn({ queue: this.queueName, err }, "[BullMQ] Fallback to in-process runner");
+      } catch {
+        warnRedisUnavailable();
       }
     }
 
@@ -108,11 +186,11 @@ export class ResilientQueue<T = any> {
   }
 }
 
-export const emailQueue = new ResilientQueue("email-jobs");
-export const notificationQueue = new ResilientQueue("notification-jobs");
-export const reportQueue = new ResilientQueue("report-jobs");
-export const webhookQueue = new ResilientQueue("webhook-jobs");
-export const calendarQueue = new ResilientQueue("calendar-sync");
+export const emailQueue = new ResilientQueue<EmailJobData>("email-jobs");
+export const notificationQueue = new ResilientQueue<NotificationJobData>("notification-jobs");
+export const reportQueue = new ResilientQueue<ReportJobData>("report-jobs");
+export const webhookQueue = new ResilientQueue<WebhookJobData>("webhook-jobs");
+export const calendarQueue = new ResilientQueue<CalendarJobData>("calendar-sync");
 export const feedbackQueue = new ResilientQueue<{
   organizationId: string;
   checkInId: string;

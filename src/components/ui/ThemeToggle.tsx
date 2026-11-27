@@ -71,7 +71,7 @@ export function ThemeToggle({
       onClick={cycleTheme}
       aria-label={t("themeToggleLabel", { current: label, next: nextLabel })}
       title={t("themeTitle", { current: label })}
-      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-text-muted transition-colors hover:bg-surface-secondary hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-strong bg-surface text-text-muted motion-safe:transition-colors hover:bg-surface-secondary hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
     >
       <Icon aria-hidden="true" className="h-4 w-4" />
     </button>
