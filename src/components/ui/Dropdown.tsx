@@ -22,13 +22,30 @@ export interface DropdownProps {
   label: string;
   trigger: ReactNode;
   items: DropdownItem[];
+  variant?: "secondary" | "primary" | "ghost";
+  triggerClassName?: string;
+  showChevron?: boolean;
+  align?: "left" | "right";
   className?: string;
 }
+
+const triggerVariants = {
+  secondary:
+    "border border-button-hairline bg-surface-secondary/65 text-text hover:bg-surface-hover",
+  primary:
+    "border-0 bg-brand-gradient text-brand-on shadow-brand-glow-sm hover:shadow-brand-glow motion-safe:hover:-translate-y-px",
+  ghost:
+    "border-0 bg-transparent text-text-muted hover:bg-surface-hover hover:text-text",
+};
 
 export function Dropdown({
   label,
   trigger,
   items,
+  variant = "secondary",
+  triggerClassName,
+  showChevron = true,
+  align = "right",
   className,
 }: DropdownProps) {
   const [open, setOpen] = useState(false);
@@ -94,17 +111,25 @@ export function Dropdown({
             setOpen(true);
           }
         }}
-        className="inline-flex min-h-11 items-center gap-2 rounded-control border border-strong bg-surface px-3 text-sm font-medium text-text motion-safe:transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        className={cn(
+          "inline-flex items-center gap-2 px-3 font-medium motion-safe:transition-all duration-180 ease-premium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:shadow-focus-glow",
+          triggerClassName,
+          triggerVariants[variant],
+          "h-control rounded-control text-sm"
+        )}
       >
         {trigger}
-        <ChevronDown aria-hidden="true" className="h-4 w-4" />
+        {showChevron && <ChevronDown aria-hidden="true" className="h-4 w-4" />}
       </button>
       {open && (
         <div
           role="menu"
           aria-label={label}
           onKeyDown={handleMenuKeyDown}
-          className="absolute right-0 z-50 mt-2 min-w-48 rounded-xl border border-strong bg-surface p-1.5 shadow-lg"
+          className={cn(
+            "glass-surface absolute z-50 mt-2 min-w-48 rounded-panel p-1.5 shadow-lg",
+            align === "right" ? "right-0" : "left-0"
+          )}
         >
           {items.map((item, index) => (
             <button
@@ -121,7 +146,7 @@ export function Dropdown({
                 triggerRef.current?.focus();
               }}
               className={cn(
-                "flex min-h-11 w-full items-center rounded-control px-3 text-left text-sm",
+                "flex min-h-control w-full items-center rounded-control px-3 text-left text-sm",
                 "motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                 item.danger
                   ? "text-danger-fg hover:bg-danger-subtle"

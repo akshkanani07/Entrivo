@@ -8,11 +8,10 @@ export type CardVariant =
   | "elevated";
 
 const variantClasses: Record<CardVariant, string> = {
-  surface: "bg-surface",
-  bordered: "border border-surface-border bg-surface",
-  interactive:
-    "border border-surface-border bg-surface motion-safe:transition-colors hover:border-strong hover:bg-surface-hover focus-within:ring-2 focus-within:ring-focus-ring",
-  elevated: "border border-surface-border bg-surface shadow-md",
+  surface: "ui-card-surface",
+  bordered: "ui-card-bordered",
+  interactive: "ui-card-interactive focus-within:ring-2 focus-within:ring-focus-ring",
+  elevated: "ui-card-elevated",
 };
 
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {
@@ -28,7 +27,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
     <div
       {...props}
       ref={ref}
-      className={cn("rounded-xl", variantClasses[variant], className)}
+      className={cn("ui-card", variantClasses[variant], className)}
     >
       {children}
     </div>

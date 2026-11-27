@@ -9,15 +9,11 @@ import {
   useReducedMotion,
   useTransform,
 } from "framer-motion";
-import {
-  ArrowDownRight,
-  ArrowUpRight,
-  Minus,
-  type LucideIcon,
-} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import type { KpiMetric } from "@/lib/dashboard/stats-types";
-import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
+import { DeltaChip } from "@/components/ui/DeltaChip";
 
 export interface StatCardProps {
   title: string;
@@ -30,6 +26,7 @@ export interface StatCardProps {
   noMetricLabel: string;
   trendLabel?: string;
   trendDescription: string;
+  sparklineSlot?: ReactNode;
 }
 
 export function StatCard({
@@ -43,6 +40,7 @@ export function StatCard({
   noMetricLabel,
   trendLabel,
   trendDescription,
+  sparklineSlot,
 }: StatCardProps) {
   const reduceMotion = useReducedMotion();
   const count = useMotionValue(0);
@@ -77,11 +75,6 @@ export function StatCard({
     .join(" ");
 
   const direction = metric?.direction ?? "flat";
-  const isPositive = invertTrend ? direction === "down" : direction === "up";
-  const trendTone =
-    direction === "flat" ? "neutral" : isPositive ? "success" : "danger";
-  const TrendIcon =
-    direction === "up" ? ArrowUpRight : direction === "down" ? ArrowDownRight : Minus;
 
   return (
     <motion.div
@@ -92,30 +85,29 @@ export function StatCard({
     >
       <Card
         variant="interactive"
-        className="h-full min-h-36 p-4"
+        className="h-full min-h-32 p-3 sm:p-4"
       >
         <Link
           href={href}
-          className="group block rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="group block rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:shadow-focus-glow"
         >
           <div className="flex items-start justify-between gap-3">
-            <span className="text-sm font-medium leading-6 text-text-muted">
+            <span className="text-xs font-medium leading-4 text-text-muted">
               {title}
             </span>
-            <Icon
-              className="h-5 w-5 shrink-0 text-brand-fg"
-              aria-hidden="true"
-            />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-brand/10 text-brand-fg shadow-brand-glow-sm">
+              <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+            </span>
           </div>
           <div className="mt-4 flex items-end justify-between gap-3">
             {loading ? (
               <div
                 role="status"
                 aria-label={loadingLabel}
-                className="h-8 w-24 rounded-control bg-surface-secondary motion-safe:animate-pulse"
+                className="skeleton-shimmer h-8 w-24 rounded-control motion-safe:animate-shimmer"
               />
             ) : metric ? (
-              <motion.span className="text-2xl font-bold tabular-nums text-text">
+              <motion.span className="text-3xl font-semibold tabular-nums text-text">
                 {displayedCount}
               </motion.span>
             ) : (
@@ -123,7 +115,9 @@ export function StatCard({
                 {noMetricLabel}
               </span>
             )}
-            {sparkline.length === 7 && !loading && (
+            {sparklineSlot && !loading ? (
+              sparklineSlot
+            ) : sparkline.length === 7 && !loading ? (
               <svg
                 viewBox="0 0 100 24"
                 preserveAspectRatio="none"
@@ -141,14 +135,16 @@ export function StatCard({
                   strokeLinejoin="round"
                 />
               </svg>
-            )}
+            ) : null}
           </div>
           {!loading && metric && trendLabel && (
             <div className="mt-3">
-              <Badge tone={trendTone}>
-                <TrendIcon className="h-3 w-3" aria-hidden="true" />
-                {trendLabel}
-              </Badge>
+              <DeltaChip
+                value={trendLabel}
+                direction={direction}
+                invert={invertTrend}
+                description={trendDescription}
+              />
             </div>
           )}
         </Link>

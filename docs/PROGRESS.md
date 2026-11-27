@@ -216,4 +216,88 @@ pnpm test:e2e:7a
 
 Validation: `pnpm test:tenant` passed with all 173 routes verified, including `/api/locale` as an explicitly justified public endpoint. `pnpm exec tsc --noEmit` passed. `pnpm exec eslint . --quiet` passed with zero errors. `pnpm test --maxWorkers=4` passed (37 files, 160 tests); an initial unbounded run hit the existing 5-second timeout in `calendar-oauth.test.ts`, and the bounded rerun passed. `pnpm i18n:check` still reports three unused message keys: `checkin.blacklistAlert`, `checkin.unauthorizedFlag`, and `checkin.companyHost`. The authenticated database setup and Playwright specs remain pending until `E2E_DATABASE_URL` is supplied; no browser pass is claimed. U7b has not started.
 
+---
+
+# Entrivo — P11 R2 Shell and Home dashboard
+
+Implemented on `dashboard-redesign`. R2 updates the shared dashboard shell and `/`
+presentation only; it does not change APIs, RBAC, tenant isolation, data models,
+business logic, or the `/api/locale` endpoint. The shell preserves the sidebar
+collapse keys and RBAC filtering, logout offline-storage cleanup, Muster emergency
+polling/banner and offline count notices, and the existing per-route badge requests.
+The Header language picker uses the existing locale endpoint contract.
+
+Dashboard views are extracted into presentational role views and shared dashboard
+sections. Existing endpoint URLs, query parameters, role scoping, aggregation, and
+30-second refresh remain unchanged. The one-second freshness display is isolated from
+the dashboard tree. English/Gujarati/Hindi messages are present and
+`pnpm i18n:check` passed.
+
+The existing shell badge requests remain a follow-up: `/api/approvals` and
+`/api/self-checkin/sessions` are requested on route changes for all roles to compute
+counts. This performance/permission-noise concern was observed and intentionally not
+changed in the visual scope.
+
+`tests/e2e/shell-dashboard.spec.ts` is written but must not be considered verified
+until run with the dedicated E2E database. In Windows PowerShell, provision the
+guarded test database and seeded role credentials, then run:
+
+```powershell
+$env:E2E_DATABASE_URL = 'postgresql://<user>:<password>@localhost:5432/entrivo_e2e'
+$env:E2E = '1'
+pnpm test:e2e -- tests/e2e/shell-dashboard.spec.ts
+```
+
+Validation:
+
+| Command | Result |
+|---|---|
+| `pnpm lint` | PASS, 0 errors and 372 repository warnings. |
+| `pnpm exec tsc --noEmit` | PASS. |
+| `pnpm test` | Initial unbounded run hit the existing 5-second timeout in `calendar-oauth.test.ts`; that file was not changed. `pnpm test --maxWorkers=4` then passed (46 files, 215 tests). |
+| `pnpm i18n:check` | PASS, 3 locales and 963 message keys. |
+| `pnpm build` | PASS; production build compiled and generated all 144 static pages. |
+| `pnpm check:contrast` | PASS; all 30 text, semantic, boundary, and focus pairs passed in dark and light themes. |
+| `pnpm test:e2e -- tests/e2e/shell-dashboard.spec.ts` | WRITTEN, NOT RUN; requires `E2E=1`, a dedicated database URL containing `test` or `e2e`, and the seeded role setup above. |
+
+No commit was created.
+
+---
+
+# P0 Premium design foundation
+
+Implemented on `dashboard-redesign`, using merge-base baseline
+`8d4d716863a3ec76b329eb282d04710715534b54`. Updated dark/light design tokens,
+legacy glass surfaces, shared UI primitives, contrast checks, and the dev-only
+`/styleguide`; no application page or shell source was changed for P0. The styleguide
+includes static dashboard composition, all primitives, theme controls, and
+Gujarati/Hindi samples. The CAPTURE-only Playwright test generated all 18 screenshots
+for `/styleguide`, `/login`, and `/register`; representative images were visually
+inspected.
+
+Validation:
+
+| Command | Result |
+|---|---|
+| `pnpm lint` | PASS, 0 errors and 373 warnings. |
+| `pnpm exec tsc --noEmit` | PASS. |
+| `pnpm test` | The default run hit the existing 5-second timeout in `calendar-oauth.test.ts`; `pnpm test --maxWorkers=4` passed, 46 files and 215 tests. |
+| `pnpm i18n:check` | PASS, 3 locales and 1,038 message keys. |
+| `pnpm check:contrast` | PASS, all dark/light text, glass, gradient, strong-border, and focus pairs. |
+| `pnpm build` | BLOCKED during `prisma generate`: Windows `EPERM` renaming `query_engine-windows.dll.node`; Next compilation was not reached. |
+| Visual screenshot capture | PASS, 18 screenshots generated and the styleguide horizontal-overflow/motion checks passed. |
+| `tests/e2e/ui-kit.spec.ts` | Existing axe coverage for both themes retained; not run because it requires the guarded E2E database. |
+
+PowerShell screenshot command:
+
+```powershell
+$env:CAPTURE = '1'
+pnpm exec playwright test --config=playwright.visual.config.ts
+$captureExitCode = $LASTEXITCODE
+Remove-Item Env:CAPTURE
+exit $captureExitCode
+```
+
+No commit was created.
+
 

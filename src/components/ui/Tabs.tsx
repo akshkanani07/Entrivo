@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
 export interface TabItem {
@@ -28,6 +29,7 @@ export function Tabs({
   className,
 }: TabsProps) {
   const instanceId = useId();
+  const reduceMotion = useReducedMotion();
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const activeTab = tabs.find((tab) => tab.id === value && !tab.disabled);
   const selectedTab = activeTab ?? tabs.find((tab) => !tab.disabled);
@@ -70,8 +72,8 @@ export function Tabs({
         aria-label={label}
         aria-orientation={orientation}
         className={cn(
-          "flex gap-1 border-b border-surface-border",
-          orientation === "vertical" && "flex-col border-b-0 border-l"
+          "flex gap-1 rounded-control bg-surface-secondary/45 p-1",
+          orientation === "vertical" && "flex-col"
         )}
       >
         {tabs.map((tab, index) => {
@@ -92,16 +94,28 @@ export function Tabs({
               onClick={() => onValueChange(tab.id)}
               onKeyDown={handleKeyDown}
               className={cn(
-                "min-h-11 rounded-t-control border-b-2 border-transparent px-3 text-sm font-medium text-text-muted",
-                "motion-safe:transition-colors hover:bg-surface-hover hover:text-text",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                "relative min-h-control rounded-control px-3 text-sm font-medium text-text-muted",
+                "motion-safe:transition-all duration-180 ease-premium hover:bg-surface-hover hover:text-text",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:shadow-focus-glow",
                 "disabled:cursor-not-allowed disabled:opacity-50",
                 orientation === "vertical" &&
-                  "rounded-l-control rounded-tr-none border-b-0 border-l-2",
-                selected && "border-brand text-brand-fg"
+                  "w-full justify-start text-left",
+                selected && "text-brand-on"
               )}
             >
-              {tab.label}
+              {selected && (
+                <motion.span
+                  layoutId={`${instanceId}-active-tab`}
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-control bg-brand-gradient shadow-sm"
+                  transition={
+                    reduceMotion
+                      ? { duration: 0 }
+                      : { type: "spring", bounce: 0.15, duration: 0.25 }
+                  }
+                />
+              )}
+              <span className="relative z-10">{tab.label}</span>
             </button>
           );
         })}

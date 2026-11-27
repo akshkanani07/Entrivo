@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Monitor, Moon, Sun } from "lucide-react";
 import {
@@ -56,14 +56,21 @@ export function ThemeToggle({
   const nextLabel = themeLabels[nextTheme];
   const Icon = theme === "system" ? Monitor : theme === "light" ? Sun : Moon;
 
-  const cycleTheme = () => {
+  const cycleTheme = useCallback(() => {
     const preference = themePreferenceSchema.parse(nextTheme);
     const secure = window.location.protocol === "https:" ? "; Secure" : "";
 
     document.cookie = `${THEME_COOKIE_NAME}=${preference}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
     applyTheme(preference);
     setTheme(preference);
-  };
+  }, [nextTheme]);
+
+  useEffect(() => {
+    const handleCycleTheme = () => cycleTheme();
+    window.addEventListener("entrivo:cycle-theme", handleCycleTheme);
+    return () =>
+      window.removeEventListener("entrivo:cycle-theme", handleCycleTheme);
+  }, [cycleTheme]);
 
   return (
     <button
@@ -71,7 +78,7 @@ export function ThemeToggle({
       onClick={cycleTheme}
       aria-label={t("themeToggleLabel", { current: label, next: nextLabel })}
       title={t("themeTitle", { current: label })}
-      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-strong bg-surface text-text-muted motion-safe:transition-colors hover:bg-surface-secondary hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-surface-secondary/50 text-text-muted motion-safe:transition-colors hover:bg-surface-hover hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:shadow-focus-glow"
     >
       <Icon aria-hidden="true" className="h-4 w-4" />
     </button>

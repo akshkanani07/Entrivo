@@ -31,7 +31,7 @@ export function Tooltip({
       <span
         id={tooltipId}
         role="tooltip"
-        className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 w-max max-w-64 -translate-x-1/2 rounded-control border border-strong bg-surface px-3 py-2 text-xs leading-5 text-text opacity-0 shadow-md motion-safe:transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+        className="glass-surface pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 w-max max-w-64 -translate-x-1/2 rounded-control px-3 py-2 text-xs leading-5 text-text opacity-0 shadow-lg motion-safe:transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
       >
         {content}
       </span>

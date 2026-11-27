@@ -84,65 +84,6 @@ function contrastRatio(foreground: RGB, background: RGB): number {
   );
 }
 
-const pairs: ContrastPair[] = [
-  {
-    label: "Text / page background",
-    foreground: "--color-text",
-    background: "--color-background",
-    minimum: 4.5,
-  },
-  {
-    label: "Text / surface",
-    foreground: "--color-text",
-    background: "--color-surface",
-    minimum: 4.5,
-  },
-  {
-    label: "Muted text / surface",
-    foreground: "--color-text-muted",
-    background: "--color-surface",
-    minimum: 4.5,
-  },
-  {
-    label: "Brand foreground / surface",
-    foreground: "--color-brand-fg",
-    background: "--color-surface",
-    minimum: 4.5,
-  },
-  {
-    label: "On-brand text / brand",
-    foreground: "--color-on-brand",
-    background: "--color-brand",
-    minimum: 4.5,
-  },
-  ...(["success", "warning", "danger", "info"] as const).flatMap((tone) => [
-    {
-      label: `${tone} text / subtle background`,
-      foreground: `--color-${tone}-fg`,
-      background: `--color-${tone}-subtle`,
-      minimum: 4.5,
-    },
-    {
-      label: `${tone} icon / surface`,
-      foreground: `--color-${tone}-fg`,
-      background: "--color-surface",
-      minimum: 3,
-    },
-  ]),
-  {
-    label: "Strong control border / surface",
-    foreground: "--color-border-strong",
-    background: "--color-surface",
-    minimum: 3,
-  },
-  {
-    label: "Focus ring / surface",
-    foreground: "--color-focus-ring",
-    background: "--color-surface",
-    minimum: 3,
-  },
-];
-
 const rootBlock = extractBlock(/:root\s*\{([^}]*)\}/, "default theme");
 const lightBlock = extractBlock(
   /:root\[data-theme="light"\]\s*\{([^}]*)\}/,
@@ -156,6 +97,217 @@ const themes = [
     tokens: new Map([...baseTokens, ...declarations(lightBlock)]),
   },
 ];
+
+function composite(foreground: RGB, background: RGB, alpha: number): RGB {
+  const channel = (index: number) =>
+    Math.round(
+      foreground[index] * alpha + background[index] * (1 - alpha)
+    );
+  return [channel(0), channel(1), channel(2)];
+}
+
+function opacity(name: string, values: Map<string, string>): number {
+  const value = Number(values.get(name));
+  if (!Number.isFinite(value) || value < 0 || value > 1) {
+    throw new Error(`Expected an opacity between 0 and 1 for ${name}`);
+  }
+  return value;
+}
+
+function storeRgb(name: string, color: RGB, values: Map<string, string>) {
+  values.set(name, color.join(" "));
+}
+
+function addComputedSurfaces(values: Map<string, string>) {
+  const page = resolveRgb("--color-background", values);
+  const overlay = resolveRgb("--color-surface-overlay", values);
+  const surface = resolveRgb("--color-surface", values);
+  const secondary = resolveRgb("--color-surface-2", values);
+  const buttonHairline = resolveRgb("--color-button-hairline", values);
+  storeRgb(
+    "--computed-card",
+    composite(overlay, page, opacity("--opacity-glass", values)),
+    values
+  );
+  storeRgb(
+    "--computed-raised",
+    composite(overlay, page, opacity("--opacity-glass-raised", values)),
+    values
+  );
+  storeRgb(
+    "--computed-hover",
+    composite(overlay, page, opacity("--opacity-glass-hover", values)),
+    values
+  );
+  storeRgb(
+    "--computed-panel",
+    composite(surface, page, 0.72),
+    values
+  );
+  storeRgb(
+    "--computed-secondary-button",
+    composite(secondary, surface, 0.65),
+    values
+  );
+  storeRgb(
+    "--computed-button-border",
+    composite(
+      buttonHairline,
+      resolveRgb("--computed-secondary-button", values),
+      opacity("--opacity-button-hairline", values)
+    ),
+    values
+  );
+  storeRgb(
+    "--computed-legacy-glass-card",
+    composite(
+      resolveRgb("--color-surface-glass", values),
+      page,
+      0.65
+    ),
+    values
+  );
+}
+
+function pairsForTheme(): ContrastPair[] {
+  return [
+    {
+      label: "Primary text / page background",
+      foreground: "--color-text",
+      background: "--color-background",
+      minimum: 4.5,
+    },
+    {
+      label: "Primary text / computed glass card",
+      foreground: "--color-text",
+      background: "--computed-card",
+      minimum: 4.5,
+    },
+    {
+      label: "Primary text / computed legacy glass card",
+      foreground: "--color-text",
+      background: "--computed-legacy-glass-card",
+      minimum: 4.5,
+    },
+    {
+      label: "Primary text / computed raised glass",
+      foreground: "--color-text",
+      background: "--computed-raised",
+      minimum: 4.5,
+    },
+    {
+      label: "Primary text / computed hover glass",
+      foreground: "--color-text",
+      background: "--computed-hover",
+      minimum: 4.5,
+    },
+    {
+      label: "Muted text / computed glass card",
+      foreground: "--color-text-muted",
+      background: "--computed-card",
+      minimum: 4.5,
+    },
+    {
+      label: "Tertiary text / computed card",
+      foreground: "--color-text-tertiary",
+      background: "--computed-card",
+      minimum: 4.5,
+    },
+    {
+      label: "Tertiary text / computed legacy glass card",
+      foreground: "--color-text-tertiary",
+      background: "--computed-legacy-glass-card",
+      minimum: 4.5,
+    },
+    {
+      label: "Primary text / computed glass panel",
+      foreground: "--color-text",
+      background: "--computed-panel",
+      minimum: 4.5,
+    },
+    {
+      label: "Muted text / computed secondary button",
+      foreground: "--color-text-muted",
+      background: "--computed-secondary-button",
+      minimum: 4.5,
+    },
+    {
+      label: "Brand foreground / surface",
+      foreground: "--color-brand-fg",
+      background: "--computed-card",
+      minimum: 4.5,
+    },
+    {
+      label: "White text / primary gradient start",
+      foreground: "--color-on-brand",
+      background: "--color-brand",
+      minimum: 4.5,
+    },
+    {
+      label: "White text / primary gradient end",
+      foreground: "--color-on-brand",
+      background: "--color-brand-violet",
+      minimum: 4.5,
+    },
+    {
+      label: "Strong control border / computed card",
+      foreground: "--color-border-strong",
+      background: "--computed-card",
+      minimum: 3,
+    },
+    {
+      label: "Strong control border / computed raised surface",
+      foreground: "--color-border-strong",
+      background: "--computed-raised",
+      minimum: 3,
+    },
+    {
+      label: "Strong control border / card surface",
+      foreground: "--color-border-strong",
+      background: "--color-surface-card",
+      minimum: 3,
+    },
+    {
+      label: "Strong control border / page background",
+      foreground: "--color-border-strong",
+      background: "--color-background",
+      minimum: 3,
+    },
+    {
+      label: "Focus ring / computed glass card",
+      foreground: "--color-focus-ring",
+      background: "--computed-card",
+      minimum: 3,
+    },
+    {
+      label: "Focus ring / computed raised surface",
+      foreground: "--color-focus-ring",
+      background: "--computed-raised",
+      minimum: 3,
+    },
+    {
+      label: "Secondary-button hairline / secondary button surface",
+      foreground: "--computed-button-border",
+      background: "--computed-secondary-button",
+      minimum: 1.1,
+    },
+    ...(["success", "warning", "danger", "info"] as const).flatMap((tone) => [
+      {
+        label: `${tone} text / subtle background`,
+        foreground: `--color-${tone}-fg`,
+        background: `--color-${tone}-subtle`,
+        minimum: 4.5,
+      },
+      {
+        label: `${tone} icon / computed card`,
+        foreground: `--color-${tone}-fg`,
+        background: "--computed-card",
+        minimum: 3,
+      },
+    ]),
+  ];
+}
+
 const results: Array<{
   Theme: string;
   Pair: string;
@@ -166,7 +318,8 @@ const results: Array<{
 let failed = false;
 
 for (const theme of themes) {
-  for (const pair of pairs) {
+  addComputedSurfaces(theme.tokens);
+  for (const pair of pairsForTheme()) {
     const ratio = contrastRatio(
       resolveRgb(pair.foreground, theme.tokens),
       resolveRgb(pair.background, theme.tokens)

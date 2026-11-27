@@ -106,6 +106,7 @@ export interface DashboardClientProps {
   branches: Branch[];
   userRole: string;
   userId: string;
+  userName?: string;
 }
 
 export type DashboardStats = DashboardStatsResponse;

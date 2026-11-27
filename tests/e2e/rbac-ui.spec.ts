@@ -8,10 +8,10 @@ declare global {
 
 test.describe("RBAC UI Navigation & Role Visibility", () => {
   const roleCredentials = [
-    { role: "security guard", email: "security@entrivo.com", heading: "Security dashboard", hidden: "Settings" },
-    { role: "receptionist", email: "reception@entrivo.com", heading: "Reception dashboard", hidden: "Analytics" },
-    { role: "employee", email: "alex.morgan@entrivo.com", heading: "My visitors", hidden: "Settings" },
-    { role: "organization admin", email: "admin@entrivo.com", heading: "Workplace dashboard", hidden: "" },
+    { role: "security guard", email: "security@entrivo.com", hidden: "Settings" },
+    { role: "receptionist", email: "reception@entrivo.com", hidden: "Analytics" },
+    { role: "employee", email: "alex.morgan@entrivo.com", hidden: "Settings" },
+    { role: "organization admin", email: "admin@entrivo.com", hidden: "" },
   ];
 
   for (const account of roleCredentials) {
@@ -34,7 +34,7 @@ test.describe("RBAC UI Navigation & Role Visibility", () => {
       await page.locator("#login-password").fill(password!);
       await page.locator('button[type="submit"]').click();
       await page.waitForURL((url) => url.pathname === "/");
-      await expect(page.getByRole("heading", { name: account.heading, level: 1 })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /^Welcome back,/, level: 1 })).toBeVisible();
       await page.waitForLoadState("networkidle");
       await page.evaluate(() => { window.__dashboardCLS = 0; });
       await page.waitForTimeout(1000);
@@ -51,7 +51,7 @@ test.describe("RBAC UI Navigation & Role Visibility", () => {
       await page.getByRole("button", { name: "Close menu" }).click();
 
       await page.setViewportSize({ width: 1440, height: 900 });
-      await expect(page.getByRole("heading", { name: account.heading, level: 1 })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /^Welcome back,/, level: 1 })).toBeVisible();
       await expect(page.getByRole("navigation", { name: "Mobile primary navigation" })).toBeHidden();
       await expect(page.getByRole("navigation", { name: "Primary navigation" })).toBeVisible();
       await expect.poll(async () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

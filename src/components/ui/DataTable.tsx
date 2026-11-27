@@ -51,8 +51,8 @@ export function DataTable<T>({
   }, [page, pageCount]);
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-surface-border bg-surface shadow-card">
-      <div className="flex flex-col gap-3 border-b border-surface-border p-4 sm:flex-row sm:items-center">
+    <section className="glass-surface overflow-hidden rounded-card shadow-card">
+      <div className="flex flex-col gap-3 border-b border-hairline p-4 sm:flex-row sm:items-center">
         <label htmlFor={searchId} className="relative min-w-0 flex-1">
           <span className="sr-only">{searchPlaceholder}</span>
           <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
@@ -62,7 +62,7 @@ export function DataTable<T>({
             value={searchValue}
             onChange={(event) => onSearchChange(event.target.value)}
             placeholder={searchPlaceholder}
-            className="min-h-11 w-full rounded-control border border-strong bg-surface px-10 py-2 text-sm text-text placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+            className="h-control w-full rounded-control border border-strong bg-surface/95 px-10 text-sm text-text placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:shadow-focus-glow"
           />
         </label>
         {filters && <div className="flex flex-wrap items-center gap-2">{filters}</div>}
@@ -75,7 +75,7 @@ export function DataTable<T>({
         </div>
       ) : (
         <>
-          <div className="divide-y divide-surface-border md:hidden">
+          <div className="divide-y divide-hairline md:hidden">
             {visibleRows.map((row) => (
               <article key={getRowKey(row)} className="p-4">
                 {renderMobileCard(row)}
@@ -84,20 +84,20 @@ export function DataTable<T>({
           </div>
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
-              <thead className="bg-surface text-xs uppercase tracking-wide text-text-muted">
+              <thead className="sticky top-0 z-10 bg-surface/95 text-xs uppercase tracking-wide text-text-muted backdrop-blur-glass">
                 <tr>
                   {columns.map((column) => (
-                    <th key={column.key} scope="col" className={`px-4 py-3 font-semibold ${column.className || ""}`}>
+                    <th key={column.key} scope="col" className={`h-11 px-4 py-0 font-semibold ${column.className || ""}`}>
                       {column.label}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-surface-border">
+              <tbody className="divide-y divide-hairline">
                 {visibleRows.map((row) => (
-                  <tr key={getRowKey(row)} className="transition-colors hover:bg-surface-hover/50">
+                  <tr key={getRowKey(row)} className="h-11 motion-safe:transition-colors hover:bg-surface-hover/50">
                     {columns.map((column) => (
-                      <td key={column.key} className={`px-4 py-3 align-top ${column.className || ""}`}>
+                      <td key={column.key} className={`h-11 px-4 py-0 align-middle ${column.className || ""}`}>
                         {column.render(row)}
                       </td>
                     ))}
@@ -112,7 +112,7 @@ export function DataTable<T>({
       {rows.length > 0 && (
         <nav
           aria-label="Table pagination"
-          className="flex flex-col gap-3 border-t border-surface-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+          className="flex flex-col gap-3 border-t border-hairline px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
         >
           <p className="text-sm text-text-muted" aria-live="polite">
             Showing {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, rows.length)} of {rows.length}
@@ -122,7 +122,7 @@ export function DataTable<T>({
               type="button"
               onClick={() => setPage((current) => Math.max(1, current - 1))}
               disabled={page === 1}
-              className="inline-flex min-h-11 items-center gap-1 rounded-control border border-strong px-3 text-sm font-medium text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-control items-center gap-1 rounded-control border border-button-hairline bg-surface-secondary/65 px-3 text-sm font-medium text-text motion-safe:transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:shadow-focus-glow disabled:cursor-not-allowed disabled:opacity-50"
             >
               <ChevronLeft aria-hidden="true" className="h-4 w-4" />
               Previous
@@ -134,7 +134,7 @@ export function DataTable<T>({
               type="button"
               onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
               disabled={page === pageCount}
-              className="inline-flex min-h-11 items-center gap-1 rounded-control border border-strong px-3 text-sm font-medium text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-control items-center gap-1 rounded-control border border-button-hairline bg-surface-secondary/65 px-3 text-sm font-medium text-text motion-safe:transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:shadow-focus-glow disabled:cursor-not-allowed disabled:opacity-50"
             >
               Next
               <ChevronRight aria-hidden="true" className="h-4 w-4" />

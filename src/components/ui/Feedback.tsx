@@ -24,7 +24,11 @@ export function EmptyState({
         className
       )}
     >
-      {icon && <div className="text-text-muted">{icon}</div>}
+      {icon && (
+        <div className="flex h-14 w-14 items-center justify-center rounded-pill bg-brand/10 text-brand-fg">
+          {icon}
+        </div>
+      )}
       <div className="max-w-prose">
         <h2 className="text-base font-semibold text-text">{title}</h2>
         <p className="mt-1 text-sm leading-6 text-text-muted">{description}</p>
@@ -46,7 +50,7 @@ export function Skeleton({ label, className, ...props }: SkeletonProps) {
       aria-label={label}
       aria-hidden={label ? undefined : true}
       className={cn(
-        "rounded-control bg-surface-secondary motion-safe:animate-pulse",
+        "skeleton-shimmer rounded-control motion-safe:animate-shimmer",
         className
       )}
     />
@@ -56,21 +60,23 @@ export function Skeleton({ label, className, ...props }: SkeletonProps) {
 export interface FilterBarProps extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
   label?: string;
+  role?: "group" | "search";
 }
 
 export function FilterBar({
   children,
   label,
+  role = "group",
   className,
   ...props
 }: FilterBarProps) {
   return (
     <div
       {...props}
-      role={label ? "search" : undefined}
+      role={role}
       aria-label={label}
       className={cn(
-        "flex flex-col gap-3 rounded-xl border border-surface-border bg-surface p-3 sm:flex-row sm:flex-wrap sm:items-end sm:p-4",
+        "glass-surface flex flex-col gap-3 rounded-card p-3 sm:flex-row sm:flex-wrap sm:items-end sm:p-4",
         className
       )}
     >
@@ -78,3 +84,5 @@ export function FilterBar({
     </div>
   );
 }
+
+export const Toolbar = FilterBar;

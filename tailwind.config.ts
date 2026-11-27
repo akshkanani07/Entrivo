@@ -47,6 +47,9 @@ const config: Config = {
         border: {
           DEFAULT: "rgb(var(--color-border) / <alpha-value>)",
           strong: "rgb(var(--color-border-strong) / <alpha-value>)",
+          hairline: "rgb(var(--color-hairline) / var(--opacity-hairline))",
+          "button-hairline":
+            "rgb(var(--color-button-hairline) / var(--opacity-button-hairline))",
         },
         brand: {
           50: "rgb(var(--color-brand-50) / <alpha-value>)",
@@ -60,6 +63,9 @@ const config: Config = {
           800: "rgb(var(--color-brand-800) / <alpha-value>)",
           900: "rgb(var(--color-brand-900) / <alpha-value>)",
           DEFAULT: "rgb(var(--color-brand) / <alpha-value>)",
+          violet: "rgb(var(--color-brand-violet) / <alpha-value>)",
+          "decor-start": "rgb(var(--color-brand-decor-start) / <alpha-value>)",
+          "decor-end": "rgb(var(--color-brand-decor-end) / <alpha-value>)",
           fg: "rgb(var(--color-brand-fg) / <alpha-value>)",
           on: "rgb(var(--color-on-brand) / <alpha-value>)",
           glow: "rgb(var(--color-brand) / 0.25)",
@@ -67,6 +73,7 @@ const config: Config = {
         text: {
           DEFAULT: "rgb(var(--color-text) / <alpha-value>)",
           muted: "rgb(var(--color-text-muted) / <alpha-value>)",
+          tertiary: "rgb(var(--color-text-tertiary) / <alpha-value>)",
         },
         success: {
           DEFAULT: "rgb(var(--color-success) / <alpha-value>)",
@@ -93,11 +100,19 @@ const config: Config = {
           ring: "rgb(var(--color-focus-ring) / <alpha-value>)",
         },
         accent: {
-          cyan: "rgb(var(--color-accent-cyan) / <alpha-value>)",
-          violet: "rgb(var(--color-accent-violet) / <alpha-value>)",
-          emerald: "rgb(var(--color-accent-emerald) / <alpha-value>)",
-          amber: "rgb(var(--color-accent-amber) / <alpha-value>)",
-          rose: "rgb(var(--color-accent-rose) / <alpha-value>)",
+          cyan: "rgb(var(--chart-cyan) / <alpha-value>)",
+          violet: "rgb(var(--chart-violet) / <alpha-value>)",
+          emerald: "rgb(var(--chart-emerald) / <alpha-value>)",
+          amber: "rgb(var(--chart-amber) / <alpha-value>)",
+          rose: "rgb(var(--chart-rose) / <alpha-value>)",
+        },
+        chart: {
+          indigo: "rgb(var(--chart-indigo) / <alpha-value>)",
+          violet: "rgb(var(--chart-violet) / <alpha-value>)",
+          cyan: "rgb(var(--chart-cyan) / <alpha-value>)",
+          emerald: "rgb(var(--chart-emerald) / <alpha-value>)",
+          amber: "rgb(var(--chart-amber) / <alpha-value>)",
+          rose: "rgb(var(--chart-rose) / <alpha-value>)",
         },
       },
       boxShadow: {
@@ -106,10 +121,25 @@ const config: Config = {
         lg: "var(--shadow-lg)",
         surface: "var(--shadow-md)",
         overlay: "var(--shadow-lg)",
+        glass: "var(--shadow-glass)",
         glow: "var(--shadow-glow)",
         "glow-sm": "var(--shadow-glow-sm)",
+        "brand-glow-sm": "var(--shadow-glow-sm)",
         "glow-emerald": "var(--shadow-glow-emerald)",
+        "brand-glow": "var(--shadow-brand-glow)",
+        "focus-glow": "var(--shadow-focus-glow)",
         card: "var(--shadow-card)",
+        elevated: "var(--shadow-card-elevated)",
+      },
+      backgroundImage: {
+        "brand-gradient": "var(--gradient-brand)",
+        "brand-decorative-gradient": "var(--gradient-brand-decorative)",
+        "page-glow": "var(--gradient-page)",
+        "panel-glass": "var(--gradient-panel)",
+        shimmer: "var(--gradient-skeleton)",
+      },
+      backdropBlur: {
+        glass: "var(--glass-blur)",
       },
       spacing: {
         18: "4.5rem",
@@ -118,14 +148,34 @@ const config: Config = {
       },
       borderRadius: {
         sm: "var(--radius-sm)",
-        control: "var(--radius-md)",
+        control: "var(--radius-control)",
         md: "var(--radius-md)",
         lg: "var(--radius-lg)",
         xl: "var(--radius-xl)",
         "2xl": "var(--radius-2xl)",
         "3xl": "var(--radius-3xl)",
         "4xl": "var(--radius-4xl)",
+        card: "var(--radius-card)",
+        panel: "var(--radius-panel)",
         pill: "var(--radius-pill)",
+      },
+      height: {
+        control: "var(--control-height)",
+        "control-sm": "var(--control-height-sm)",
+        "control-lg": "var(--control-height-lg)",
+        touch: "var(--control-height-touch)",
+      },
+      minHeight: {
+        control: "var(--control-height)",
+        "control-sm": "var(--control-height-sm)",
+        "control-lg": "var(--control-height-lg)",
+        touch: "var(--control-height-touch)",
+      },
+      width: {
+        control: "var(--control-height)",
+        "control-sm": "var(--control-height-sm)",
+        "control-lg": "var(--control-height-lg)",
+        touch: "var(--control-height-touch)",
       },
       zIndex: {
         60: "60",
@@ -150,6 +200,35 @@ const config: Config = {
         fade: "fade 180ms ease-out",
         "slide-up": "slide-up 220ms ease-out",
         shimmer: "shimmer 1.5s ease-in-out infinite",
+      },
+      transitionTimingFunction: {
+        premium: "cubic-bezier(0.16, 1, 0.3, 1)",
+      },
+      transitionDuration: {
+        180: "180ms",
+      },
+      fontSize: {
+        "page-title": [
+          "var(--font-size-page-title)",
+          { lineHeight: "var(--line-height-page-title)", letterSpacing: "-0.01em" },
+        ],
+        "section-title": [
+          "var(--font-size-section-title)",
+          { lineHeight: "var(--line-height-section-title)" },
+        ],
+        body: ["var(--font-size-body)", { lineHeight: "var(--line-height-body)" }],
+        caption: [
+          "var(--font-size-caption)",
+          { lineHeight: "var(--line-height-caption)" },
+        ],
+        overline: [
+          "var(--font-size-overline)",
+          { lineHeight: "var(--line-height-overline)", letterSpacing: "0.08em" },
+        ],
+        kpi: [
+          "var(--font-size-kpi)",
+          { lineHeight: "var(--line-height-kpi)", fontWeight: "600" },
+        ],
       },
       fontFamily: {
         sans: [

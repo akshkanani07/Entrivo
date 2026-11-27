@@ -137,14 +137,14 @@ export function Dialog({
         tabIndex={-1}
         className={cn(
           "relative my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-lg overflow-y-auto",
-          "rounded-2xl border border-strong bg-surface p-5 shadow-lg sm:p-6",
+          "glass-surface rounded-panel p-5 shadow-lg sm:p-6",
           "focus:outline-none",
           className
         )}
       >
         <header className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <h2 id={titleId} className="text-lg font-semibold leading-7 text-text">
+            <h2 id={titleId} className="text-section-title font-semibold text-text">
               {title}
             </h2>
             {description && (
@@ -186,11 +186,11 @@ export function Drawer({
   ...props
 }: DrawerProps) {
   const placementClasses = {
-    left: "fixed inset-y-0 left-0 my-0 h-dvh max-h-dvh max-w-md rounded-l-none rounded-r-2xl",
+    left: "fixed inset-y-0 left-0 my-0 h-dvh max-h-dvh max-w-md rounded-panel",
     right:
-      "fixed inset-y-0 right-0 my-0 h-dvh max-h-dvh max-w-md rounded-l-2xl rounded-r-none",
+      "fixed inset-y-0 right-0 my-0 h-dvh max-h-dvh max-w-md rounded-panel",
     bottom:
-      "fixed inset-x-0 bottom-0 my-0 max-h-[85dvh] max-w-none rounded-b-none rounded-t-2xl",
+      "fixed inset-x-0 bottom-0 my-0 max-h-[85dvh] max-w-none rounded-panel",
   }[side];
 
   return (

@@ -6,9 +6,11 @@ export type StatusTone = BadgeTone;
 export function StatusPill({
   children,
   tone = "neutral",
+  dot = false,
 }: {
   children: ReactNode;
   tone?: StatusTone;
+  dot?: boolean;
 }) {
-  return <Badge tone={tone}>{children}</Badge>;
+  return <Badge tone={tone} dot={dot}>{children}</Badge>;
 }

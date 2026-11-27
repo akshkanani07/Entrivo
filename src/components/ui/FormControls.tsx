@@ -30,7 +30,7 @@ function FieldLabel({
   return (
     <label
       htmlFor={htmlFor}
-      className="block text-sm font-medium leading-6 text-text"
+      className="block text-sm font-medium leading-5 text-text"
     >
       {label}
       {required && (
@@ -69,14 +69,14 @@ function FieldMessages({
   return (
     <>
       {hint && (
-        <p id={`${id}-hint`} className="text-sm leading-6 text-text-muted">
+        <p id={`${id}-hint`} className="text-xs leading-5 text-text-muted">
           {hint}
         </p>
       )}
       {error && (
         <p
           id={`${id}-error`}
-          className="text-sm leading-6 text-danger-fg"
+          className="text-xs leading-5 text-danger-fg"
           role="alert"
         >
           {error}
@@ -117,11 +117,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         aria-invalid={error ? true : ariaInvalid}
         aria-describedby={fieldDescriptionIds(inputId, hint, error, describedBy)}
         className={cn(
-          "min-h-11 w-full rounded-control border border-strong bg-surface px-3 py-2",
-          "text-base text-text placeholder:text-text-muted",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-          "disabled:cursor-not-allowed disabled:opacity-60",
-          className
+          className,
+          "h-control w-full rounded-control border border-strong bg-surface/95 px-3 text-sm text-text placeholder:text-text-muted",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:shadow-focus-glow",
+          "disabled:cursor-not-allowed disabled:opacity-60"
         )}
       />
       <FieldMessages id={inputId} hint={hint} error={error} />
@@ -164,10 +163,9 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           aria-invalid={error ? true : ariaInvalid}
           aria-describedby={fieldDescriptionIds(selectId, hint, error, describedBy)}
           className={cn(
-            "min-h-11 w-full rounded-control border border-strong bg-surface px-3 py-2",
-            "text-base text-text focus-visible:outline-none focus-visible:ring-2",
-            "focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-60",
-            className
+            className,
+            "h-control w-full rounded-control border border-strong bg-surface/95 px-3 text-sm text-text",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:shadow-focus-glow disabled:cursor-not-allowed disabled:opacity-60"
           )}
         >
           {children}
@@ -210,11 +208,11 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           aria-invalid={error ? true : ariaInvalid}
           aria-describedby={fieldDescriptionIds(textareaId, hint, error, describedBy)}
           className={cn(
-            "min-h-28 w-full resize-y rounded-control border border-strong bg-surface px-3 py-2",
-            "text-base leading-6 text-text placeholder:text-text-muted",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-            "disabled:cursor-not-allowed disabled:opacity-60",
-            className
+            className,
+            "h-control min-h-control w-full resize-y rounded-control border border-strong bg-surface/95 px-3 py-2",
+            "text-sm leading-5 text-text placeholder:text-text-muted",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:shadow-focus-glow",
+            "disabled:cursor-not-allowed disabled:opacity-60"
           )}
         />
         <FieldMessages id={textareaId} hint={hint} error={error} />
@@ -258,7 +256,7 @@ export const Checkbox = forwardRef<HTMLInputElement, ChoiceProps>(
       <div className={cn("grid gap-1.5", className)}>
         <label
           htmlFor={checkboxId}
-          className="flex min-h-11 items-center gap-3 text-sm leading-6 text-text"
+          className="flex min-h-control items-center gap-3 text-sm leading-5 text-text"
         >
           <input
             {...props}
@@ -268,7 +266,7 @@ export const Checkbox = forwardRef<HTMLInputElement, ChoiceProps>(
             required={required}
             aria-invalid={error ? true : ariaInvalid}
             aria-describedby={descriptionIds}
-            className="h-5 w-5 shrink-0 rounded border-strong accent-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="h-5 w-5 shrink-0 rounded-control border border-strong accent-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:shadow-focus-glow"
           />
           <span>{label}</span>
           {children}
@@ -299,7 +297,7 @@ export const Switch = forwardRef<HTMLInputElement, ChoiceProps>(function Switch(
     <div className={cn("grid gap-1.5", className)}>
       <label
         htmlFor={switchId}
-        className="flex min-h-11 cursor-pointer items-center justify-between gap-4 text-sm leading-6 text-text"
+        className="flex min-h-control cursor-pointer items-center justify-between gap-4 text-sm leading-5 text-text"
       >
         <span>{label}</span>
         <span
@@ -321,8 +319,8 @@ export const Switch = forwardRef<HTMLInputElement, ChoiceProps>(function Switch(
             )}
             className="peer absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
           />
-          <span className="pointer-events-none absolute inset-0 rounded-pill bg-surface-secondary ring-1 ring-inset ring-strong transition-colors peer-checked:bg-brand peer-focus-visible:ring-2 peer-focus-visible:ring-focus-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background" />
-          <span className="pointer-events-none absolute left-0.5 h-5 w-5 rounded-pill bg-surface shadow-sm transition-transform peer-checked:translate-x-5" />
+          <span className="pointer-events-none absolute inset-0 rounded-pill bg-surface-secondary ring-1 ring-inset ring-hairline motion-safe:transition-colors peer-checked:bg-brand peer-focus-visible:ring-2 peer-focus-visible:ring-focus-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background peer-focus-visible:shadow-focus-glow" />
+          <span className="pointer-events-none absolute left-0.5 h-5 w-5 rounded-pill bg-surface shadow-sm motion-safe:transition-transform peer-checked:translate-x-5" />
         </span>
       </label>
       <FieldMessages id={switchId} hint={hint} error={error} />

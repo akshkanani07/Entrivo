@@ -44,6 +44,7 @@ interface DashboardDataState {
   isInitialLoading: boolean;
   isRefreshing: boolean;
   hasRefreshError: boolean;
+  hasAnalyticsError: boolean;
   lastUpdatedAt: Date | null;
   refresh: () => void;
 }
@@ -135,6 +136,7 @@ export function useDashboardData(options: UseDashboardDataOptions): DashboardDat
   const [hasLoadedCore, setHasLoadedCore] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [hasRefreshError, setHasRefreshError] = useState(false);
+  const [hasAnalyticsError, setHasAnalyticsError] = useState(false);
   const [lastUpdatedAt, setLastUpdatedAt] = useState<Date | null>(null);
   const coreRefreshRef = useRef<(() => void) | null>(null);
   const coreAutoRefreshRef = useRef<((enabled: boolean) => void) | null>(null);
@@ -298,9 +300,11 @@ export function useDashboardData(options: UseDashboardDataOptions): DashboardDat
 
   useEffect(() => {
     if (!isAdmin || !enabled || !isCustomRangeValid || !canLoadAnalytics) {
+      setHasAnalyticsError(false);
       return;
     }
 
+    setHasAnalyticsError(false);
     let active = true;
     let inFlight = false;
     let controller: AbortController | null = null;
@@ -349,6 +353,7 @@ export function useDashboardData(options: UseDashboardDataOptions): DashboardDat
         if (!active || requestController.signal.aborted) return;
         setAnalytics(current);
         setPreviousAnalytics(previous);
+        setHasAnalyticsError(false);
         failureCount = 0;
       } catch (error) {
         if (
@@ -358,6 +363,7 @@ export function useDashboardData(options: UseDashboardDataOptions): DashboardDat
         ) {
           return;
         }
+        setHasAnalyticsError(true);
         failureCount += 1;
         scheduleRetry(getDashboardRetryDelay(failureCount));
       } finally {
@@ -414,6 +420,7 @@ export function useDashboardData(options: UseDashboardDataOptions): DashboardDat
     isInitialLoading: !hasLoadedCore,
     isRefreshing,
     hasRefreshError,
+    hasAnalyticsError,
     lastUpdatedAt,
     refresh,
   };

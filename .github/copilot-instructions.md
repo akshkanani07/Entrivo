@@ -1,6 +1,7 @@
 # Entrivo project rules
 
 Entrivo is an existing enterprise visitor management platform: Next.js 15 App Router, TypeScript, Prisma 6 + PostgreSQL, BullMQ/Redis, Mailjet, Web Push, Slack/Teams. Do NOT rewrite the project. Extend it and follow existing patterns.
+Every UI task must follow docs/DESIGN_BRIEF.md (tokens, templates, premium checklist). Read it first.
 
 - Validate every input with zod (src/lib/zod-helpers.ts).
 - Enforce tenant isolation on every query (src/lib/tenant.ts).

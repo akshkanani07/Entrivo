@@ -1,22 +1,26 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   ChevronDown,
   ChevronRight,
-  LogOut,
+  MoreHorizontal,
   PanelLeftClose,
   PanelLeftOpen,
   ShieldCheck,
   UserCircle,
-  X,
 } from "lucide-react";
 import { CurrentUser } from "@/types";
 import { clearOfflineStorage } from "@/lib/offline-db";
 import { getAllowedNavGroups, isNavItemActive, type NavGroup, type NavItem } from "./navigation";
+import { IconButton } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
+import { Drawer } from "@/components/ui/Dialog";
+import { Dropdown } from "@/components/ui/Dropdown";
+import { Tooltip } from "@/components/ui/Tooltip";
 
 interface SidebarProps {
   currentUser?: CurrentUser | null;
@@ -32,15 +36,12 @@ const GROUPS_KEY = "entrivo_sidebar_groups";
 function Brand({ collapsed }: { collapsed: boolean }) {
   return (
     <div className="flex items-center gap-2.5">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-indigo-400/20 bg-indigo-600 text-white shadow-lg shadow-indigo-950/40">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-brand-gradient text-brand-on shadow-brand-glow-sm">
         <ShieldCheck className="h-5 w-5" />
       </div>
       {!collapsed && (
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <span className="text-sm font-extrabold tracking-tight text-white">ENTRIVO</span>
-            <span className="rounded border border-indigo-700/40 bg-indigo-950/70 px-1.5 py-0.5 text-[9px] font-bold text-indigo-300">PRO</span>
-          </div>
+          <span className="text-sm font-extrabold tracking-tight text-text">ENTRIVO</span>
         </div>
       )}
     </div>
@@ -64,33 +65,40 @@ function NavLink({
 }) {
   const active = isNavItemActive(pathname, item.href);
   const Icon = item.icon;
-  return (
+  const link = (
     <Link
       href={item.href}
       onClick={onNavigate}
-      title={collapsed ? label : undefined}
+      aria-label={collapsed ? label : undefined}
       aria-current={active ? "page" : undefined}
-      className={`group flex min-h-9 items-center rounded-lg text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+      className={`group relative flex min-h-10 items-center rounded-control text-sm font-medium motion-safe:transition-all duration-180 ease-premium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
         collapsed ? "justify-center px-2" : "justify-between gap-2 px-3"
       } ${
         active
-          ? "border border-indigo-400/30 bg-indigo-600/90 text-white shadow-md shadow-indigo-950/30"
+          ? item.accent === "danger"
+            ? "bg-danger-subtle/75 text-danger-fg before:absolute before:left-0 before:top-1/2 before:h-5 before:w-0.5 before:-translate-y-1/2 before:rounded-full before:bg-danger-fg before:content-['']"
+            : "bg-brand/10 text-brand-fg shadow-glow-sm before:absolute before:left-0 before:top-1/2 before:h-5 before:w-0.5 before:-translate-y-1/2 before:rounded-full before:bg-brand-gradient before:content-['']"
           : item.accent === "danger"
-            ? "text-rose-300 hover:bg-rose-950/40 hover:text-rose-200"
-            : "text-slate-400 hover:bg-slate-900/70 hover:text-slate-100"
+            ? "text-danger-fg hover:bg-danger-subtle/60"
+            : "text-text-muted hover:bg-surface-hover/70 hover:text-text"
       }`}
     >
       <span className={`flex min-w-0 items-center ${collapsed ? "" : "gap-2.5"}`}>
-        <Icon className={`h-4 w-4 shrink-0 ${active ? "text-white" : item.accent === "danger" ? "text-rose-400" : "text-slate-400 group-hover:text-slate-200"}`} />
+        <Icon className={`h-[18px] w-[18px] shrink-0 ${active && item.accent !== "danger" ? "text-brand-fg" : ""}`} />
         {!collapsed && <span className="truncate">{label}</span>}
       </span>
       {!collapsed && badge !== undefined && badge > 0 && (
-        <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[9px] font-bold text-white">
+        <Badge tone="danger" className="min-h-6 min-w-6 justify-center px-1.5 py-0 text-[11px] leading-5">
           {badge > 99 ? "99+" : badge}
-        </span>
+        </Badge>
       )}
     </Link>
   );
+  return collapsed ? (
+    <Tooltip content={label} className="w-full">
+      {link}
+    </Tooltip>
+  ) : link;
 }
 
 export function Sidebar({ currentUser, isOpenMobile = false, onCloseMobile, badges, onCollapsedChange }: SidebarProps) {
@@ -114,43 +122,50 @@ export function Sidebar({ currentUser, isOpenMobile = false, onCloseMobile, badg
   }, [onCollapsedChange]);
 
   const groups = useMemo(() => getAllowedNavGroups(currentUser), [currentUser]);
-  const groupLabels: Record<string, string> = {
-    Overview: t("groupOverview"),
-    Visitors: t("groupVisitors"),
-    "Front desk": t("groupFrontDesk"),
-    "Safety & compliance": t("groupSafetyCompliance"),
-    Insights: t("groupInsights"),
-    "People & setup": t("groupPeopleSetup"),
+  const groupLabels: Record<NavGroup["labelKey"], string> = {
+    groupOverview: t("groupOverview"),
+    groupVisitors: t("groupVisitors"),
+    groupFrontDesk: t("groupFrontDesk"),
+    groupSafetyCompliance: t("groupSafetyCompliance"),
+    groupInsights: t("groupInsights"),
+    groupPeopleSetup: t("groupPeopleSetup"),
   };
-  const itemLabels: Record<string, string> = {
-    Dashboard: t("itemDashboard"),
-    Visitors: t("itemVisitors"),
-    "New walk-in": t("itemNewWalkin"),
-    Invitations: t("itemInvitations"),
-    Series: t("itemSeries"),
-    Group: t("itemGroup"),
-    Bulk: t("itemBulk"),
-    "Pre-registrations review": t("itemPreregistrationReview"),
-    Approvals: t("itemApprovals"),
-    "Check-in desk": t("itemCheckinDesk"),
-    "Self check-in queue": t("itemSelfCheckinQueue"),
-    Deliveries: t("itemDeliveries"),
-    Parking: t("itemParking"),
-    "Meeting rooms": t("itemMeetingRooms"),
-    "Security gate": t("itemSecurityGate"),
-    "Emergency muster": t("itemEmergencyMuster"),
-    Contractors: t("itemContractors"),
-    Documents: t("itemDocuments"),
-    Analytics: t("itemAnalytics"),
-    Reports: t("itemReports"),
-    "Feedback inbox": t("itemFeedbackInbox"),
-    "Host employees": t("itemHostEmployees"),
-    Organization: t("itemOrganization"),
-    "Self check-in points": t("itemSelfCheckinPoints"),
-    Integrations: t("itemIntegrations"),
-    Notifications: t("itemNotifications"),
-    "Audit trail": t("itemAuditTrail"),
-    Settings: t("itemSettings"),
+  const itemLabels: Record<NavItem["labelKey"], string> = {
+    itemDashboard: t("itemDashboard"),
+    itemVisitors: t("itemVisitors"),
+    itemNewWalkin: t("itemNewWalkin"),
+    itemInvitations: t("itemInvitations"),
+    itemSeries: t("itemSeries"),
+    itemGroup: t("itemGroup"),
+    itemBulk: t("itemBulk"),
+    itemPreregistrationReview: t("itemPreregistrationReview"),
+    itemApprovals: t("itemApprovals"),
+    itemCheckinDesk: t("itemCheckinDesk"),
+    itemSelfCheckinQueue: t("itemSelfCheckinQueue"),
+    itemDeliveries: t("itemDeliveries"),
+    itemParking: t("itemParking"),
+    itemMeetingRooms: t("itemMeetingRooms"),
+    itemSecurityGate: t("itemSecurityGate"),
+    itemEmergencyMuster: t("itemEmergencyMuster"),
+    itemContractors: t("itemContractors"),
+    itemDocuments: t("itemDocuments"),
+    itemAnalytics: t("itemAnalytics"),
+    itemReports: t("itemReports"),
+    itemFeedbackInbox: t("itemFeedbackInbox"),
+    itemHostEmployees: t("itemHostEmployees"),
+    itemOrganization: t("itemOrganization"),
+    itemSelfCheckinPoints: t("itemSelfCheckinPoints"),
+    itemIntegrations: t("itemIntegrations"),
+    itemNotifications: t("itemNotifications"),
+    itemAuditTrail: t("itemAuditTrail"),
+    itemSettings: t("itemSettings"),
+  };
+  const roleLabels: Record<CurrentUser["role"], string> = {
+    SUPER_ADMIN: t("role.SUPER_ADMIN"),
+    ORG_ADMIN: t("role.ORG_ADMIN"),
+    RECEPTIONIST: t("role.RECEPTIONIST"),
+    SECURITY_GUARD: t("role.SECURITY_GUARD"),
+    EMPLOYEE: t("role.EMPLOYEE"),
   };
 
   const toggleCollapsed = () => {
@@ -162,9 +177,12 @@ export function Sidebar({ currentUser, isOpenMobile = false, onCloseMobile, badg
     });
   };
 
-  const toggleGroup = (label: string) => {
+  const toggleGroup = (storageKey: string) => {
     setOpenGroups((current) => {
-      const next = { ...current, [label]: current[label] === false ? true : false };
+      const next = {
+        ...current,
+        [storageKey]: current[storageKey] === false ? true : false,
+      };
       localStorage.setItem(GROUPS_KEY, JSON.stringify(next));
       return next;
     });
@@ -178,21 +196,50 @@ export function Sidebar({ currentUser, isOpenMobile = false, onCloseMobile, badg
     router.refresh();
   };
 
+  const userMenuItems = [
+    { id: "profile", label: t("profile"), onSelect: () => router.push("/settings") },
+    {
+      id: "language",
+      label: t("language"),
+      onSelect: () => window.dispatchEvent(new Event("entrivo:open-language-picker")),
+    },
+    {
+      id: "theme",
+      label: t("themeMenu"),
+      onSelect: () => window.dispatchEvent(new Event("entrivo:cycle-theme")),
+    },
+    {
+      id: "logout",
+      label: t("logOut"),
+      onSelect: () => void handleLogout(),
+      disabled: loggingOut,
+      danger: true,
+    },
+  ];
+
   const renderNav = (group: NavGroup, mobile = false) => {
-    const isOpen = mobile ? true : openGroups[group.label] !== false;
+    const isOpen = mobile ? true : openGroups[group.storageKey] !== false;
+    const groupButton = (
+      <button
+        type="button"
+        onClick={() => (mobile ? undefined : toggleGroup(group.storageKey))}
+        disabled={mobile}
+        aria-label={collapsed && !mobile ? groupLabels[group.labelKey] : undefined}
+        className={`flex min-h-8 w-full items-center rounded-control py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
+          collapsed && !mobile ? "justify-center" : "justify-between px-3"
+        }`}
+      >
+        {(!collapsed || mobile) && <span>{groupLabels[group.labelKey]}</span>}
+        {!mobile && !collapsed && (isOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />)}
+      </button>
+    );
     return (
-      <section key={group.label} className="space-y-1">
-        <button
-          type="button"
-          onClick={() => (mobile ? undefined : toggleGroup(group.label))}
-          disabled={mobile}
-          className={`flex w-full items-center py-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 ${
-            collapsed && !mobile ? "justify-center" : "justify-between px-3"
-          }`}
-        >
-          {(!collapsed || mobile) && <span>{groupLabels[group.label] || group.label}</span>}
-          {!mobile && !collapsed && (isOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />)}
-        </button>
+      <section key={group.storageKey} className="space-y-1">
+        {collapsed && !mobile ? (
+          <Tooltip content={groupLabels[group.labelKey]} className="w-full">
+            {groupButton}
+          </Tooltip>
+        ) : groupButton}
         {(isOpen || mobile) && (
           <div className="space-y-0.5">
             {group.items.map((item) => (
@@ -203,10 +250,10 @@ export function Sidebar({ currentUser, isOpenMobile = false, onCloseMobile, badg
                   collapsed={collapsed && !mobile}
                   badge={item.badge ? badges?.[item.badge] : undefined}
                   onNavigate={mobile ? onCloseMobile : undefined}
-                  label={itemLabels[item.label] || item.label}
+                  label={itemLabels[item.labelKey]}
                 />
                 {item.subItems && item.subItems.length > 0 && !collapsed && (
-                  <div className="ml-5 mt-0.5 border-l border-slate-800/80 pl-2">
+                  <div className="ml-5 mt-0.5 border-l border-hairline pl-2">
                     {item.subItems.map((subItem) => (
                       <NavLink
                         key={subItem.href}
@@ -214,7 +261,7 @@ export function Sidebar({ currentUser, isOpenMobile = false, onCloseMobile, badg
                         pathname={pathname}
                         collapsed={false}
                         onNavigate={mobile ? onCloseMobile : undefined}
-                        label={itemLabels[subItem.label] || subItem.label}
+                        label={itemLabels[subItem.labelKey]}
                       />
                     ))}
                   </div>
@@ -230,82 +277,105 @@ export function Sidebar({ currentUser, isOpenMobile = false, onCloseMobile, badg
   const desktop = (
     <aside
       aria-label={t("primaryNavigation")}
-      className={`fixed inset-y-0 left-0 z-40 hidden h-screen flex-col border-r border-indigo-950/60 bg-[#0a0f1d] transition-[width] md:flex ${
+      className={`glass-nav fixed inset-y-0 left-0 z-40 hidden h-screen flex-col border-r motion-safe:transition-[width] md:flex ${
         collapsed ? "w-[72px]" : "w-[264px]"
       }`}
     >
-      <div className={`flex h-16 shrink-0 items-center border-b border-indigo-950/50 ${collapsed ? "justify-center px-2" : "justify-between px-5"}`}>
-        <Link href="/" aria-label="Entrivo dashboard" className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400">
+      <div className={`flex h-16 shrink-0 items-center border-b border-hairline ${collapsed ? "justify-center px-2" : "justify-between px-5"}`}>
+        <Link href="/" aria-label={t("dashboardBrandLink")} className="rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
           <Brand collapsed={collapsed} />
         </Link>
         {!collapsed && (
-          <button type="button" onClick={toggleCollapsed} aria-label={t("collapseSidebar")} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-800 hover:text-white">
+          <IconButton onClick={toggleCollapsed} label={t("collapseSidebar")} variant="ghost" size="sm">
             <PanelLeftClose className="h-4 w-4" />
-          </button>
+          </IconButton>
         )}
       </div>
       {collapsed && (
-        <button type="button" onClick={toggleCollapsed} aria-label={t("expandSidebar")} className="mx-auto mt-2 rounded-lg p-2 text-slate-500 hover:bg-slate-800 hover:text-white">
+        <IconButton onClick={toggleCollapsed} label={t("expandSidebar")} variant="ghost" size="md" className="mx-auto mt-2">
           <PanelLeftOpen className="h-4 w-4" />
-        </button>
+        </IconButton>
       )}
       {!collapsed && (
-        <div className="mx-3 mt-3 rounded-xl border border-slate-800/80 bg-slate-950/50 px-3 py-2">
-          <p className="truncate text-[10px] font-bold uppercase tracking-wider text-slate-500">{t("organization")}</p>
-          <p className="mt-0.5 truncate text-xs font-semibold text-slate-200">{currentUser?.organizationName || t("organizationFallback")}</p>
+        <div className="mx-4 mt-3 flex min-w-0 items-center gap-2.5 px-1 py-2">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-brand/10 text-xs font-bold text-brand-fg">
+            {currentUser?.organizationName?.charAt(0) ||
+              t("organizationFallback").charAt(0)}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-text-muted">{t("organization")}</p>
+            <p className="truncate text-sm font-semibold text-text">{currentUser?.organizationName || t("organizationFallback")}</p>
+          </div>
         </div>
       )}
       <nav className="flex-1 overflow-y-auto px-3 py-3">
         <div className="space-y-3">{groups.map((group) => renderNav(group))}</div>
       </nav>
-      <div className="shrink-0 border-t border-indigo-950/50 p-3">
-        <div className={`flex items-center rounded-xl border border-slate-800/80 bg-slate-900/60 ${collapsed ? "justify-center p-2" : "justify-between p-2"}`}>
+      <div className="shrink-0 border-t border-hairline p-3">
+        <div className={`flex items-center ${collapsed ? "justify-center" : "justify-between gap-2"}`}>
           {!collapsed && (
             <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-indigo-800/50 bg-indigo-950 text-xs font-bold text-indigo-300">
-                {currentUser?.name?.charAt(0) || "U"}
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-brand/10 text-sm font-bold text-brand-fg ring-1 ring-brand-fg/15">
+                {currentUser?.name?.charAt(0) || <UserCircle className="h-5 w-5" aria-hidden="true" />}
               </div>
               <div className="min-w-0">
-                <p className="truncate text-xs font-bold text-white">{currentUser?.name || t("user")}</p>
-                <p className="text-[9px] font-semibold uppercase tracking-wide text-indigo-400">{currentUser?.role?.replace("_", " ")}</p>
+                <p className="truncate text-sm font-bold text-text">{currentUser?.name || t("user")}</p>
+                <p className="truncate text-xs font-semibold uppercase tracking-wide text-brand-fg">
+                  {currentUser?.role ? roleLabels[currentUser.role] : ""}
+                </p>
               </div>
             </div>
           )}
-          {collapsed ? (
-            <button type="button" onClick={handleLogout} disabled={loggingOut} title={t("logOut")} className="rounded-lg p-2 text-slate-400 hover:bg-rose-950/30 hover:text-rose-400">
-              <LogOut className="h-4 w-4" />
-            </button>
-          ) : (
-            <div className="flex items-center">
-              <Link href="/settings" title={t("profile")} aria-label={t("profile")} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"><UserCircle className="h-4 w-4" /></Link>
-              <button type="button" onClick={handleLogout} disabled={loggingOut} title={t("logOut")} className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-950/30 hover:text-rose-400"><LogOut className="h-4 w-4" /></button>
-            </div>
-          )}
+          <Dropdown
+            label={t("userActions")}
+            trigger={
+              collapsed ? (
+                currentUser?.name?.charAt(0) || (
+                  <UserCircle className="h-5 w-5" aria-hidden="true" />
+                )
+              ) : (
+                <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+              )
+            }
+            items={userMenuItems}
+            variant="ghost"
+            triggerClassName={
+              collapsed
+                ? "h-10 w-10 !gap-0 !px-0 rounded-pill"
+                : "h-10 w-10 !gap-0 !px-0"
+            }
+            showChevron={false}
+            align={collapsed ? "left" : "right"}
+          />
         </div>
       </div>
     </aside>
   );
 
   const mobileSheet = (
-    <>
-      {isOpenMobile && <div className="fixed inset-0 z-[60] bg-black/70 md:hidden" onClick={onCloseMobile} aria-hidden="true" />}
+    <Drawer
+      open={isOpenMobile}
+      onClose={onCloseMobile ?? (() => undefined)}
+      title={t("mobileNavigation")}
+      closeLabel={t("closeMenu")}
+      side="left"
+      className="!max-w-[360px] !p-0 !border-0 !bg-transparent !shadow-none"
+    >
       <aside
         aria-label={t("mobileNavigation")}
-        className={`fixed inset-y-0 left-0 z-[70] flex w-full max-w-[360px] flex-col border-r border-slate-800 bg-[#0a0f1d] transition-transform duration-200 md:hidden ${
-          isOpenMobile ? "translate-x-0" : "-translate-x-full"
-        }`}
+        className="glass-nav flex h-full min-h-0 flex-col overflow-hidden rounded-r-panel border-r"
       >
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-800 px-4">
+        <div className="flex min-h-16 shrink-0 items-center border-b border-hairline px-4">
           <Brand collapsed={false} />
-          <button type="button" onClick={onCloseMobile} aria-label={t("closeMenu")} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white">
-            <X className="h-5 w-5" />
-          </button>
         </div>
         <nav className="flex-1 overflow-y-auto px-3 py-4">
           <div className="space-y-4">{groups.map((group) => renderNav(group, true))}</div>
         </nav>
+        <div className="border-t border-hairline p-3 text-sm text-text">
+          {currentUser?.name || t("user")}
+        </div>
       </aside>
-    </>
+    </Drawer>
   );
 
   return (
