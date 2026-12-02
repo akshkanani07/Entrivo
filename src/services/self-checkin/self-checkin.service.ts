@@ -107,7 +107,17 @@ export async function findSelfCheckinSession(token: string) {
       },
       visitor: true,
       hostEmployee: { include: { user: { select: { name: true } } } },
-      checkIn: { select: { badgeNumber: true, parkingAssignments: { include: { slot: { include: { lot: true } } } } } },
+      checkIn: {
+        select: {
+          badgeNumber: true,
+          parkingAssignments: {
+            where: { status: { in: ["RESERVED", "OCCUPIED", "OVERSTAY"] } },
+            orderBy: { createdAt: "desc" },
+            take: 1,
+            include: { slot: { include: { lot: true } } },
+          },
+        },
+      },
     },
   });
 }

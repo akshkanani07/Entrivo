@@ -13,3 +13,13 @@ Every UI task must follow docs/DESIGN_BRIEF.md (tokens, templates, premium check
 - Never log secrets, tokens or phone numbers. Never commit .env.
 - Windows PowerShell commands only. Show the complete updated file for each change.
 - Work on one phase at a time, then stop and wait for "next".
+
+## UI & Design System Rules (Entrivo Ink & Mist)
+- **Single theme only**: "Entrivo Ink & Mist" HSL tokens in `src/app/globals.css`. No dark/light toggle, no `dark:` variants, no `data-theme`.
+- **shadcn/ui only**: Every button, input, select, textarea, checkbox, switch, radio, dialog, sheet, dropdown, popover, tooltip, tabs, table, badge, card, alert, skeleton, toast (`sonner`), command, breadcrumb, pagination, avatar, separator, scroll-area, and sidebar MUST use `src/components/ui/*` (never raw `<button>`, `<input>`, `<select>`, `<textarea>`, `<table>`, or native `<dialog>` outside `src/components/ui`).
+- **Semantic tokens only**: Use `bg-background`, `bg-card`, `text-foreground`, `text-muted-foreground`, `border-border`, `bg-primary`, `text-destructive`, `bg-success/10`, etc. No hex, `rgb()`, `bg-[#...]`, or raw Tailwind palette classes (`slate-*`, `indigo-*`, etc.) in migrated pages.
+- **Variants & classes**: Use `cva` and `cn()` from `src/lib/utils.ts`. No `style={{}}` except truly dynamic numeric values (progress width, chart sizes, virtualized positions).
+- **Shared patterns**: Use `StatusBadge` for all statuses, and `EmptyState`, `Skeleton`, and error states with retry on all list/table pages.
+- **i18n**: No hardcoded user-facing strings; add keys to `messages/en.json`, `messages/gu.json`, and `messages/hi.json` and run `pnpm i18n:check`.
+- **No seed/demo data or templates**: Never add seed data, demo placeholders, or DB-seeded templates.
+- **New code**: Never use `V2_ROUTES`-excluded legacy classes (`bg-surface*`, `brand-*`, `.glass-panel`, `.glass-card`) in new code.

@@ -23,7 +23,6 @@ import { useTranslations } from "next-intl";
 import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
 import { CurrentUser } from "@/types";
-import type { ThemePreference } from "@/lib/theme";
 import { isNavItemActive } from "./navigation";
 import { getMusterQueueCounts } from "@/services/muster/muster-offline";
 import {
@@ -153,11 +152,9 @@ function NavigationLoader() {
 
 export function DashboardShell({
   currentUser,
-  themePreference,
   children,
 }: {
   currentUser: CurrentUser | null;
-  themePreference: ThemePreference;
   children: React.ReactNode;
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -413,7 +410,6 @@ export function DashboardShell({
       >
         <Header
           currentUser={currentUser}
-          themePreference={themePreference}
           onToggleMobileMenu={() => setMobileMenuOpen((open) => !open)}
         />
         {(activeMusterEvents.length > 0 || musterBannerError) && (

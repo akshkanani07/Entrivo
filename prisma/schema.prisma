@@ -940,7 +940,7 @@ model ParkingAssignment {
   organizationId String
   slotId         String
   vehicleId      String
-  checkInId      String?                 @unique
+  checkInId      String?
   invitationId   String?
   status         ParkingAssignmentStatus @default(RESERVED)
   reservedFrom   DateTime
@@ -964,6 +964,9 @@ model ParkingAssignment {
   @@index([slotId, status, reservedFrom, reservedUntil])
   @@index([vehicleId, status])
   @@index([invitationId])
+  // Note: Active-only uniqueness on checkInId (WHERE "checkInId" IS NOT NULL AND "status" IN ('RESERVED','OCCUPIED','OVERSTAY'))
+  // is enforced by partial unique index "ParkingAssignment_checkInId_active_key" in migration 20261127164500_p4e_parking_checkin_partial_unique.
+  @@index([checkInId])
 }
 
 model ParkingEvent {

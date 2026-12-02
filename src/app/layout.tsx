@@ -1,13 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
-import { Toaster } from "sonner";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
 import { Inter, Noto_Sans_Devanagari, Noto_Sans_Gujarati } from "next/font/google";
 import { ServiceWorkerRegistrar } from "@/components/notifications/ServiceWorkerRegistrar";
 import { PwaInstallPrompt } from "@/components/pwa/PwaInstallPrompt";
 import { OfflineBanner } from "@/components/pwa/OfflineBanner";
-import { THEME_COOKIE_NAME } from "@/lib/theme";
+import { LegacyScope } from "@/components/layout/LegacyScope";
+import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
 const inter = Inter({
@@ -29,7 +28,7 @@ const notoSansDevanagari = Noto_Sans_Devanagari({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#4f46e5",
+  themeColor: "#0f1229",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
@@ -64,36 +63,15 @@ export default async function RootLayout({
   const messages = await getMessages();
 
   return (
-    <html lang={locale} data-theme="dark" suppressHydrationWarning>
-      <head>
-        <Script
-          id="theme-init"
-          strategy="beforeInteractive"
-          dangerouslySetInnerHTML={{
-            __html: `(() => {
-  const getPreference = () => {
-    const savedTheme = document.cookie.match(/(?:^|;\\s*)${THEME_COOKIE_NAME}=(system|light|dark)(?:;|$)/);
-    return savedTheme ? savedTheme[1] : "system";
-  };
-  const colorScheme = window.matchMedia("(prefers-color-scheme: light)");
-  const applyTheme = () => {
-    const preference = getPreference();
-    const theme = preference === "system" ? (colorScheme.matches ? "light" : "dark") : preference;
-    document.documentElement.dataset.theme = theme;
-  };
-  applyTheme();
-  colorScheme.addEventListener("change", applyTheme);
-})();`,
-          }}
-        />
-      </head>
-      <body className={`${inter.variable} ${notoSansGujarati.variable} ${notoSansDevanagari.variable} min-h-screen bg-background text-text antialiased selection:bg-brand selection:text-white`}>
+    <html lang={locale} suppressHydrationWarning>
+      {/* TODO(Phase 2): remove legacy-dark from body once migrated routes control their own scope */}
+      <body className={`${inter.variable} ${notoSansGujarati.variable} ${notoSansDevanagari.variable} legacy-dark min-h-screen bg-background text-foreground antialiased selection:bg-primary selection:text-primary-foreground`}>
         <NextIntlClientProvider locale={locale} messages={messages}>
           <ServiceWorkerRegistrar />
           <OfflineBanner />
           <PwaInstallPrompt />
-          {children}
-          <Toaster richColors position="top-right" theme="dark" closeButton />
+          <LegacyScope>{children}</LegacyScope>
+          <Toaster richColors position="top-right" closeButton />
         </NextIntlClientProvider>
       </body>
     </html>

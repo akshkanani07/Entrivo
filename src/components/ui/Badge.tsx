@@ -1,56 +1,41 @@
-import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
-import { cn } from "@/lib/utils";
+import * as React from "react"
+import { cva, type VariantProps } from "class-variance-authority"
 
-export type BadgeTone =
-  | "neutral"
-  | "success"
-  | "warning"
-  | "danger"
-  | "info";
+import { cn } from "@/lib/utils"
 
-const toneClasses: Record<BadgeTone, string> = {
-  neutral: "bg-surface-secondary/75 text-text-muted",
-  success: "bg-success-subtle text-success-fg",
-  warning: "bg-warning-subtle text-warning-fg",
-  danger: "bg-danger-subtle text-danger-fg",
-  info: "bg-info-subtle text-info-fg",
-};
+const badgeVariants = cva(
+  "inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+  {
+    variants: {
+      variant: {
+        default:
+          "border-transparent bg-primary text-primary-foreground shadow hover:bg-primary/80",
+        secondary:
+          "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        destructive:
+          "border-transparent bg-destructive text-destructive-foreground shadow hover:bg-destructive/80",
+        outline: "text-foreground",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+    },
+  }
+)
 
-const dotClasses: Record<BadgeTone, string> = {
-  neutral: "bg-text-muted",
-  success: "bg-success-fg",
-  warning: "bg-warning-fg",
-  danger: "bg-danger-fg",
-  info: "bg-info-fg",
-};
+export type BadgeTone = string
 
-export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
-  tone?: BadgeTone;
-  dot?: boolean;
-  children: ReactNode;
+export interface BadgeProps
+  extends React.HTMLAttributes<HTMLDivElement>,
+    VariantProps<typeof badgeVariants> {
+  tone?: string
+  dot?: boolean
 }
 
-export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge(
-  { tone = "neutral", dot = false, className, children, ...props },
-  ref
-) {
+function Badge({ className, variant, tone: _tone, dot: _dot, ...props }: BadgeProps) {
   return (
-    <span
-      {...props}
-      ref={ref}
-      className={cn(
-        "inline-flex max-w-full items-center gap-1.5 rounded-pill px-2.5 py-1 text-xs font-medium leading-4",
-        toneClasses[tone],
-        className
-      )}
-    >
-      {dot && (
-        <span
-          aria-hidden="true"
-          className={cn("h-1.5 w-1.5 shrink-0 rounded-pill", dotClasses[tone])}
-        />
-      )}
-      {children}
-    </span>
-  );
-});
+    <div className={cn(badgeVariants({ variant }), className)} {...props} />
+  )
+}
+
+export { Badge, badgeVariants }

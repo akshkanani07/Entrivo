@@ -1,3 +1,14 @@
+# Entrivo Schema Changes (Phase 4E Parking Fixes)
+
+## ParkingAssignment Partial Unique Index on `checkInId`
+
+- Removed `@unique` from `ParkingAssignment.checkInId` and added `@@index([checkInId])` in `prisma/schema.prisma`.
+- Dropped `ParkingAssignment_checkInId_key` and created partial unique index `ParkingAssignment_checkInId_active_key` on `"ParkingAssignment"("checkInId") WHERE "checkInId" IS NOT NULL AND "status" IN ('RESERVED', 'OCCUPIED', 'OVERSTAY')` so a check-in can receive a new parking assignment after `NO_SHOW` or `RELEASED` while still preventing duplicate active assignments.
+- Prisma cannot express partial unique indexes in `schema.prisma`, so this index is managed directly in SQL.
+- Migration: `prisma/migrations/20261127164500_p4e_parking_checkin_partial_unique/migration.sql`.
+
+---
+
 # Entrivo Schema Changes (P11-U6 Visitor Profile)
 
 ## P11-U6.2 Invitation Detail Reminder History

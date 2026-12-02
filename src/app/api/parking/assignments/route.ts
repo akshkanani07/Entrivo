@@ -104,6 +104,20 @@ export async function POST(request: Request) {
     if (plate.visitorId && plate.visitorId !== checkIn.visitorId) {
       return NextResponse.json({ success: false, error: "Vehicle does not belong to this visitor." }, { status: 400 });
     }
+    const existingCheckInAssignment = await prisma.parkingAssignment.findFirst({
+      where: {
+        organizationId,
+        checkInId: checkIn.id,
+        status: { in: ["RESERVED", "OCCUPIED", "OVERSTAY"] },
+      },
+      select: { id: true },
+    });
+    if (existingCheckInAssignment) {
+      return NextResponse.json(
+        { success: false, error: "This check-in already has an active parking assignment." },
+        { status: 409 }
+      );
+    }
   }
 
   let invitation: {
@@ -183,8 +197,19 @@ export async function POST(request: Request) {
       invitationId: resolvedInvitationId,
     });
   } catch (error) {
+    const code = (error as { code?: string } | null)?.code;
+    if (code === "P2002") {
+      return NextResponse.json(
+        { success: false, error: "This check-in already has an active parking assignment." },
+        { status: 409 }
+      );
+    }
     const message = error instanceof Error ? error.message : "Parking assignment failed.";
-    const status = /not found/i.test(message) ? 404 : /reserved/i.test(message) ? 409 : 400;
+    const status = /not found/i.test(message)
+      ? 404
+      : /reserved|already has an active/i.test(message)
+        ? 409
+        : 400;
     return NextResponse.json({ success: false, error: message }, { status });
   }
   if (!assignment) {

@@ -14,8 +14,6 @@ import { CurrentUser } from "@/types";
 import { QRScannerModal } from "@/components/visitor/QRScannerModal";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { CommandPalette } from "@/components/search/CommandPalette";
-import { ThemeToggle } from "@/components/ui/ThemeToggle";
-import type { ThemePreference } from "@/lib/theme";
 import { clearOfflineStorage } from "@/lib/offline-db";
 import { Button, IconButton } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -25,7 +23,6 @@ import { toast } from "sonner";
 
 interface HeaderProps {
   currentUser?: CurrentUser | null;
-  themePreference: ThemePreference;
   onToggleMobileMenu?: () => void;
 }
 
@@ -65,7 +62,7 @@ function getPageTitle(pathname: string) {
   return TITLE_BY_PREFIX.find(([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`))?.[1] || "titleEntrivo";
 }
 
-export function Header({ currentUser, themePreference, onToggleMobileMenu }: HeaderProps) {
+export function Header({ currentUser, onToggleMobileMenu }: HeaderProps) {
   const t = useTranslations("nav");
   const router = useRouter();
   const pathname = usePathname();
@@ -264,7 +261,6 @@ export function Header({ currentUser, themePreference, onToggleMobileMenu }: Hea
             </Badge>
           </div>
           <NotificationBell />
-          <ThemeToggle initialTheme={themePreference} />
           <div className="hidden sm:block">
             <Dropdown
               label={t("new")}

@@ -1,40 +1,39 @@
-import { cloneElement, useId, type ReactElement } from "react";
-import { cn } from "@/lib/utils";
+"use client"
 
-export interface TooltipProps {
-  content: string;
-  children: ReactElement<{
-    "aria-describedby"?: string;
-    className?: string;
-  }>;
-  className?: string;
-}
+import * as React from "react"
+import * as TooltipPrimitive from "@radix-ui/react-tooltip"
 
-export function Tooltip({
-  content,
-  children,
-  className,
-}: TooltipProps) {
-  const tooltipId = useId();
-  const describedBy = [
-    children.props["aria-describedby"],
-    tooltipId,
-  ]
-    .filter(Boolean)
-    .join(" ");
+import { cn } from "@/lib/utils"
 
-  return (
-    <span className={cn("group relative inline-flex", className)}>
-      {cloneElement(children, {
-        "aria-describedby": describedBy,
-      })}
-      <span
-        id={tooltipId}
-        role="tooltip"
-        className="glass-surface pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 w-max max-w-64 -translate-x-1/2 rounded-control px-3 py-2 text-xs leading-5 text-text opacity-0 shadow-lg motion-safe:transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
-      >
-        {content}
-      </span>
-    </span>
-  );
-}
+const TooltipProvider = TooltipPrimitive.Provider
+
+const Tooltip = ({
+  content: _content,
+  className: _className,
+  ...props
+}: React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Root> & {
+  content?: string
+  className?: string
+}) => <TooltipPrimitive.Root {...props} />
+
+const TooltipTrigger = TooltipPrimitive.Trigger
+
+const TooltipContent = React.forwardRef<
+  React.ElementRef<typeof TooltipPrimitive.Content>,
+  React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
+>(({ className, sideOffset = 4, ...props }, ref) => (
+  <TooltipPrimitive.Portal>
+    <TooltipPrimitive.Content
+      ref={ref}
+      sideOffset={sideOffset}
+      className={cn(
+        "z-50 overflow-hidden rounded-md bg-primary px-3 py-1.5 text-xs text-primary-foreground animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 origin-[--radix-tooltip-content-transform-origin]",
+        className
+      )}
+      {...props}
+    />
+  </TooltipPrimitive.Portal>
+))
+TooltipContent.displayName = TooltipPrimitive.Content.displayName
+
+export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider }

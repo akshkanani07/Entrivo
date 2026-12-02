@@ -1,109 +1,75 @@
-"use client";
+import * as React from "react"
+import { Slot } from "@radix-ui/react-slot"
+import { cva, type VariantProps } from "class-variance-authority"
 
-import {
-  forwardRef,
-  type ButtonHTMLAttributes,
-  type ReactNode,
-} from "react";
-import { LoaderCircle } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/lib/utils"
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
-export type ButtonSize = "sm" | "md" | "lg" | "touch";
-
-const variantClasses: Record<ButtonVariant, string> = {
-  primary:
-    "border-0 bg-brand-gradient text-brand-on shadow-brand-glow-sm hover:shadow-brand-glow motion-safe:hover:-translate-y-px",
-  secondary:
-    "border border-button-hairline bg-surface-secondary/65 text-text shadow-sm hover:bg-surface-hover",
-  ghost:
-    "border-0 bg-transparent text-text hover:bg-surface-hover",
-  danger:
-    "border-0 bg-danger-subtle text-danger-fg hover:brightness-95",
-};
-
-const sizeClasses: Record<ButtonSize, string> = {
-  sm: "h-8 min-h-8 gap-1.5 px-3",
-  md: "h-10 min-h-10 gap-2 px-4",
-  lg: "h-12 min-h-12 gap-2 px-5",
-  touch: "h-14 min-h-14 gap-2 px-5",
-};
-
-const iconSizeClasses: Record<ButtonSize, string> = {
-  sm: "h-8 w-8",
-  md: "h-10 w-10",
-  lg: "h-12 w-12",
-  touch: "h-14 w-14",
-};
-
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: ButtonVariant;
-  size?: ButtonSize;
-  loading?: boolean;
-  iconOnly?: boolean;
-  children: ReactNode;
-}
-
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  function Button(
-    {
-      variant = "primary",
-      size = "md",
-      loading = false,
-      iconOnly = false,
-      disabled,
-      className,
-      type = "button",
-      children,
-      ...props
+const buttonVariants = cva(
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  {
+    variants: {
+      variant: {
+        default:
+          "bg-primary text-primary-foreground shadow hover:bg-primary/90",
+        primary:
+          "bg-primary text-primary-foreground shadow hover:bg-primary/90",
+        danger:
+          "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
+        destructive:
+          "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
+        outline:
+          "border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground",
+        secondary:
+          "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
+        ghost: "hover:bg-accent hover:text-accent-foreground",
+        link: "text-primary underline-offset-4 hover:underline",
+      },
+      size: {
+        default: "h-9 px-4 py-2",
+        md: "h-9 px-4 py-2",
+        sm: "h-8 rounded-md px-3 text-xs",
+        lg: "h-10 rounded-md px-8",
+        touch: "h-12 rounded-md px-6",
+        icon: "h-9 w-9",
+      },
     },
-    ref
-  ) {
-    return (
-      <button
-        {...props}
-        ref={ref}
-        type={type}
-        disabled={disabled || loading}
-        aria-busy={loading || props["aria-busy"]}
-        className={cn(
-          "inline-flex items-center justify-center rounded-control text-sm font-semibold",
-          "motion-safe:transition-all duration-180 ease-premium focus-visible:outline-none focus-visible:ring-2",
-          "focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:shadow-focus-glow",
-          "disabled:pointer-events-none disabled:opacity-50",
-          className,
-          variantClasses[variant],
-          iconOnly ? iconSizeClasses[size] : sizeClasses[size],
-          "text-sm rounded-control"
-        )}
-      >
-        {loading && (
-          <LoaderCircle aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" />
-        )}
-        {children}
-      </button>
-    );
+    defaultVariants: {
+      variant: "default",
+      size: "default",
+    },
   }
-);
+)
 
-export interface IconButtonProps
-  extends Omit<ButtonProps, "children" | "size" | "iconOnly"> {
-  label: string;
-  size?: ButtonSize;
-  children: ReactNode;
+export interface ButtonProps
+  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
+    VariantProps<typeof buttonVariants> {
+  asChild?: boolean
+  loading?: boolean
 }
 
-export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
-  function IconButton({ label, size = "md", className, ...props }, ref) {
+const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+  ({ className, variant, size, asChild = false, loading: _loading, ...props }, ref) => {
+    const Comp = asChild ? Slot : "button"
     return (
-      <Button
-        {...props}
+      <Comp
+        className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
-        size={size}
-        aria-label={label}
-        iconOnly
-        className={cn("shrink-0 px-0 py-0", className)}
+        {...props}
       />
-    );
+    )
   }
-);
+)
+Button.displayName = "Button"
+
+export { Button, buttonVariants }
+
+export interface IconButtonProps extends ButtonProps {
+  label?: string
+}
+
+export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
+  ({ label, size = "icon", ...props }, ref) => (
+    <Button ref={ref} size={size} aria-label={label ?? props["aria-label"]} {...props} />
+  )
+)
+IconButton.displayName = "IconButton"

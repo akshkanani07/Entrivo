@@ -1,202 +1,173 @@
-"use client";
+"use client"
 
-import {
-  useEffect,
-  useId,
-  useRef,
-  type MouseEvent,
-  type ReactNode,
-  type RefObject,
-} from "react";
-import { IconButton } from "@/components/ui/Button";
-import { cn } from "@/lib/utils";
-import { X } from "lucide-react";
+import * as React from "react"
+import * as DialogPrimitive from "@radix-ui/react-dialog"
+import { X } from "lucide-react"
 
-export interface DialogProps {
-  open: boolean;
-  onClose: () => void;
-  title: string;
+import { cn } from "@/lib/utils"
+
+const Dialog = ({
+  onClose,
+  onOpenChange,
+  title: _title,
+  description: _description,
+  closeLabel: _closeLabel,
+  closeDisabled: _closeDisabled,
+  className: _className,
+  ...props
+}: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Root> & {
+  onClose?: () => void;
+  title?: string;
   description?: string;
-  children: ReactNode;
-  role?: "dialog" | "alertdialog";
   closeLabel?: string;
   closeDisabled?: boolean;
-  initialFocusRef?: RefObject<HTMLElement | null>;
+  className?: string;
+  role?: string;
+  initialFocusRef?: React.RefObject<HTMLButtonElement | null>;
   closeOnEscape?: boolean;
   closeOnOverlay?: boolean;
-  className?: string;
-}
+}) => (
+  <DialogPrimitive.Root
+    onOpenChange={(v) => {
+      onOpenChange?.(v);
+      if (!v) onClose?.();
+    }}
+    {...props}
+  />
+);
 
-const focusableSelector = [
-  "a[href]",
-  "button:not([disabled])",
-  "input:not([disabled]):not([type='hidden'])",
-  "select:not([disabled])",
-  "textarea:not([disabled])",
-  "[tabindex]:not([tabindex='-1'])",
-].join(",");
+const DialogTrigger = DialogPrimitive.Trigger
 
-export function Dialog({
-  open,
-  onClose,
-  title,
-  description,
-  children,
-  role = "dialog",
-  closeLabel,
-  closeDisabled = false,
-  initialFocusRef,
-  closeOnEscape = true,
-  closeOnOverlay = true,
-  className,
-}: DialogProps) {
-  const dialogRef = useRef<HTMLElement>(null);
-  const onCloseRef = useRef(onClose);
-  const instanceId = useId();
-  onCloseRef.current = onClose;
-  const titleId = `${instanceId}-title`;
-  const descriptionId = `${instanceId}-description`;
+const DialogPortal = DialogPrimitive.Portal
 
-  useEffect(() => {
-    if (!open) return;
+const DialogClose = DialogPrimitive.Close
 
-    const previousFocus =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+const DialogOverlay = React.forwardRef<
+  React.ElementRef<typeof DialogPrimitive.Overlay>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
+>(({ className, ...props }, ref) => (
+  <DialogPrimitive.Overlay
+    ref={ref}
+    className={cn(
+      "fixed inset-0 z-50 bg-black/80  data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      className
+    )}
+    {...props}
+  />
+))
+DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 
-    const focusableElements = () =>
-      Array.from(
-        dialogRef.current?.querySelectorAll<HTMLElement>(focusableSelector) ?? []
-      ).filter((element) => element.getClientRects().length > 0);
-
-    const firstFocusable = focusableElements()[0];
-    (initialFocusRef?.current ?? firstFocusable ?? dialogRef.current)?.focus();
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && closeOnEscape) {
-        event.preventDefault();
-        onCloseRef.current();
-        return;
-      }
-      if (event.key !== "Tab") return;
-
-      const focusable = focusableElements();
-      if (focusable.length === 0) {
-        event.preventDefault();
-        dialogRef.current?.focus();
-        return;
-      }
-
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (
-        event.shiftKey &&
-        (document.activeElement === first ||
-          !dialogRef.current?.contains(document.activeElement))
-      ) {
-        event.preventDefault();
-        last.focus();
-      } else if (
-        !event.shiftKey &&
-        (document.activeElement === last ||
-          !dialogRef.current?.contains(document.activeElement))
-      ) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = previousOverflow;
-      if (previousFocus?.isConnected) previousFocus.focus();
-    };
-  }, [closeOnEscape, initialFocusRef, open]);
-
-  if (!open) return null;
-
-  const handleOverlayClick = (event: MouseEvent<HTMLDivElement>) => {
-    if (closeOnOverlay && event.target === event.currentTarget) onClose();
-  };
-
-  return (
-    <div
-      className="fixed inset-0 z-80 flex items-center justify-center overflow-y-auto bg-background/80 p-3 sm:p-4"
-      onMouseDown={handleOverlayClick}
+const DialogContent = React.forwardRef<
+  React.ElementRef<typeof DialogPrimitive.Content>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
+>(({ className, children, ...props }, ref) => (
+  <DialogPortal>
+    <DialogOverlay />
+    <DialogPrimitive.Content
+      ref={ref}
+      className={cn(
+        "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] sm:rounded-lg",
+        className
+      )}
+      {...props}
     >
-      <section
-        ref={dialogRef}
-        role={role}
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={description ? descriptionId : undefined}
-        tabIndex={-1}
-        className={cn(
-          "relative my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-lg overflow-y-auto",
-          "glass-surface rounded-panel p-5 shadow-lg sm:p-6",
-          "focus:outline-none",
-          className
-        )}
-      >
-        <header className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h2 id={titleId} className="text-section-title font-semibold text-text">
-              {title}
-            </h2>
-            {description && (
-              <p
-                id={descriptionId}
-                className="mt-1 text-sm leading-6 text-text-muted"
-              >
-                {description}
-              </p>
-            )}
-          </div>
-          {closeLabel && (
-            <IconButton
-              label={closeLabel}
-              variant="ghost"
-              onClick={onClose}
-              disabled={closeDisabled}
-              className="-mr-2 -mt-2"
-            >
-              <X aria-hidden="true" className="h-5 w-5" />
-            </IconButton>
-          )}
-        </header>
-        <div className="mt-5">{children}</div>
-      </section>
-    </div>
-  );
-}
+      {children}
+      <DialogPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
+        <X className="h-4 w-4" />
+        <span className="sr-only">Close</span>
+      </DialogPrimitive.Close>
+    </DialogPrimitive.Content>
+  </DialogPortal>
+))
+DialogContent.displayName = DialogPrimitive.Content.displayName
 
-export interface DrawerProps
-  extends Omit<DialogProps, "className" | "role"> {
-  side?: "left" | "right" | "bottom";
-  className?: string;
+const DialogHeader = ({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={cn(
+      "flex flex-col space-y-1.5 text-center sm:text-left",
+      className
+    )}
+    {...props}
+  />
+)
+DialogHeader.displayName = "DialogHeader"
+
+const DialogFooter = ({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={cn(
+      "flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2",
+      className
+    )}
+    {...props}
+  />
+)
+DialogFooter.displayName = "DialogFooter"
+
+const DialogTitle = React.forwardRef<
+  React.ElementRef<typeof DialogPrimitive.Title>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
+>(({ className, ...props }, ref) => (
+  <DialogPrimitive.Title
+    ref={ref}
+    className={cn(
+      "text-lg font-semibold leading-none tracking-tight",
+      className
+    )}
+    {...props}
+  />
+))
+DialogTitle.displayName = DialogPrimitive.Title.displayName
+
+const DialogDescription = React.forwardRef<
+  React.ElementRef<typeof DialogPrimitive.Description>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>
+>(({ className, ...props }, ref) => (
+  <DialogPrimitive.Description
+    ref={ref}
+    className={cn("text-sm text-muted-foreground", className)}
+    {...props}
+  />
+))
+DialogDescription.displayName = DialogPrimitive.Description.displayName
+
+export {
+  Dialog,
+  DialogPortal,
+  DialogOverlay,
+  DialogTrigger,
+  DialogClose,
+  DialogContent,
+  DialogHeader,
+  DialogFooter,
+  DialogTitle,
+  DialogDescription,
 }
 
 export function Drawer({
-  side = "right",
-  className,
-  ...props
-}: DrawerProps) {
-  const placementClasses = {
-    left: "fixed inset-y-0 left-0 my-0 h-dvh max-h-dvh max-w-md rounded-panel",
-    right:
-      "fixed inset-y-0 right-0 my-0 h-dvh max-h-dvh max-w-md rounded-panel",
-    bottom:
-      "fixed inset-x-0 bottom-0 my-0 max-h-[85dvh] max-w-none rounded-panel",
-  }[side];
-
+  open,
+  onOpenChange,
+  onClose,
+  children,
+}: {
+  open: boolean;
+  onOpenChange?: (open: boolean) => void;
+  onClose?: () => void;
+  title?: string;
+  description?: string;
+  closeLabel?: string;
+  side?: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <Dialog
-      {...props}
-      className={cn("!p-5 sm:!p-6", placementClasses, className)}
-    />
+    <Dialog open={open} onOpenChange={(v) => { onOpenChange?.(v); if (!v) onClose?.(); }}>
+      <DialogContent>{children}</DialogContent>
+    </Dialog>
   );
 }

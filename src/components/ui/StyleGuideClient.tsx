@@ -11,7 +11,7 @@ import {
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
-import { Avatar } from "@/components/ui/Avatar";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { Badge } from "@/components/ui/Badge";
 import { Button, IconButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -439,9 +439,9 @@ export function StyleGuideClient() {
               {t("avatars")}
             </h2>
             <Card variant="bordered" className="flex flex-wrap items-center gap-4 p-4">
-              <Avatar name={t("avatarName")} size="sm" />
-              <Avatar name={t("avatarName")} size="md" />
-              <Avatar name={t("avatarName")} size="lg" />
+              <UserAvatar name={t("avatarName")} size="sm" />
+              <UserAvatar name={t("avatarName")} size="md" />
+              <UserAvatar name={t("avatarName")} size="lg" />
               <span className="text-sm text-text-muted">{t("avatarCaption")}</span>
             </Card>
           </section>

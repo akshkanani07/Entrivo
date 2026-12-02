@@ -747,6 +747,9 @@ export async function performCheckin(input: CheckInInput): Promise<CheckInResult
       if (err.message === "WALKIN_OVERRIDE_CONFLICT") {
         return { success: false, error: "This walk-in approval was updated by another user.", status: 409 };
       }
+      if (err.code === "P2002") {
+        return { success: false, error: "This check-in already has an active parking assignment.", status: 409 };
+      }
       if (
         (err.code === "P2034" ||
           err.code === "40001" ||
