@@ -71,24 +71,24 @@ export function AnalyticsClient({
       <div className="mx-auto max-w-7xl">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-indigo-400">Operations intelligence</p>
-            <h1 className="mt-1 text-2xl font-bold text-white">Feedback & Visitor Analytics</h1>
+            <p className="text-xs font-bold uppercase tracking-widest text-primary">Operations intelligence</p>
+            <h1 className="mt-1 text-2xl font-bold text-foreground">Feedback & Visitor Analytics</h1>
           </div>
           <div className="flex gap-2">
-            <button type="button" onClick={() => exportAnalytics("csv")} className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-bold text-slate-200">Export CSV</button>
-            <button type="button" onClick={() => exportAnalytics("xlsx")} className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-bold text-slate-200">Export Excel</button>
+            <button type="button" onClick={() => exportAnalytics("csv")} className="rounded-lg border border-border px-3 py-2 text-xs font-bold text-muted-foreground">Export CSV</button>
+            <button type="button" onClick={() => exportAnalytics("xlsx")} className="rounded-lg border border-border px-3 py-2 text-xs font-bold text-muted-foreground">Export Excel</button>
           </div>
         </div>
 
         <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-5">
-          <input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-sm text-white" aria-label="Start date" />
-          <input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-sm text-white" aria-label="End date" />
-          <select value={branchId} onChange={(event) => setBranchId(event.target.value)} className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-sm text-white"><option value="">All branches</option>{branches.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
-          <select value={departmentId} onChange={(event) => setDepartmentId(event.target.value)} className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-sm text-white"><option value="">All departments</option>{departments.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
-          <select value={visitorTypeId} onChange={(event) => setVisitorTypeId(event.target.value)} className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-sm text-white"><option value="">All visitor types</option>{visitorTypes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+          <input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} className="rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground" aria-label="Start date" />
+          <input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} className="rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground" aria-label="End date" />
+          <select value={branchId} onChange={(event) => setBranchId(event.target.value)} className="rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground"><option value="">All branches</option>{branches.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+          <select value={departmentId} onChange={(event) => setDepartmentId(event.target.value)} className="rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground"><option value="">All departments</option>{departments.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+          <select value={visitorTypeId} onChange={(event) => setVisitorTypeId(event.target.value)} className="rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground"><option value="">All visitor types</option>{visitorTypes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
         </div>
 
-        {loading ? <div className="mt-8 rounded-2xl border border-slate-800 bg-slate-900 p-8 text-center text-sm text-slate-400">Loading analytics…</div> : error ? <div className="mt-8 rounded-xl border border-rose-900 bg-rose-950/40 p-4 text-sm text-rose-200">{error}</div> : data && (
+        {loading ? <div className="mt-8 rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">Loading analytics…</div> : error ? <div className="mt-8 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">{error}</div> : data && (
           <>
             <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
               <Metric title="Net Promoter Score" value={`${data.nps.nps}`} detail={`${data.nps.responses} responses`} />
@@ -99,21 +99,21 @@ export function AnalyticsClient({
             </div>
 
             <div className="mt-6 grid gap-4 lg:grid-cols-[1.3fr_.7fr]">
-              <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-                <h2 className="text-sm font-bold text-white">Peak-hours heatmap</h2>
-                <p className="mt-1 text-xs text-slate-400">Weekday × hour from check-in timestamps</p>
+              <section className="rounded-2xl border border-border bg-card p-5">
+                <h2 className="text-sm font-bold text-foreground">Peak-hours heatmap</h2>
+                <p className="mt-1 text-xs text-muted-foreground">Weekday × hour from check-in timestamps</p>
                 <div className="mt-4 overflow-x-auto">
                   <div className="grid min-w-[900px] gap-1" style={{ gridTemplateColumns: "56px repeat(24, minmax(22px, 1fr))" }}>
                     <div />
-                    {Array.from({ length: 24 }, (_, hour) => <div key={hour} className="text-center text-[9px] text-slate-500">{hour}</div>)}
+                    {Array.from({ length: 24 }, (_, hour) => <div key={hour} className="text-center text-[9px] text-muted-foreground">{hour}</div>)}
                     {weekdays.map((day, weekday) => (
                       <>
-                        <div key={`label-${day}`} className="pr-2 text-right text-[10px] text-slate-400">{day}</div>
+                        <div key={`label-${day}`} className="pr-2 text-right text-[10px] text-muted-foreground">{day}</div>
                         {Array.from({ length: 24 }, (_, hour) => {
                           const cell = data.peakHours.find((item) => item.weekday === weekday && item.hour === hour);
                           const count = cell?.count || 0;
                           const alpha = count === 0 ? 0.04 : 0.15 + (count / maxHeatmap) * 0.75;
-                          return <div key={`${weekday}-${hour}`} title={`${day} ${hour}:00 — ${count} check-ins`} className="h-6 rounded-sm" style={{ backgroundColor: `rgba(99, 102, 241, ${alpha})` }} />;
+                          return <div key={`${weekday}-${hour}`} title={`${day} ${hour}:00 — ${count} check-ins`} className="h-6 rounded-sm" style={{ backgroundColor: `hsl(var(--chart-1) / ${alpha})` }} />;
                         })}
                       </>
                     ))}
@@ -121,32 +121,32 @@ export function AnalyticsClient({
                 </div>
               </section>
 
-              <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-                <h2 className="text-sm font-bold text-white">NPS split</h2>
+              <section className="rounded-2xl border border-border bg-card p-5">
+                <h2 className="text-sm font-bold text-foreground">NPS split</h2>
                 <div className="mt-5 grid grid-cols-3 gap-2 text-center">
-                  <NpsSplit label="Promoters" value={data.nps.promoters} color="text-emerald-300" />
-                  <NpsSplit label="Passives" value={data.nps.passives} color="text-amber-300" />
-                  <NpsSplit label="Detractors" value={data.nps.detractors} color="text-rose-300" />
+                  <NpsSplit label="Promoters" value={data.nps.promoters} color="text-success" />
+                  <NpsSplit label="Passives" value={data.nps.passives} color="text-warning" />
+                  <NpsSplit label="Detractors" value={data.nps.detractors} color="text-destructive" />
                 </div>
-                <p className="mt-5 text-xs text-slate-400">Previous period NPS: <strong className="text-slate-200">{data.previousNps.nps}</strong></p>
+                <p className="mt-5 text-xs text-muted-foreground">Previous period NPS: <strong className="text-muted-foreground">{data.previousNps.nps}</strong></p>
                 <div className="mt-4 space-y-2">
-                  {data.npsTrend.map((item) => <div key={item.week} className="flex items-center justify-between rounded-lg bg-slate-950 px-3 py-2 text-xs"><span className="text-slate-400">{item.week}</span><strong className="text-white">{item.nps}</strong></div>)}
+                  {data.npsTrend.map((item) => <div key={item.week} className="flex items-center justify-between rounded-lg bg-card px-3 py-2 text-xs"><span className="text-muted-foreground">{item.week}</span><strong className="text-foreground">{item.nps}</strong></div>)}
                 </div>
               </section>
             </div>
 
             <div className="mt-4 grid gap-4 lg:grid-cols-3">
-              <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-                <h2 className="text-sm font-bold text-white">Host load</h2>
-                <div className="mt-3 space-y-2">{data.hostLoad.map((host) => <div key={host.hostEmployeeId} className="flex items-center justify-between rounded-lg bg-slate-950 px-3 py-2 text-xs"><span className="text-slate-300">{host.name}</span><span className={host.aboveThreshold ? "font-bold text-rose-300" : "text-slate-400"}>{host.concurrent} concurrent · {host.visitors} visits</span></div>)}</div>
+              <section className="rounded-2xl border border-border bg-card p-5">
+                <h2 className="text-sm font-bold text-foreground">Host load</h2>
+                <div className="mt-3 space-y-2">{data.hostLoad.map((host) => <div key={host.hostEmployeeId} className="flex items-center justify-between rounded-lg bg-card px-3 py-2 text-xs"><span className="text-muted-foreground">{host.name}</span><span className={host.aboveThreshold ? "font-bold text-destructive" : "text-muted-foreground"}>{host.concurrent} concurrent · {host.visitors} visits</span></div>)}</div>
               </section>
-              <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-                <h2 className="text-sm font-bold text-white">Busiest days</h2>
-                <div className="mt-3 space-y-2">{data.busiestDays.slice(0, 5).map((day) => <div key={day.weekday} className="flex justify-between rounded-lg bg-slate-950 px-3 py-2 text-xs"><span className="text-slate-300">{weekdays[day.weekday]}</span><strong className="text-white">{day.count}</strong></div>)}</div>
+              <section className="rounded-2xl border border-border bg-card p-5">
+                <h2 className="text-sm font-bold text-foreground">Busiest days</h2>
+                <div className="mt-3 space-y-2">{data.busiestDays.slice(0, 5).map((day) => <div key={day.weekday} className="flex justify-between rounded-lg bg-card px-3 py-2 text-xs"><span className="text-muted-foreground">{weekdays[day.weekday]}</span><strong className="text-foreground">{day.count}</strong></div>)}</div>
               </section>
-              <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-                <h2 className="text-sm font-bold text-white">Top comment themes</h2>
-                <div className="mt-3 space-y-2">{data.topCommentThemes.map((theme) => <div key={theme.theme} className="flex justify-between rounded-lg bg-slate-950 px-3 py-2 text-xs"><span className="capitalize text-slate-300">{theme.theme}</span><strong className="text-white">{theme.count}</strong></div>)}</div>
+              <section className="rounded-2xl border border-border bg-card p-5">
+                <h2 className="text-sm font-bold text-foreground">Top comment themes</h2>
+                <div className="mt-3 space-y-2">{data.topCommentThemes.map((theme) => <div key={theme.theme} className="flex justify-between rounded-lg bg-card px-3 py-2 text-xs"><span className="capitalize text-muted-foreground">{theme.theme}</span><strong className="text-foreground">{theme.count}</strong></div>)}</div>
               </section>
             </div>
           </>
@@ -157,9 +157,9 @@ export function AnalyticsClient({
 }
 
 function Metric({ title, value, detail, tooltip }: { title: string; value: string; detail: string; tooltip?: string }) {
-  return <div title={tooltip} className="rounded-2xl border border-slate-800 bg-slate-900 p-4"><p className="text-xs text-slate-400">{title}</p><p className="mt-2 text-2xl font-black text-white">{value}</p><p className="mt-1 text-[11px] text-slate-500">{detail}</p></div>;
+  return <div title={tooltip} className="rounded-2xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">{title}</p><p className="mt-2 text-2xl font-black text-foreground">{value}</p><p className="mt-1 text-[11px] text-muted-foreground">{detail}</p></div>;
 }
 
 function NpsSplit({ label, value, color }: { label: string; value: number; color: string }) {
-  return <div className="rounded-xl bg-slate-950 p-3"><p className="text-[10px] text-slate-400">{label}</p><p className={`mt-1 text-xl font-black ${color}`}>{value}</p></div>;
+  return <div className="rounded-xl bg-card p-3"><p className="text-[10px] text-muted-foreground">{label}</p><p className={`mt-1 text-xl font-black ${color}`}>{value}</p></div>;
 }

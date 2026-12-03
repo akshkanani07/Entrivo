@@ -862,14 +862,11 @@ async function fetchActivityWidget(
 }
 
 const MIX_PALETTE = [
-  "#6366f1", // Indigo
-  "#06b6d4", // Cyan
-  "#10b981", // Emerald
-  "#f59e0b", // Amber
-  "#ec4899", // Pink
-  "#8b5cf6", // Purple
-  "#3b82f6", // Blue
-  "#64748b", // Slate
+  "hsl(var(--chart-1))",
+  "hsl(var(--chart-2))",
+  "hsl(var(--chart-3))",
+  "hsl(var(--chart-4))",
+  "hsl(var(--chart-5))",
 ];
 
 async function fetchMixWidget(
@@ -914,7 +911,7 @@ async function fetchMixWidget(
       name: item.name,
       count: item.count,
       percentage: total > 0 ? Math.round((item.count / total) * 100) : 0,
-      color: item.color || MIX_PALETTE[index % MIX_PALETTE.length],
+      color: MIX_PALETTE[index % MIX_PALETTE.length],
     }));
 
   return mixItems;

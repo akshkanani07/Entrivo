@@ -25,13 +25,13 @@ export function EmptyState({
       )}
     >
       {icon && (
-        <div className="flex h-14 w-14 items-center justify-center rounded-pill bg-brand/10 text-brand-fg">
+        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
           {icon}
         </div>
       )}
       <div className="max-w-prose">
-        <h2 className="text-base font-semibold text-text">{title}</h2>
-        <p className="mt-1 text-sm leading-6 text-text-muted">{description}</p>
+        <h2 className="text-base font-semibold text-foreground">{title}</h2>
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
       </div>
       {actions && <div className="flex flex-wrap justify-center gap-2">{actions}</div>}
     </div>
@@ -50,7 +50,7 @@ export function Skeleton({ label, className, ...props }: SkeletonProps) {
       aria-label={label}
       aria-hidden={label ? undefined : true}
       className={cn(
-        "skeleton-shimmer rounded-control motion-safe:animate-shimmer",
+        "skeleton-shimmer rounded-md motion-safe:animate-shimmer",
         className
       )}
     />
@@ -76,7 +76,7 @@ export function FilterBar({
       role={role}
       aria-label={label}
       className={cn(
-        "glass-surface flex flex-col gap-3 rounded-card p-3 sm:flex-row sm:flex-wrap sm:items-end sm:p-4",
+        "flex flex-col gap-3 rounded-xl border border-border bg-card p-3 shadow-sm sm:flex-row sm:flex-wrap sm:items-end sm:p-4",
         className
       )}
     >

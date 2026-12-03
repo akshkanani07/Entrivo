@@ -3,6 +3,7 @@
 import { RefreshCw, WifiOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { MusterMarkStatus, MusterOfflineItem } from "@/services/muster/muster-offline";
+import { Button } from "@/components/ui/Button";
 
 interface ServerEntry {
   id: string;
@@ -66,37 +67,38 @@ export function MusterOfflinePanel({
   return (
     <aside
       aria-label={t("offlineBannerLabel")}
-      className="space-y-3 rounded-xl border border-amber-500/35 bg-slate-950/90 p-3 text-xs shadow-lg"
+      className="space-y-3 rounded-2xl border border-warning/30 bg-card p-4 text-sm shadow-sm"
       role="status"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          {!online ? <WifiOff className="h-4 w-4 shrink-0 text-rose-300" /> : <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" />}
+          {!online ? <WifiOff className="h-4 w-4 shrink-0 text-warning" /> : <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-success" />}
           <div className="min-w-0">
-            <p className="font-bold text-white">{heading}</p>
-            {ownedCount > 0 && <p className="mt-1 text-slate-300">{t("offlineNotSyncedCount", { count: ownedCount })}</p>}
-            {otherUserCount > 0 && <p className="mt-1 text-slate-400">{t("offlineOtherUserCount", { count: otherUserCount })}</p>}
+            <p className="font-semibold text-foreground">{heading}</p>
+            {ownedCount > 0 && <p className="mt-1 text-muted-foreground">{t("offlineNotSyncedCount", { count: ownedCount })}</p>}
+            {otherUserCount > 0 && <p className="mt-1 text-muted-foreground">{t("offlineOtherUserCount", { count: otherUserCount })}</p>}
           </div>
         </div>
         {ownedCount > 0 && (
-          <button
+          <Button
             type="button"
             onClick={onSync}
             disabled={syncing}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-600 px-3 font-bold text-slate-100 disabled:cursor-wait disabled:opacity-50"
+            variant="secondary"
+            className="h-10 rounded-xl"
           >
             <RefreshCw className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`} />
             {syncing ? t("offlineSyncingButton") : t("offlineSyncNow")}
-          </button>
+          </Button>
         )}
       </div>
-      {!online && <p className="rounded-lg bg-amber-950/50 p-2 text-amber-100">{t("offlineReloadWarning")}</p>}
-      {authRequired && <p role="alert" className="text-amber-200">{t("offlineSignInRequired")}</p>}
-      {storageFailed && <p role="alert" className="text-rose-200">{t("offlineStorageFailed")}</p>}
+      {!online && <p className="rounded-xl bg-warning/10 p-3 text-warning">{t("offlineReloadWarning")}</p>}
+      {authRequired && <p role="alert" className="text-warning">{t("offlineSignInRequired")}</p>}
+      {storageFailed && <p role="alert" className="text-destructive">{t("offlineStorageFailed")}</p>}
 
       {reviews.length > 0 && (
-        <section aria-labelledby="offline-review-heading" className="space-y-2 border-t border-slate-800 pt-3">
-          <h2 id="offline-review-heading" className="font-extrabold text-white">
+        <section aria-labelledby="offline-review-heading" className="space-y-2 border-t border-border pt-3">
+          <h2 id="offline-review-heading" className="font-semibold text-foreground">
             {t("offlineReviewListTitle", { count: reviews.length })}
           </h2>
           {reviews.map((item) => {
@@ -108,17 +110,17 @@ export function MusterOfflinePanel({
               : t("offlineTimeUnknown");
             const localTime = new Date(item.madeAt).toLocaleString();
             return (
-              <article key={item.id} className="space-y-2 rounded-lg border border-amber-500/30 bg-slate-900 p-3">
-                <p className="font-bold text-white">
+              <article key={item.id} className="space-y-2 rounded-xl border border-warning/30 bg-warning/5 p-3">
+                <p className="font-semibold text-foreground">
                   {t("offlinePersonMark", {
                     name: personName,
                     status: statusLabels[item.status],
                   })}
                 </p>
                 {item.state === "REJECTED" || item.issue === "EVENT_ENDED" ? (
-                  <p className="text-rose-200">{t("offlineEventEnded")}</p>
+                  <p className="text-destructive">{t("offlineEventEnded")}</p>
                 ) : item.issue === "SERVER_CHANGED" && entry ? (
-                  <p className="text-amber-100">
+                  <p className="text-warning">
                     {t("offlineConflictMessage", {
                       serverStatus: statusLabels[entry.status],
                       serverActor: displayName || t("unknownPerson"),
@@ -128,42 +130,44 @@ export function MusterOfflinePanel({
                     })}
                   </p>
                 ) : item.issue === "ENTRY_NOT_FOUND" ? (
-                  <p className="text-amber-100">{t("offlineEntryNotFound")}</p>
+                  <p className="text-warning">{t("offlineEntryNotFound")}</p>
                 ) : item.issue === "INVALID_MARK" ? (
-                  <p className="text-amber-100">{t("offlineInvalidMark")}</p>
+                  <p className="text-warning">{t("offlineInvalidMark")}</p>
                 ) : (
-                  <p className="text-amber-100">{t("offlineNeedsReviewGeneric")}</p>
+                  <p className="text-warning">{t("offlineNeedsReviewGeneric")}</p>
                 )}
                 <div className="flex flex-wrap gap-2">
                   {item.state === "NEEDS_REVIEW" && (
                     <>
-                      <button
+                      <Button
                         type="button"
                         onClick={() => onKeepServer(item.id)}
-                        className="min-h-10 rounded-lg border border-slate-600 px-3 font-bold text-slate-100"
+                        variant="outline"
+                        className="h-10 rounded-xl"
                       >
                         {t("offlineKeepServer")}
-                      </button>
+                      </Button>
                       {item.issue === "SERVER_CHANGED" && (
-                        <button
+                        <Button
                           type="button"
                           onClick={() => onApplyMine(item.id)}
                           disabled={syncing}
-                          className="min-h-10 rounded-lg bg-indigo-600 px-3 font-bold text-white disabled:opacity-50"
+                          className="h-10 rounded-xl"
                         >
                           {t("offlineApplyMine")}
-                        </button>
+                        </Button>
                       )}
                     </>
                   )}
                   {item.state === "REJECTED" && (
-                    <button
+                    <Button
                       type="button"
                       onClick={() => onDismiss(item.id)}
-                      className="min-h-10 rounded-lg border border-slate-600 px-3 font-bold text-slate-100"
+                      variant="outline"
+                      className="h-10 rounded-xl"
                     >
                       {t("offlineDismiss")}
-                    </button>
+                    </Button>
                   )}
                 </div>
               </article>

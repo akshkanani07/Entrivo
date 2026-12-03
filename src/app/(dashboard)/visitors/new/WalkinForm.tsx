@@ -2,24 +2,45 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { z } from "zod";
 import { CameraCapture } from "@/components/visitor/CameraCapture";
 import { SignatureCanvas } from "@/components/visitor/SignatureCanvas";
 import { BadgeCard, BadgeData } from "@/components/visitor/BadgeCard";
 import {
-  User,
-  Phone,
-  Mail,
+  ArrowLeft,
+  ArrowRight,
   Building,
-  ShieldAlert,
-  Loader2,
+  Check,
   CheckCircle2,
+  ChevronDown,
+  Loader2,
+  Mail,
+  Phone,
+  ShieldAlert,
   Sparkles,
+  User,
 } from "lucide-react";
 import confetti from "canvas-confetti";
 import { formatDateTime } from "@/lib/utils";
 import { OrgPolicy } from "@/lib/settings-schema";
 import { NextStepHint } from "@/components/ui/NextStepHint";
 import { StatusPill } from "@/components/ui/StatusPill";
+import { Button } from "@/components/ui/Button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { UserAvatar } from "@/components/ui/UserAvatar";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Card } from "@/components/ui/Card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface EmployeeOption {
   id: string;
@@ -34,6 +55,15 @@ interface VisitorTypeOption {
   badgeColor: string;
   requiresNDA?: boolean;
 }
+
+type WalkinField =
+  | "name"
+  | "phone"
+  | "email"
+  | "company"
+  | "hostEmployeeId"
+  | "purpose"
+  | "idProofNumber";
 
 export function WalkinForm({
   employees,
@@ -55,25 +85,27 @@ export function WalkinForm({
   } | null;
 }) {
   const router = useRouter();
-  const [formData, setFormData] = useState({
+  const t = useTranslations("walkinDesk");
+  const defaultPurpose = t("defaults.purpose");
+  const initialFormData = {
     name: initialVisitor?.name || "",
     phone: initialVisitor?.phone || "",
     email: initialVisitor?.email || "",
     company: initialVisitor?.company || "",
     visitorTypeId: initialVisitor?.visitorTypeId || visitorTypes[0]?.id || "",
     hostEmployeeId: employees[0]?.id || "",
-    purpose: "Business Discussion & Strategy Meeting",
+    purpose: defaultPurpose,
     idProofType: "Aadhaar / National ID",
     idProofNumber: "",
-  });
+  };
+  const [formData, setFormData] = useState(initialFormData);
 
-  const selectedType = visitorTypes.find((t) => t.id === formData.visitorTypeId);
+  const selectedType = visitorTypes.find((type) => type.id === formData.visitorTypeId);
   const isNdaRequired = (policy?.requireNda ?? requireNda) || (selectedType?.requiresNDA ?? false);
   const isPhotoRequired = policy?.requirePhoto ?? true;
   const isCompanyRequired = policy?.requireCompany ?? true;
   const isEmailRequired = policy?.requireEmail ?? true;
   const isPurposeRequired = policy?.requirePurpose ?? true;
-  const isIdProofRequired = policy?.requireIdProof ?? false;
   const isIdNumberRequired = policy?.requireIdNumber ?? false;
   const isWalkInAllowed = policy?.allowWalkIn ?? true;
 
@@ -81,6 +113,7 @@ export function WalkinForm({
   const [signatureUrl, setSignatureUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<WalkinField, string>>>({});
   const [issuedBadge, setIssuedBadge] = useState<BadgeData | null>(null);
   const [approvalRequest, setApprovalRequest] = useState<{
     visitorName: string;
@@ -88,42 +121,79 @@ export function WalkinForm({
     passUrl: string;
   } | null>(null);
   const [step, setStep] = useState(1);
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const [hostPickerOpen, setHostPickerOpen] = useState(false);
+  const isDirty = Object.keys(initialFormData).some((key) => formData[key as keyof typeof formData] !== initialFormData[key as keyof typeof initialFormData]) || Boolean(photoUrl || signatureUrl);
+  const requestLeave = () => { if (isDirty) setConfirmLeave(true); else router.push("/visitors"); };
+  const stepTitles = [t("steps.visitor"), t("steps.meeting"), t("steps.verification")];
+
+  const updateField = (field: keyof typeof formData, value: string) => {
+    setFormData((current) => ({ ...current, [field]: value }));
+    setFieldErrors((current) => {
+      if (!(field in current)) return current;
+      const next = { ...current };
+      delete next[field as WalkinField];
+      return next;
+    });
+    setError(null);
+  };
+
+  const validateStep = () => {
+    const visitorSchema = z.object({
+      name: z.string().trim().min(1, t("validation.nameRequired")).max(200, t("validation.nameTooLong")),
+      phone: z.string().trim().min(5, t("validation.phoneInvalid")).max(40, t("validation.phoneTooLong")),
+      email: z.string().trim().max(254, t("validation.emailTooLong")).superRefine((value, context) => {
+        if (isEmailRequired && !value) {
+          context.addIssue({ code: z.ZodIssueCode.custom, message: t("validation.emailRequired") });
+        } else if (value && !z.string().email().safeParse(value).success) {
+          context.addIssue({ code: z.ZodIssueCode.custom, message: t("validation.emailInvalid") });
+        }
+      }),
+      company: z.string().trim().max(200, t("validation.companyTooLong")).superRefine((value, context) => {
+        if (isCompanyRequired && !value) {
+          context.addIssue({ code: z.ZodIssueCode.custom, message: t("validation.companyRequired") });
+        }
+      }),
+    });
+    const meetingSchema = z.object({
+      hostEmployeeId: z.string().min(1, t("validation.hostRequired")),
+      purpose: z.string().trim().max(500, t("validation.purposeTooLong")).superRefine((value, context) => {
+        if (isPurposeRequired && !value) {
+          context.addIssue({ code: z.ZodIssueCode.custom, message: t("validation.purposeRequired") });
+        }
+      }),
+      idProofNumber: z.string().trim().max(100, t("validation.idNumberTooLong")).superRefine((value, context) => {
+        if (isIdNumberRequired && !value) {
+          context.addIssue({ code: z.ZodIssueCode.custom, message: t("validation.idNumberRequired") });
+        }
+      }),
+    });
+
+    const result = step === 1 ? visitorSchema.safeParse(formData) : meetingSchema.safeParse(formData);
+    if (result.success) {
+      setFieldErrors({});
+      return true;
+    }
+
+    const nextErrors: Partial<Record<WalkinField, string>> = {};
+    for (const issue of result.error.issues) {
+      const field = issue.path[0] as WalkinField;
+      if (!nextErrors[field]) nextErrors[field] = issue.message;
+    }
+    setFieldErrors(nextErrors);
+    const firstInvalidField = Object.keys(nextErrors)[0];
+    if (firstInvalidField) {
+      requestAnimationFrame(() => document.getElementById(`walkin-${firstInvalidField}`)?.focus());
+    }
+    return false;
+  };
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
 
-    if (step === 1) {
-      if (!formData.name.trim() || !formData.phone.trim()) {
-        setError("Enter the visitor's name and phone number to continue.");
-        return;
-      }
-      if (isEmailRequired && !formData.email.trim()) {
-        setError("Enter an email address to continue.");
-        return;
-      }
-      if (isCompanyRequired && !formData.company.trim()) {
-        setError("Enter the visitor's company to continue.");
-        return;
-      }
-    }
-
-    if (step === 2) {
-      if (!formData.hostEmployeeId) {
-        setError("Choose the person the visitor is meeting.");
-        return;
-      }
-      if (isPurposeRequired && !formData.purpose.trim()) {
-        setError("Tell us what the visitor is coming in for.");
-        return;
-      }
-      if (isIdNumberRequired && !formData.idProofNumber.trim()) {
-        setError("Enter the ID proof number required by workplace policy.");
-        return;
-      }
-    }
-
     if (step < 3) {
+      if (!validateStep()) return;
       setStep((current) => current + 1);
       return;
     }
@@ -131,38 +201,38 @@ export function WalkinForm({
     void submitWalkin(event);
   };
 
-  const submitWalkin = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const submitWalkin = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     if (!isWalkInAllowed) {
-      setError("Walk-in visitor registration is currently disabled by workplace policy.");
+      setError(t("errors.walkinsDisabled"));
       return;
     }
     if (!formData.name || !formData.phone || !formData.hostEmployeeId) {
-      setError("Please fill all required fields (Visitor name, phone, and host employee)");
+      setError(t("errors.requiredVisitorDetails"));
       return;
     }
     if (isCompanyRequired && !formData.company.trim()) {
-      setError("Company / Organization is required by workplace policy.");
+      setError(t("errors.companyRequired"));
       return;
     }
     if (isEmailRequired && !formData.email.trim()) {
-      setError("Email address is required by workplace policy.");
+      setError(t("errors.emailRequired"));
       return;
     }
     if (isPurposeRequired && !formData.purpose.trim()) {
-      setError("Purpose of visit is required by workplace policy.");
+      setError(t("errors.purposeRequired"));
       return;
     }
     if (isIdNumberRequired && !formData.idProofNumber.trim()) {
-      setError("ID proof number is required by workplace policy.");
+      setError(t("errors.idNumberRequired"));
       return;
     }
     if (isPhotoRequired && !photoUrl) {
-      setError("A verification photo is required by workplace policy before check-in.");
+      setError(t("errors.photoRequired"));
       return;
     }
     if (isNdaRequired && !signatureUrl) {
-      setError("A digital signature is required for the Non-Disclosure Agreement (NDA) before check-in.");
+      setError(t("errors.signatureRequired"));
       return;
     }
 
@@ -170,7 +240,7 @@ export function WalkinForm({
     setError(null);
 
     try {
-      const res = await fetch("/api/visitors/walkin", {
+      const response = await fetch("/api/visitors/walkin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -188,85 +258,103 @@ export function WalkinForm({
         }),
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Walk-in registration failed");
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || t("errors.registrationFailed"));
       }
 
-      // Confetti celebration
       try {
-        void confetti({
+        const animation = confetti({
           particleCount: 80,
           spread: 70,
           origin: { y: 0.6 },
-          colors: ["#6366f1", "#06b6d4", "#10b981"],
         });
-      } catch {}
+        if (animation) {
+          void animation.catch((animationError: unknown) => {
+            console.error("Walk-in confirmation animation failed.", animationError);
+          });
+        }
+      } catch (animationError: unknown) {
+        console.error("Walk-in confirmation animation failed.", animationError);
+      }
 
-      // Prepare issued badge data
       const checkIn = data?.checkIn || data?.data;
       if (data?.approvalRequired) {
         setApprovalRequest({
           visitorName: data?.invitation?.visitor?.name || formData.name,
-          hostName: data?.invitation?.host?.name || "the host",
+          hostName: data?.invitation?.host?.name || t("defaults.host"),
           passUrl: data?.invitation?.passUrl,
         });
         return;
       }
       if (!checkIn) {
-        throw new Error(data?.error || "Walk-in registration did not return check-in data");
+        throw new Error(data?.error || t("errors.confirmationMissing"));
       }
 
       setIssuedBadge({
-        badgeNumber: checkIn?.badgeNumber || "BADGE",
-        visitorName: checkIn?.visitor?.name || formData.name || "Guest",
-        visitorCompany: checkIn?.visitor?.company || formData.company || "Guest",
-        visitorTypeName: checkIn?.visitor?.visitorTypeName || "Visitor",
-        badgeColor: checkIn?.visitor?.badgeColor || "#4f46e5",
-        hostName: checkIn?.host?.name || checkIn?.hostEmployee?.user?.name || "Host",
-        hostOffice: checkIn?.host?.office || checkIn?.hostEmployee?.office?.name || "Main Reception",
+        badgeNumber: checkIn?.badgeNumber || t("defaults.badge"),
+        visitorName: checkIn?.visitor?.name || formData.name || t("defaults.guest"),
+        visitorCompany: checkIn?.visitor?.company || formData.company || t("defaults.guest"),
+        visitorTypeName: checkIn?.visitor?.visitorTypeName || t("defaults.visitor"),
+        badgeColor: checkIn?.visitor?.badgeColor || "hsl(var(--primary))",
+        hostName: checkIn?.host?.name || checkIn?.hostEmployee?.user?.name || t("defaults.host"),
+        hostOffice: checkIn?.host?.office || checkIn?.hostEmployee?.office?.name || t("defaults.reception"),
         photoUrl: checkIn?.visitor?.avatarUrl || photoUrl,
         issueDate: formatDateTime(checkIn?.checkInTime || new Date()),
-        token: checkIn?.badgeNumber || checkIn?.id || "BADGE",
+        token: checkIn?.badgeNumber || checkIn?.id || t("defaults.badge"),
       });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to complete registration");
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : t("errors.registrationFailed"));
     } finally {
       setLoading(false);
     }
   };
 
+  const fieldError = (field: WalkinField) =>
+    fieldErrors[field] ? (
+      <p id={`walkin-${field}-error`} className="mt-1.5 text-sm text-destructive">
+        {fieldErrors[field]}
+      </p>
+    ) : null;
+
+  const fieldClassName = "h-11 rounded-xl border-input bg-background text-sm";
+
   if (approvalRequest) {
     return (
       <div className="space-y-5">
-        <section className="glass-card space-y-4 rounded-2xl border border-amber-500/30 p-5 text-center sm:p-8">
-          <div className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-500/40 bg-amber-950/70 text-amber-300">
+        <Card className="space-y-4 rounded-2xl p-5 text-center sm:p-8">
+          <div className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-warning/10 text-warning">
             <CheckCircle2 aria-hidden="true" className="h-8 w-8" />
           </div>
           <div>
-            <StatusPill tone="warning">WARN · approval pending</StatusPill>
-            <h2 className="mt-3 text-xl font-bold text-text">Host approval requested</h2>
-            <p className="mt-1 text-sm text-text-muted">
-              {approvalRequest.visitorName} is waiting at reception. {approvalRequest.hostName} has been asked to approve before a badge can be issued.
+            <StatusPill tone="warning">{t("approval.status")}</StatusPill>
+            <h2 className="mt-3 text-xl font-semibold text-foreground">{t("approval.title")}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {t("approval.description", {
+                visitor: approvalRequest.visitorName,
+                host: approvalRequest.hostName,
+              })}
             </p>
           </div>
-        </section>
-        <NextStepHint href={approvalRequest.passUrl} actionLabel="Open visitor pass">
-          Keep the visitor at reception. After the host approves, scan this pass at the check-in desk to issue their badge.
+        </Card>
+        <NextStepHint href={approvalRequest.passUrl} title={t("nextStep")} actionLabel={t("approval.openPass")}>
+          {t("approval.nextStepDescription")}
         </NextStepHint>
         <div className="flex justify-center">
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="touch"
+            className="rounded-xl"
             onClick={() => {
               setApprovalRequest(null);
               setStep(1);
               setPhotoUrl(null);
               setSignatureUrl(null);
             }}
-            className="min-h-11 rounded-lg border border-surface-border bg-surface px-4 py-2 text-sm font-semibold text-text hover:bg-surface-hover"
           >
-            Register another visitor
-          </button>
+            {t("actions.registerAnother")}
+          </Button>
         </div>
       </div>
     );
@@ -275,27 +363,28 @@ export function WalkinForm({
   if (issuedBadge) {
     return (
       <div className="space-y-5">
-        <section className="glass-card space-y-5 rounded-2xl border border-emerald-500/30 p-5 text-center sm:p-8">
-          <div className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-500/40 bg-emerald-950/80 text-emerald-400">
+        <Card className="space-y-5 rounded-2xl p-5 text-center sm:p-8">
+          <div className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-success/10 text-success">
             <CheckCircle2 aria-hidden="true" className="h-8 w-8" />
           </div>
           <div>
-            <StatusPill tone="success">PASS · checked in</StatusPill>
-            <h2 className="mt-3 text-xl font-bold text-text">Walk-in check-in complete</h2>
-            <p className="mt-1 text-sm text-text-muted">
-              Badge <strong className="text-brand-300">{issuedBadge.badgeNumber}</strong> issued. The host has been notified.
+            <StatusPill tone="success">{t("success.status")}</StatusPill>
+            <h2 className="mt-3 text-xl font-semibold text-foreground">{t("success.title")}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {t("success.badgeIssued", { badge: issuedBadge.badgeNumber })}
             </p>
           </div>
-
           <BadgeCard data={issuedBadge} />
-        </section>
-        <NextStepHint href="/checkin" actionLabel="Open check-in desk">
-          Give the visitor their badge. Check them out at reception when they leave.
+        </Card>
+        <NextStepHint href="/checkin" title={t("nextStep")} actionLabel={t("success.openDesk")}>
+          {t("success.nextStepDescription")}
         </NextStepHint>
-
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="touch"
+            className="rounded-xl"
             onClick={() => {
               setIssuedBadge(null);
               setFormData({
@@ -305,7 +394,7 @@ export function WalkinForm({
                 company: "",
                 visitorTypeId: visitorTypes[0]?.id || "",
                 hostEmployeeId: employees[0]?.id || "",
-                purpose: "Business Discussion",
+                purpose: defaultPurpose,
                 idProofType: "Aadhaar / National ID",
                 idProofNumber: "",
               });
@@ -313,211 +402,386 @@ export function WalkinForm({
               setSignatureUrl(null);
               setStep(1);
             }}
-            className="min-h-11 rounded-lg border border-surface-border bg-surface px-4 py-2 text-sm font-semibold text-text hover:bg-surface-hover"
           >
-            Register another visitor
-          </button>
-          <button
-            type="button"
-            onClick={() => router.push("/visitors")}
-            className="min-h-11 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-500"
-          >
-            Go to visitor directory
-          </button>
+            {t("actions.registerAnother")}
+          </Button>
+          <Button type="button" size="touch" className="rounded-xl" onClick={requestLeave}>
+            {t("success.openDirectory")}
+          </Button>
         </div>
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 pb-24 md:pb-0">
+    <form noValidate onSubmit={handleSubmit} className="space-y-5 pb-36 md:pb-0">
       {!isWalkInAllowed && (
-        <div role="alert" className="flex items-start gap-3 rounded-xl border border-rose-700/60 bg-rose-950/60 p-4 text-sm text-rose-200">
-          <ShieldAlert aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-rose-300" />
-          <p><strong>Walk-ins are turned off.</strong> Workplace policy does not allow unscheduled visitor registration.</p>
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive"
+        >
+          <ShieldAlert aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
+          <div>
+            <p className="font-semibold">{t("policy.disabledTitle")}</p>
+            <p className="mt-1">{t("policy.disabledDescription")}</p>
+          </div>
         </div>
       )}
 
       {error && (
-        <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-rose-800 bg-rose-950/80 p-4 text-sm text-rose-200">
-          <ShieldAlert aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-rose-400" />
+        <div
+          role="alert"
+          aria-live="polite"
+          className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive"
+        >
+          <ShieldAlert aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      <ol aria-label="Walk-in registration steps" className="grid grid-cols-3 gap-2">
-        {["Visitor", "Host and purpose", "Photo and agreement"].map((label, index) => {
-          const itemStep = index + 1;
-          const isCurrent = step === itemStep;
-          const isComplete = step > itemStep;
-          return (
-            <li
-              key={label}
-              aria-current={isCurrent ? "step" : undefined}
-              className={`min-w-0 rounded-lg border p-3 text-xs ${
-                isCurrent ? "border-brand bg-brand/15 text-text" : "border-surface-border bg-surface-glass text-text-muted"
-              }`}
-            >
-              <span className="font-semibold">{isComplete ? "Done" : `Step ${itemStep}`}</span>
-              <span className="mt-1 block break-words">{label}</span>
-            </li>
-          );
-        })}
-      </ol>
+      <nav aria-label={t("stepper.label")} className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              {t("stepper.stepOf", { step, total: 3 })}
+            </p>
+            <h2 className="mt-1 text-base font-semibold text-foreground">{stepTitles[step - 1]}</h2>
+          </div>
+          <span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary">
+            {Math.round((step / 3) * 100)}%
+          </span>
+        </div>
+        <div
+          role="progressbar"
+          aria-label={t("stepper.progress")}
+          aria-valuemin={1}
+          aria-valuemax={3}
+          aria-valuenow={step}
+          className="mb-4 h-1.5 overflow-hidden rounded-full bg-muted"
+        >
+          <div className="h-full rounded-full bg-primary transition-[width] duration-200" style={{ width: `${(step / 3) * 100}%` }} />
+        </div>
+        <ol className="grid grid-cols-3 gap-2">
+          {stepTitles.map((stepTitle, index) => {
+            const itemStep = index + 1;
+            const isCurrent = step === itemStep;
+            const isComplete = step > itemStep;
+            return (
+              <li
+                key={stepTitle}
+                aria-current={isCurrent ? "step" : undefined}
+                className={`flex min-w-0 items-center gap-2 rounded-xl px-2 py-2 text-xs sm:px-3 ${
+                  isCurrent ? "bg-primary/10 text-primary" : "text-muted-foreground"
+                }`}
+              >
+                <span
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                    isCurrent
+                      ? "bg-primary text-primary-foreground"
+                      : isComplete
+                        ? "bg-success/10 text-success"
+                        : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  {isComplete ? <Check aria-hidden="true" className="h-4 w-4" /> : itemStep}
+                </span>
+                <span className="min-w-0 truncate font-medium">{stepTitle}</span>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
 
-      <section className="glass-card space-y-5 rounded-2xl border border-surface-border p-4 sm:p-6">
-        {step === 1 && (
-          <>
+      {step === 1 && (
+        <Card className="space-y-5 rounded-2xl p-4 sm:p-6">
+          <div>
+            <h2 className="text-lg font-semibold text-foreground">{t("visitor.title")}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{t("visitor.description")}</p>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="walkin-name">{t("fields.name")} *</Label>
+              <div className="relative">
+                <User aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="walkin-name"
+                  autoFocus
+                  autoComplete="name"
+                  required
+                  maxLength={200}
+                  value={formData.name}
+                  onChange={(event) => updateField("name", event.target.value)}
+                  aria-invalid={Boolean(fieldErrors.name)}
+                  aria-describedby={fieldErrors.name ? "walkin-name-error" : undefined}
+                  className={`${fieldClassName} pl-10`}
+                />
+              </div>
+              {fieldError("name")}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="walkin-phone">{t("fields.phone")} *</Label>
+              <div className="relative">
+                <Phone aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="walkin-phone"
+                  type="tel"
+                  autoComplete="tel"
+                  required
+                  minLength={5}
+                  maxLength={40}
+                  placeholder={t("placeholders.phone")}
+                  value={formData.phone}
+                  onChange={(event) => updateField("phone", event.target.value)}
+                  aria-invalid={Boolean(fieldErrors.phone)}
+                  aria-describedby={fieldErrors.phone ? "walkin-phone-error" : undefined}
+                  className={`${fieldClassName} pl-10`}
+                />
+              </div>
+              {fieldError("phone")}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="walkin-email">
+                {t("fields.email")} {isEmailRequired ? "*" : `(${t("optional")})`}
+              </Label>
+              <div className="relative">
+                <Mail aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="walkin-email"
+                  type="email"
+                  autoComplete="email"
+                  required={isEmailRequired}
+                  maxLength={254}
+                  placeholder={t("placeholders.email")}
+                  value={formData.email}
+                  onChange={(event) => updateField("email", event.target.value)}
+                  aria-invalid={Boolean(fieldErrors.email)}
+                  aria-describedby={fieldErrors.email ? "walkin-email-error" : undefined}
+                  className={`${fieldClassName} pl-10`}
+                />
+              </div>
+              {fieldError("email")}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="walkin-company">
+                {t("fields.company")} {isCompanyRequired ? "*" : `(${t("optional")})`}
+              </Label>
+              <div className="relative">
+                <Building aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="walkin-company"
+                  autoComplete="organization"
+                  required={isCompanyRequired}
+                  maxLength={200}
+                  placeholder={t("placeholders.company")}
+                  value={formData.company}
+                  onChange={(event) => updateField("company", event.target.value)}
+                  aria-invalid={Boolean(fieldErrors.company)}
+                  aria-describedby={fieldErrors.company ? "walkin-company-error" : undefined}
+                  className={`${fieldClassName} pl-10`}
+                />
+              </div>
+              {fieldError("company")}
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="walkin-type">{t("fields.visitorType")}</Label>
+              <Select value={formData.visitorTypeId} onValueChange={(value) => updateField("visitorTypeId", value)}>
+                <SelectTrigger id="walkin-type" disabled={visitorTypes.length === 0} className={fieldClassName}>
+                  <SelectValue placeholder={visitorTypes.length === 0 ? t("defaults.generalVisitor") : t("fields.visitorType")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {visitorTypes.map((type) => <SelectItem key={type.id} value={type.id}>{type.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {step === 2 && (
+        <div className="space-y-4">
+          <Card className="space-y-5 rounded-2xl p-4 sm:p-6">
             <div>
-              <h2 className="text-lg font-bold text-text">Who is visiting?</h2>
-              <p className="mt-1 text-sm text-text-muted">Start with the visitor’s contact details.</p>
+              <h2 className="text-lg font-semibold text-foreground">{t("meeting.title")}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{t("meeting.description")}</p>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="walkin-host">{t("fields.host")} *</Label>
+              <Popover open={hostPickerOpen} onOpenChange={setHostPickerOpen}>
+                <PopoverTrigger asChild><Button id="walkin-host" type="button" variant="outline" disabled={employees.length === 0} aria-invalid={Boolean(fieldErrors.hostEmployeeId)} aria-describedby={fieldErrors.hostEmployeeId ? "walkin-hostEmployeeId-error" : undefined} className={`${fieldClassName} justify-between font-normal`}><span className="flex min-w-0 items-center gap-2">{formData.hostEmployeeId && <UserAvatar name={employees.find((employee) => employee.id === formData.hostEmployeeId)?.user.name ?? ""} size="sm"/>}<span className="truncate">{employees.find((employee) => employee.id === formData.hostEmployeeId)?.user.name || (employees.length === 0 ? t("meeting.noHosts") : t("fields.host"))}</span></span><ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0" /></Button></PopoverTrigger>
+                <PopoverContent className="w-[min(26rem,calc(100vw-2rem))] p-0" align="start"><Command><CommandInput placeholder={t("meeting.searchHosts")} aria-label={t("meeting.searchHosts")}/><CommandList><CommandEmpty>{t("meeting.noHostMatches")}</CommandEmpty>{employees.map((employee) => <CommandItem key={employee.id} value={`${employee.user.name} ${employee.user.email} ${employee.department?.name ?? ""}`} onSelect={() => { updateField("hostEmployeeId", employee.id); setHostPickerOpen(false); }}><UserAvatar name={employee.user.name} size="sm"/><span className="min-w-0"><span className="block truncate">{employee.user.name}</span>{employee.department?.name && <span className="block truncate text-xs text-muted-foreground">{employee.department.name}</span>}</span></CommandItem>)}</CommandList></Command></PopoverContent>
+              </Popover>
+              {fieldError("hostEmployeeId")}
+              {employees.length === 0 && (
+                <p className="pt-1 text-sm text-destructive">{t("meeting.addHost")}</p>
+              )}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="walkin-purpose">
+                {t("fields.purpose")} {isPurposeRequired ? "*" : `(${t("optional")})`}
+              </Label>
+              <Input
+                id="walkin-purpose"
+                required={isPurposeRequired}
+                maxLength={500}
+                placeholder={t("placeholders.purpose")}
+                value={formData.purpose}
+                onChange={(event) => updateField("purpose", event.target.value)}
+                aria-invalid={Boolean(fieldErrors.purpose)}
+                aria-describedby={fieldErrors.purpose ? "walkin-purpose-error" : undefined}
+                className={fieldClassName}
+              />
+              {fieldError("purpose")}
+            </div>
+          </Card>
+          <Card className="space-y-5 rounded-2xl p-4 sm:p-6">
+            <div>
+              <h3 className="text-base font-semibold text-foreground">{t("identity.title")}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{t("identity.description")}</p>
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="walkin-name" className="mb-1 block text-sm font-medium text-text">Full name *</label>
-                <div className="relative">
-                  <User aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
-                  <input id="walkin-name" autoComplete="name" required maxLength={200} value={formData.name} onChange={(event) => setFormData({ ...formData, name: event.target.value })} className="min-h-11 w-full rounded-lg border border-surface-border bg-surface py-2 pl-10 pr-3 text-sm text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand" />
-                </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="walkin-id-type">
+                  {t("fields.idType")} {policy?.requireIdProof ? "*" : `(${t("optional")})`}
+                </Label>
+                <Select value={formData.idProofType} onValueChange={(value) => updateField("idProofType", value)}>
+                  <SelectTrigger id="walkin-id-type" className={fieldClassName}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Aadhaar / National ID">{t("identity.options.nationalId")}</SelectItem>
+                    <SelectItem value="Passport">{t("identity.options.passport")}</SelectItem>
+                    <SelectItem value="Driving License">{t("identity.options.drivingLicense")}</SelectItem>
+                    <SelectItem value="Corporate ID Card">{t("identity.options.corporateId")}</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-              <div>
-                <label htmlFor="walkin-phone" className="mb-1 block text-sm font-medium text-text">Mobile number *</label>
-                <div className="relative">
-                  <Phone aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
-                  <input id="walkin-phone" type="tel" autoComplete="tel" required minLength={5} maxLength={40} placeholder="+91 98765 43210" value={formData.phone} onChange={(event) => setFormData({ ...formData, phone: event.target.value })} className="min-h-11 w-full rounded-lg border border-surface-border bg-surface py-2 pl-10 pr-3 text-sm text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand" />
-                </div>
-              </div>
-              <div>
-                <label htmlFor="walkin-email" className="mb-1 block text-sm font-medium text-text">Email {isEmailRequired ? "*" : "(optional)"}</label>
-                <div className="relative">
-                  <Mail aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
-                  <input id="walkin-email" type="email" autoComplete="email" required={isEmailRequired} maxLength={254} placeholder="visitor@example.com" value={formData.email} onChange={(event) => setFormData({ ...formData, email: event.target.value })} className="min-h-11 w-full rounded-lg border border-surface-border bg-surface py-2 pl-10 pr-3 text-sm text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand" />
-                </div>
-              </div>
-              <div>
-                <label htmlFor="walkin-company" className="mb-1 block text-sm font-medium text-text">Company {isCompanyRequired ? "*" : "(optional)"}</label>
-                <div className="relative">
-                  <Building aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
-                  <input id="walkin-company" autoComplete="organization" required={isCompanyRequired} maxLength={200} placeholder="Company or organization" value={formData.company} onChange={(event) => setFormData({ ...formData, company: event.target.value })} className="min-h-11 w-full rounded-lg border border-surface-border bg-surface py-2 pl-10 pr-3 text-sm text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand" />
-                </div>
-              </div>
-              <div>
-                <label htmlFor="walkin-type" className="mb-1 block text-sm font-medium text-text">Visitor type</label>
-                <select id="walkin-type" value={formData.visitorTypeId} onChange={(event) => setFormData({ ...formData, visitorTypeId: event.target.value })} className="min-h-11 w-full rounded-lg border border-surface-border bg-surface px-3 text-sm text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
-                  {visitorTypes.length === 0 && <option value="">General visitor</option>}
-                  {visitorTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
-                </select>
+              <div className="space-y-1.5">
+                <Label htmlFor="walkin-id-number">
+                  {t("fields.idNumber")} {isIdNumberRequired ? "*" : `(${t("optional")})`}
+                </Label>
+                <Input
+                  id="walkin-id-number"
+                  required={isIdNumberRequired}
+                  maxLength={100}
+                  autoComplete="off"
+                  placeholder={t("placeholders.idNumber")}
+                  value={formData.idProofNumber}
+                  onChange={(event) => updateField("idProofNumber", event.target.value)}
+                  aria-invalid={Boolean(fieldErrors.idProofNumber)}
+                  aria-describedby={fieldErrors.idProofNumber ? "walkin-idProofNumber-error" : undefined}
+                  className={fieldClassName}
+                />
+                {fieldError("idProofNumber")}
               </div>
             </div>
-          </>
-        )}
+          </Card>
+        </div>
+      )}
 
-        {step === 2 && (
-          <>
+      {step === 3 && (
+        <div className="space-y-4">
+          <Card className="space-y-4 rounded-2xl p-4 sm:p-6">
             <div>
-              <h2 className="text-lg font-bold text-text">Who are they meeting?</h2>
-              <p className="mt-1 text-sm text-text-muted">Choose the host and tell them why the visitor is here.</p>
+              <h2 className="text-lg font-semibold text-foreground">{t("verification.title")}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{t("verification.description")}</p>
             </div>
-            <div>
-              <label htmlFor="walkin-host" className="mb-1 block text-sm font-medium text-text">Host employee *</label>
-              <select id="walkin-host" required value={formData.hostEmployeeId} onChange={(event) => setFormData({ ...formData, hostEmployeeId: event.target.value })} className="min-h-11 w-full rounded-lg border border-surface-border bg-surface px-3 text-sm text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
-                {employees.length === 0 && <option value="">No host employees available</option>}
-                {employees.map((employee) => <option key={employee.id} value={employee.id}>{employee.user.name}{employee.department?.name ? ` · ${employee.department.name}` : ""}</option>)}
-              </select>
-              {employees.length === 0 && <p className="mt-2 text-sm text-rose-300">Add an employee before registering a walk-in.</p>}
-            </div>
-            <div>
-              <label htmlFor="walkin-purpose" className="mb-1 block text-sm font-medium text-text">Purpose of visit {isPurposeRequired ? "*" : "(optional)"}</label>
-              <input id="walkin-purpose" required={isPurposeRequired} maxLength={500} placeholder="For example, a project meeting or equipment repair" value={formData.purpose} onChange={(event) => setFormData({ ...formData, purpose: event.target.value })} className="min-h-11 w-full rounded-lg border border-surface-border bg-surface px-3 text-sm text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand" />
-            </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="walkin-id-type" className="mb-1 block text-sm font-medium text-text">ID type {isIdProofRequired ? "*" : "(optional)"}</label>
-                <select id="walkin-id-type" value={formData.idProofType} onChange={(event) => setFormData({ ...formData, idProofType: event.target.value })} className="min-h-11 w-full rounded-lg border border-surface-border bg-surface px-3 text-sm text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
-                  <option value="Aadhaar / National ID">National ID</option>
-                  <option value="Passport">Passport</option>
-                  <option value="Driving License">Driving license</option>
-                  <option value="Corporate ID Card">Corporate ID card</option>
-                </select>
-              </div>
-              <div>
-                <label htmlFor="walkin-id-number" className="mb-1 block text-sm font-medium text-text">ID number {isIdNumberRequired ? "*" : "(optional)"}</label>
-                <input id="walkin-id-number" required={isIdNumberRequired} maxLength={100} autoComplete="off" placeholder="Enter the number shown on the ID" value={formData.idProofNumber} onChange={(event) => setFormData({ ...formData, idProofNumber: event.target.value })} className="min-h-11 w-full rounded-lg border border-surface-border bg-surface px-3 text-sm text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand" />
-              </div>
-            </div>
-          </>
-        )}
-
-        {step === 3 && (
-          <>
-            <div>
-              <h2 className="text-lg font-bold text-text">Photo and agreement</h2>
-              <p className="mt-1 text-sm text-text-muted">Take a visitor photo and collect any agreement required by workplace policy.</p>
-            </div>
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <div className="min-w-0 rounded-xl border border-surface-border bg-surface/50 p-4">
-                <h3 className="mb-3 text-sm font-semibold text-text">Visitor photo {isPhotoRequired ? "(required)" : "(optional)"}</h3>
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <section className="min-w-0 space-y-3 rounded-xl bg-muted/40 p-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-foreground">{t("verification.photoTitle")}</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {isPhotoRequired ? t("required") : t("optional")}
+                  </p>
+                </div>
                 <CameraCapture onCapture={setPhotoUrl} onClear={() => setPhotoUrl(null)} />
-              </div>
-              <div className="min-w-0 rounded-xl border border-surface-border bg-surface/50 p-4">
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-text">NDA and workplace agreement</h3>
-                  {isNdaRequired && <StatusPill tone="warning">Required</StatusPill>}
+              </section>
+              <section className="min-w-0 space-y-3 rounded-xl bg-muted/40 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-foreground">{t("verification.agreementTitle")}</h3>
+                    <p className="mt-1 text-xs text-muted-foreground">{t("verification.agreementDescription")}</p>
+                  </div>
+                  {isNdaRequired && <StatusPill tone="warning">{t("required")}</StatusPill>}
                 </div>
-                <p className="mb-3 text-sm text-text-muted">
-                  I agree to follow workplace safety rules and wear my visitor pass while on site.
-                </p>
                 <SignatureCanvas onSave={setSignatureUrl} onClear={() => setSignatureUrl(null)} />
-              </div>
+              </section>
             </div>
-          </>
-        )}
-      </section>
+          </Card>
+        </div>
+      )}
 
-      <div className="fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-40 border-t border-surface-border bg-background/95 px-3 py-3 backdrop-blur md:static md:flex md:justify-between md:border-0 md:bg-transparent md:px-0 md:py-0">
-        <button
+      <div className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 border-t border-border bg-background/95 px-3 py-3 shadow-lg backdrop-blur md:static md:flex md:justify-between md:border-0 md:bg-transparent md:px-0 md:py-0 md:shadow-none md:backdrop-blur-none">
+        <Button
           type="button"
+          variant="outline"
+          size="touch"
           onClick={() => {
             setError(null);
+            setFieldErrors({});
             setStep((current) => Math.max(1, current - 1));
           }}
           disabled={step === 1 || loading}
-          className="hidden min-h-11 rounded-lg border border-surface-border bg-surface px-4 text-sm font-semibold text-text hover:bg-surface-hover disabled:opacity-50 md:inline-flex"
+          className="hidden rounded-xl md:inline-flex"
         >
-          Back
-        </button>
-        <div className="flex w-full gap-2 md:w-auto">
+          <ArrowLeft aria-hidden="true" />
+          {t("actions.back")}
+        </Button>
+        <div className="mx-auto flex w-full max-w-4xl gap-2 md:mx-0 md:w-auto">
+          <Button type="button" variant="outline" size="touch" onClick={requestLeave} disabled={loading} className="rounded-xl">{t("actions.cancel")}</Button>
           {step > 1 && (
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="touch"
               onClick={() => {
                 setError(null);
+                setFieldErrors({});
                 setStep((current) => Math.max(1, current - 1));
               }}
               disabled={loading}
-              className="min-h-11 flex-1 rounded-lg border border-surface-border bg-surface px-4 text-sm font-semibold text-text hover:bg-surface-hover disabled:opacity-50 md:hidden"
+              className="flex-1 rounded-xl md:hidden"
             >
-              Back
-            </button>
+              <ArrowLeft aria-hidden="true" />
+              {t("actions.back")}
+            </Button>
           )}
-          <button
+          <Button
             type="submit"
+            size="touch"
             disabled={loading || !isWalkInAllowed || (step === 2 && employees.length === 0)}
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-brand px-5 text-sm font-semibold text-white shadow-glow-sm hover:bg-brand-500 disabled:cursor-not-allowed disabled:opacity-50 md:flex-none"
+            className="flex-1 rounded-xl md:flex-none"
           >
             {loading ? (
               <>
-                <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
-                Checking details…
+                <Loader2 aria-hidden="true" className="animate-spin" />
+                {t("actions.submitting")}
               </>
             ) : step < 3 ? (
-              <>Continue to {step === 1 ? "host and purpose" : "photo and agreement"} <Sparkles aria-hidden="true" className="h-4 w-4" /></>
+              <>
+                {step === 1 ? t("actions.continueMeeting") : t("actions.continueVerification")}
+                <ArrowRight aria-hidden="true" />
+              </>
             ) : (
-              <>Request host approval <Sparkles aria-hidden="true" className="h-4 w-4" /></>
+              <>
+                {t("actions.requestApproval")}
+                <Sparkles aria-hidden="true" />
+              </>
             )}
-          </button>
+          </Button>
         </div>
       </div>
+      <AlertDialog open={confirmLeave} onOpenChange={setConfirmLeave}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("unsaved.title")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("unsaved.description")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("unsaved.keepEditing")}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => router.push("/visitors")}>{t("unsaved.leave")}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </form>
   );
 }

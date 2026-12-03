@@ -7,6 +7,7 @@ import { PwaInstallPrompt } from "@/components/pwa/PwaInstallPrompt";
 import { OfflineBanner } from "@/components/pwa/OfflineBanner";
 import { LegacyScope } from "@/components/layout/LegacyScope";
 import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/Tooltip";
 import "./globals.css";
 
 const inter = Inter({
@@ -28,7 +29,7 @@ const notoSansDevanagari = Noto_Sans_Devanagari({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#0f1229",
+  themeColor: "#ffffff",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
@@ -64,15 +65,16 @@ export default async function RootLayout({
 
   return (
     <html lang={locale} suppressHydrationWarning>
-      {/* TODO(Phase 2): remove legacy-dark from body once migrated routes control their own scope */}
-      <body className={`${inter.variable} ${notoSansGujarati.variable} ${notoSansDevanagari.variable} legacy-dark min-h-screen bg-background text-foreground antialiased selection:bg-primary selection:text-primary-foreground`}>
-        <NextIntlClientProvider locale={locale} messages={messages}>
-          <ServiceWorkerRegistrar />
-          <OfflineBanner />
-          <PwaInstallPrompt />
-          <LegacyScope>{children}</LegacyScope>
-          <Toaster richColors position="top-right" closeButton />
-        </NextIntlClientProvider>
+      <body className={`${inter.variable} ${notoSansGujarati.variable} ${notoSansDevanagari.variable} min-h-screen bg-background text-foreground antialiased selection:bg-primary selection:text-primary-foreground`}>
+        <TooltipProvider delayDuration={300}>
+          <NextIntlClientProvider locale={locale} messages={messages}>
+            <ServiceWorkerRegistrar />
+            <OfflineBanner />
+            <PwaInstallPrompt />
+            <LegacyScope>{children}</LegacyScope>
+            <Toaster richColors position="top-right" closeButton />
+          </NextIntlClientProvider>
+        </TooltipProvider>
       </body>
     </html>
   );

@@ -79,6 +79,10 @@ export interface NavGroup {
   items: NavItem[];
 }
 
+export function getNavigationItemKey(groupId: string, itemId: string, href: string) {
+  return `${groupId}:${itemId}:${href}`;
+}
+
 export const NAV_GROUPS: NavGroup[] = [
   {
     labelKey: "groupOverview",

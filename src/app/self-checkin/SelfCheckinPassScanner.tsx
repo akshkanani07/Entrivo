@@ -81,15 +81,15 @@ export function SelfCheckinPassScanner({ onScan }: { onScan: (value: string) => 
     <div className="space-y-2">
       {active ? (
         <div className="space-y-2">
-          <video ref={videoRef} playsInline muted className="max-h-64 w-full rounded-xl bg-slate-950 object-cover" aria-label={t("cameraAlt")} />
-          <button type="button" className="w-full rounded-xl border border-slate-300 px-4 py-2 text-sm" onClick={stop}>{t("stopCamera")}</button>
+          <video ref={videoRef} playsInline muted className="max-h-64 w-full rounded-xl bg-card object-cover" aria-label={t("cameraAlt")} />
+          <button type="button" className="w-full rounded-xl border border-border px-4 py-2 text-sm" onClick={stop}>{t("stopCamera")}</button>
         </div>
       ) : (
-        <button type="button" className="w-full rounded-xl border border-indigo-300 px-4 py-2 font-medium text-indigo-700" onClick={() => void start()}>
+        <button type="button" className="w-full rounded-xl border border-primary/30 px-4 py-2 font-medium text-primary" onClick={() => void start()}>
           {t("scanPass")}
         </button>
       )}
-      {error && <p role="status" className="text-sm text-amber-800">{error}</p>}
+      {error && <p role="status" className="text-sm text-warning">{error}</p>}
     </div>
   );
 }

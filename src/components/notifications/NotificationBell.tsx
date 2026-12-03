@@ -10,6 +10,7 @@ import { IconButton, Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, Skeleton } from "@/components/ui/Feedback";
+import { formatNotificationCount } from "@/lib/dashboard/notification-format";
 
 const notificationItemSchema = z.object({
   id: z.string(),
@@ -207,9 +208,13 @@ export function NotificationBell() {
       <IconButton
         ref={triggerRef}
         onClick={() => setIsOpen(!isOpen)}
-        label={t("title")}
+        label={
+          unreadCount > 0
+            ? t("unreadAccessible", { count: unreadCount })
+            : t("title")
+        }
         variant="secondary"
-        size="touch"
+        size="md"
         aria-expanded={isOpen}
         aria-haspopup="dialog"
         className="relative"
@@ -217,7 +222,7 @@ export function NotificationBell() {
         <Bell aria-hidden="true" className="h-5 w-5" />
         {unreadCount > 0 && (
           <Badge tone="danger" className="absolute -right-1 -top-1 min-h-5 min-w-5 justify-center px-1 py-0 text-[10px] leading-4 motion-safe:animate-pulse">
-            {unreadCount > 99 ? "99+" : unreadCount}
+            {formatNotificationCount(unreadCount)}
           </Badge>
         )}
       </IconButton>
@@ -267,11 +272,13 @@ export function NotificationBell() {
                 const isUnread = !n.readAt;
                 const targetUrl = n.data?.url || n.data?.qrPassUrl;
                 return (
-                  <button
+                  <Button
                     key={n.id}
                     type="button"
+                    variant="ghost"
+                    size="sm"
                     onClick={() => handleMarkAsRead(n.id, targetUrl)}
-                    className={`block w-full p-3 text-left motion-safe:transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring ${
+                    className={`block h-auto w-full justify-start rounded-none p-3 text-left whitespace-normal motion-safe:transition-colors hover:bg-surface-hover focus-visible:ring-inset ${
                       isUnread ? "bg-brand/5" : "bg-surface"
                     }`}
                   >
@@ -290,7 +297,7 @@ export function NotificationBell() {
                     <span className="mt-0.5 line-clamp-2 block text-sm leading-6 text-text-muted">
                       {n.body}
                     </span>
-                  </button>
+                  </Button>
                 );
               })
             )}

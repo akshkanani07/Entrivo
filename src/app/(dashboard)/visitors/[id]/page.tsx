@@ -7,6 +7,7 @@ import { maskIdNumber } from "@/lib/preregistration";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { VisitorProfileClient } from "./VisitorProfileClient";
 import { audit } from "@/services/audit/audit.service";
+import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,7 @@ export default async function VisitorProfilePage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const t = await getTranslations("visitorProfile");
   const { id } = await params;
   const parsedId = visitorIdSchema.safeParse(id);
   if (!parsedId.success) notFound();
@@ -46,9 +48,9 @@ export default async function VisitorProfilePage({
     return (
       <div className="mx-auto max-w-6xl">
         <PageHeader
-          title="Please wait before retrying"
-          description="This visitor profile has been opened too many times recently."
-          breadcrumbs={[{ label: "Visitors", href: "/visitors" }, { label: "Profile" }]}
+          title={t("rateLimitedTitle")}
+          description={t("rateLimitedDescription")}
+          breadcrumbs={[{ label: t("visitors"), href: "/visitors" }, { label: t("profile") }]}
         />
       </div>
     );
@@ -189,7 +191,7 @@ export default async function VisitorProfilePage({
       visitor.idProofNumberMasked ||
       (visitor.idProofNumber
         ? visitor.idProofNumber.includes(":")
-          ? "Stored securely"
+          ? t("storedSecurely")
           : maskIdNumber(visitor.idProofNumber)
         : null),
     createdAt: visitor.createdAt.toISOString(),
@@ -270,22 +272,22 @@ export default async function VisitorProfilePage({
     id: note.id,
     content: note.content,
     createdAt: note.createdAt.toISOString(),
-    authorName: note.author?.name ?? "Former user",
+    authorName: note.author?.name ?? t("formerUser"),
   }));
   const formattedAuditEvents = auditEvents.map((entry) => ({
     id: entry.id,
     action: entry.action,
     createdAt: entry.createdAt.toISOString(),
-    userName: entry.user?.name ?? "System",
+    userName: entry.user?.name ?? t("system"),
   }));
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader
         title={visitor.name}
-        description="Visitor profile, visit history, and compliance details."
+        description={t("pageDescription")}
         breadcrumbs={[
-          { label: "Visitors", href: "/visitors" },
+          { label: t("visitors"), href: "/visitors" },
           { label: visitor.name },
         ]}
       />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   Activity,
@@ -22,10 +22,11 @@ import { Dropdown } from "@/components/ui/Dropdown";
 import {
   Checkbox,
   Input,
-  Select,
   Switch,
   Textarea,
 } from "@/components/ui/FormControls";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 import {
   EmptyState,
   FilterBar,
@@ -38,9 +39,16 @@ import { StatCard } from "@/components/ui/StatCard";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { Tabs } from "@/components/ui/Tabs";
 import { Tooltip } from "@/components/ui/Tooltip";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Progress } from "@/components/ui/progress";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { KpiMetric } from "@/lib/dashboard/stats-types";
-
-type ThemeName = "dark" | "light";
 
 interface SampleRow {
   id: string;
@@ -58,8 +66,6 @@ const sampleMetric: KpiMetric = {
 
 export function StyleGuideClient() {
   const t = useTranslations("styleguide");
-  const commonT = useTranslations("common");
-  const [theme, setTheme] = useState<ThemeName>("dark");
   const [activeTab, setActiveTab] = useState("details");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -67,18 +73,6 @@ export function StyleGuideClient() {
   const [searchValue, setSearchValue] = useState("");
   const [compositionSearch, setCompositionSearch] = useState("");
   const [segment, setSegment] = useState("week");
-
-  useEffect(() => {
-    const activeTheme = document.documentElement.dataset.theme;
-    if (activeTheme === "light" || activeTheme === "dark") {
-      setTheme(activeTheme);
-    }
-  }, []);
-
-  const applyTheme = (nextTheme: ThemeName) => {
-    document.documentElement.dataset.theme = nextTheme;
-    setTheme(nextTheme);
-  };
 
   const rows: SampleRow[] = [
     { id: "sample-visitor", name: t("tableVisitor"), status: t("tableCheckedIn") },
@@ -166,36 +160,6 @@ export function StyleGuideClient() {
           }
           className="space-y-8"
         >
-          <section
-            aria-labelledby="styleguide-theme-title"
-            className="glass-surface flex flex-col gap-3 rounded-card p-4 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <h2
-              id="styleguide-theme-title"
-              className="text-sm font-semibold text-text"
-            >
-              {t("themeLabel")}
-            </h2>
-            <div className="flex gap-2">
-              <Button
-                size="md"
-                variant="secondary"
-                aria-pressed={theme === "light"}
-                onClick={() => applyTheme("light")}
-              >
-                {commonT("theme.light")}
-              </Button>
-              <Button
-                size="md"
-                variant="secondary"
-                aria-pressed={theme === "dark"}
-                onClick={() => applyTheme("dark")}
-              >
-                {commonT("theme.dark")}
-              </Button>
-            </div>
-          </section>
-
           <section aria-labelledby="styleguide-colors">
             <h2 id="styleguide-colors" className="mb-3 text-section-title font-semibold">
               {t("colors")}
@@ -358,23 +322,9 @@ export function StyleGuideClient() {
                 defaultValue="invalid"
                 required
               />
-              <Select label={t("selectLabel")} defaultValue="guest" required>
-                <option value="guest">{t("selectOption")}</option>
-              </Select>
-              <Select
-                label={t("selectLabel")}
-                error={t("emailError")}
-                defaultValue="guest"
-              >
-                <option value="guest">{t("selectOption")}</option>
-              </Select>
-              <Select
-                label={t("disabledField")}
-                disabled
-                defaultValue="guest"
-              >
-                <option value="guest">{t("selectOption")}</option>
-              </Select>
+              <div className="space-y-1.5"><Label htmlFor="styleguide-select">{t("selectLabel")}</Label><Select defaultValue="guest"><SelectTrigger id="styleguide-select"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="guest">{t("selectOption")}</SelectItem></SelectContent></Select></div>
+              <div className="space-y-1.5"><Label htmlFor="styleguide-select-error">{t("selectLabel")}</Label><Select defaultValue="guest"><SelectTrigger id="styleguide-select-error" aria-invalid="true" aria-describedby="styleguide-select-error-message"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="guest">{t("selectOption")}</SelectItem></SelectContent></Select><p id="styleguide-select-error-message" className="text-xs text-destructive">{t("emailError")}</p></div>
+              <div className="space-y-1.5"><Label htmlFor="styleguide-select-disabled">{t("disabledField")}</Label><Select defaultValue="guest" disabled><SelectTrigger id="styleguide-select-disabled"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="guest">{t("selectOption")}</SelectItem></SelectContent></Select></div>
               <Textarea
                 label={t("textareaLabel")}
                 hint={t("emailHint")}
@@ -600,6 +550,37 @@ export function StyleGuideClient() {
             </Card>
           </section>
 
+          <section aria-labelledby="styleguide-overlay-primitives">
+            <h2 id="styleguide-overlay-primitives" className="mb-3 text-base font-semibold">
+              {t("overlays")}
+            </h2>
+            <Card variant="bordered" className="grid gap-4 p-4 sm:grid-cols-3">
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="secondary">{t("openPopover")}</Button>
+                </PopoverTrigger>
+                <PopoverContent align="end" sideOffset={8}>
+                  {t("popoverContent")}
+                </PopoverContent>
+              </Popover>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="secondary">{t("dropdownMenu")}</Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" sideOffset={8} className="w-48">
+                  <DropdownMenuItem className="min-h-10">{t("details")}</DropdownMenuItem>
+                  <DropdownMenuItem className="min-h-10">{t("activity")}</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <div className="space-y-2">
+                <Progress value={75} aria-label={t("progress")} />
+                <ScrollArea className="h-20 rounded-[10px] border border-divider p-2">
+                  <p className="text-sm text-muted-foreground">{t("scrollAreaContent")}</p>
+                </ScrollArea>
+              </div>
+            </Card>
+          </section>
+
           <section aria-labelledby="styleguide-toasts">
             <h2 id="styleguide-toasts" className="mb-3 text-section-title font-semibold">
               {t("toasts")}
@@ -659,9 +640,7 @@ export function StyleGuideClient() {
                 value={searchValue}
                 onChange={(event) => setSearchValue(event.target.value)}
               />
-              <Select label={t("selectLabel")} defaultValue="guest">
-                <option value="guest">{t("selectOption")}</option>
-              </Select>
+              <div className="space-y-2"><span className="text-sm font-medium">{t("selectLabel")}</span><Select defaultValue="guest"><SelectTrigger aria-label={t("selectLabel")}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="guest">{t("selectOption")}</SelectItem></SelectContent></Select></div>
               <Button variant="secondary">{t("secondary")}</Button>
             </FilterBar>
             <div className="mt-3">
@@ -692,6 +671,11 @@ export function StyleGuideClient() {
               emptyTitle={t("emptyTitle")}
               emptyDescription={t("emptyDescription")}
             />
+            <div className="grid gap-4 lg:grid-cols-3">
+              <div className="min-w-0 space-y-2"><h3 className="text-sm font-semibold">{t("tableLoading")}</h3><DataTable rows={rows} columns={columns} getRowKey={(row) => row.id} renderMobileCard={(row) => <span>{row.name}</span>} searchValue="" onSearchChange={() => undefined} loading caption={t("tableCaption")}/></div>
+              <div className="min-w-0 space-y-2"><h3 className="text-sm font-semibold">{t("tableError")}</h3><DataTable rows={rows} columns={columns} getRowKey={(row) => row.id} renderMobileCard={(row) => <span>{row.name}</span>} searchValue="" onSearchChange={() => undefined} error={t("tableErrorMessage")} onRetry={() => toast.info(t("tableRetry"))} caption={t("tableCaption")}/></div>
+              <div className="min-w-0 space-y-2"><h3 className="text-sm font-semibold">{t("tableEmpty")}</h3><DataTable rows={[]} columns={columns} getRowKey={(row) => row.id} renderMobileCard={(row) => <span>{row.name}</span>} searchValue="" onSearchChange={() => undefined} emptyTitle={t("emptyTitle")} emptyDescription={t("emptyDescription")} caption={t("tableCaption")}/></div>
+            </div>
           </section>
 
           <section

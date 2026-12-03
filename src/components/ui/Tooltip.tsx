@@ -14,7 +14,11 @@ const Tooltip = ({
 }: React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Root> & {
   content?: string
   className?: string
-}) => <TooltipPrimitive.Root {...props} />
+}) => (
+  <TooltipProvider>
+    <TooltipPrimitive.Root {...props} />
+  </TooltipProvider>
+)
 
 const TooltipTrigger = TooltipPrimitive.Trigger
 

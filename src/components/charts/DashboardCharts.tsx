@@ -38,24 +38,23 @@ export interface DashboardChartsProps {
 }
 
 const palette = [
-  "rgb(var(--color-brand))",
-  "rgb(var(--color-info-fg))",
-  "rgb(var(--color-success-fg))",
-  "rgb(var(--color-warning-fg))",
-  "rgb(var(--color-danger-fg))",
-  "rgb(var(--color-accent-violet))",
+  "hsl(var(--chart-1))",
+  "hsl(var(--chart-2))",
+  "hsl(var(--chart-3))",
+  "hsl(var(--chart-4))",
+  "hsl(var(--chart-5))",
 ];
 
 const tooltipStyle = {
-  backgroundColor: "rgb(var(--color-surface))",
-  borderColor: "rgb(var(--color-border-strong))",
+  backgroundColor: "hsl(var(--popover))",
+  borderColor: "hsl(var(--border))",
   borderRadius: "var(--radius-md)",
-  color: "rgb(var(--color-text))",
+  color: "hsl(var(--popover-foreground))",
   fontSize: 12,
 };
 
 const tickStyle = {
-  fill: "rgb(var(--color-text-muted))",
+  fill: "hsl(var(--muted-foreground))",
   fontSize: 11,
 };
 
@@ -166,22 +165,22 @@ export function DashboardCharts({
                 <AreaChart data={dailyVisitors} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                   <defs>
                     <linearGradient id="daily-volume-visitors" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="rgb(var(--color-brand))" stopOpacity={0.35} />
-                      <stop offset="95%" stopColor="rgb(var(--color-brand))" stopOpacity={0} />
+                      <stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.35} />
+                      <stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0} />
                     </linearGradient>
                     <linearGradient id="daily-volume-checkins" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="rgb(var(--color-info-fg))" stopOpacity={0.35} />
-                      <stop offset="95%" stopColor="rgb(var(--color-info-fg))" stopOpacity={0} />
+                      <stop offset="5%" stopColor="hsl(var(--chart-2))" stopOpacity={0.35} />
+                      <stop offset="95%" stopColor="hsl(var(--chart-2))" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid stroke="rgb(var(--color-border))" strokeDasharray="3 3" vertical={false} />
+                  <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="date" tick={tickStyle} tickLine={false} axisLine={false} />
                   <YAxis tick={tickStyle} tickLine={false} axisLine={false} allowDecimals={false} />
                   <Tooltip contentStyle={tooltipStyle} />
                   <Area
                     type="monotone"
                     dataKey="visitors"
-                    stroke="rgb(var(--color-brand))"
+                    stroke="hsl(var(--chart-1))"
                     strokeWidth={2}
                     fill="url(#daily-volume-visitors)"
                     name={t("expectedVisitors")}
@@ -190,7 +189,7 @@ export function DashboardCharts({
                   <Area
                     type="monotone"
                     dataKey="checkedIn"
-                    stroke="rgb(var(--color-info-fg))"
+                    stroke="hsl(var(--chart-2))"
                     strokeWidth={2}
                     fill="url(#daily-volume-checkins)"
                     name={t("checkedInVisitors")}
@@ -345,11 +344,11 @@ export function DashboardCharts({
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={purposeAnalysis} layout="vertical" margin={{ top: 5, right: 10, left: 10, bottom: 5 }}>
-                  <CartesianGrid stroke="rgb(var(--color-border))" strokeDasharray="3 3" horizontal={false} />
+                  <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" horizontal={false} />
                   <XAxis type="number" tick={tickStyle} tickLine={false} axisLine={false} allowDecimals={false} />
                   <YAxis type="category" dataKey="name" tick={tickStyle} tickLine={false} axisLine={false} width={80} />
                   <Tooltip contentStyle={tooltipStyle} />
-                  <Bar dataKey="value" fill="rgb(var(--color-warning-fg))" radius={[0, 4, 4, 0]} isAnimationActive={false} />
+                  <Bar dataKey="value" fill="hsl(var(--chart-4))" radius={[0, 4, 4, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -386,11 +385,11 @@ export function DashboardCharts({
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={hourlyFootfall} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
-                  <CartesianGrid stroke="rgb(var(--color-border))" strokeDasharray="3 3" vertical={false} />
+                  <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="time" tick={tickStyle} tickLine={false} axisLine={false} />
                   <YAxis tick={tickStyle} tickLine={false} axisLine={false} allowDecimals={false} />
                   <Tooltip contentStyle={tooltipStyle} />
-                  <Bar dataKey="count" fill="rgb(var(--color-info-fg))" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="count" fill="hsl(var(--chart-2))" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             )}

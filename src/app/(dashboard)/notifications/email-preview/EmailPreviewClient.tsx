@@ -66,7 +66,7 @@ export function EmailPreviewClient({ templates }: { templates: PreviewTemplate[]
             <h2 className="text-sm font-semibold text-white">{selected.subject}</h2>
             <p className="mt-1 text-xs text-slate-400">Template: {selected.name}</p>
           </div>
-          <div className="overflow-auto rounded-xl border border-slate-700 bg-slate-200 p-3">
+          <div className="overflow-auto rounded-xl border border-slate-700 bg-muted p-3">
             <iframe
               title={`${selected.name} email preview`}
               srcDoc={selected.html}

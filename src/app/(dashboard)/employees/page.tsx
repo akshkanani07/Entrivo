@@ -11,7 +11,7 @@ export default async function EmployeesPage() {
 
   if (!orgId) {
     return (
-      <div className="p-8 text-center text-slate-400">
+      <div className="p-8 text-center text-muted-foreground">
         No organization associated with this account.
       </div>
     );

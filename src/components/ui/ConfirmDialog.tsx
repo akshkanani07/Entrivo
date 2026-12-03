@@ -26,9 +26,9 @@ interface ConfirmDialogProps {
 }
 
 const iconStyles = {
-  danger: "bg-danger-subtle text-danger-fg",
-  warning: "bg-warning-subtle text-warning-fg",
-  primary: "bg-brand/10 text-brand-fg",
+  danger: "bg-destructive/10 text-destructive",
+  warning: "bg-warning/10 text-warning",
+  primary: "bg-primary/10 text-primary",
 };
 
 const variantIcons = {
@@ -74,13 +74,13 @@ export function ConfirmDialog({
       <div className="flex items-start gap-3">
         <span
           aria-hidden="true"
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-control ${iconStyles[variant]}`}
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${iconStyles[variant]}`}
         >
           <Icon className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">{children}</div>
       </div>
-      <div className="mt-6 flex flex-col-reverse justify-end gap-2 border-t border-hairline pt-4 sm:flex-row">
+      <div className="mt-6 flex flex-col-reverse justify-end gap-2 border-t border-border pt-4 sm:flex-row">
         <Button
           ref={cancelButtonRef}
           variant="secondary"
@@ -93,7 +93,7 @@ export function ConfirmDialog({
           variant={variant === "danger" ? "danger" : "primary"}
           className={
             variant === "warning"
-              ? "bg-warning-subtle text-warning-fg hover:brightness-95"
+              ? "bg-warning/10 text-warning hover:bg-warning/20"
               : undefined
           }
           onClick={onConfirm}

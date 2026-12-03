@@ -1,13 +1,16 @@
 # Entrivo design system
 
-The current dashboard direction is dark-first Executive Glass: layered indigo-to-
-violet surfaces with soft depth. Light mode uses white glass cards over a faint
-indigo-tinted page background. Both themes are token-driven.
+Entrivo uses one fixed light theme with an orange primary and navy brand panel. There is no light/dark switch, system-theme
+preference, `dark:` variant, or `data-theme` mode. The shared UI kit lives in
+`src/components/ui`; new and migrated pages use semantic tokens rather than
+page-specific colors and control styles.
 
-The shared UI kit lives in `src/components/ui`. New and migrated pages should use the
-semantic tokens below instead of page-specific colors and control styles. The shell
-sets the application theme with `data-theme="light"` or `data-theme="dark"`; when no
-preference is saved, the theme follows the operating-system preference.
+R2 updates the overlay contract to light theme, warm orange primary, navy auth
+panel, fixed sidebar, and shadcn/Radix portals. Overlay content must use
+`sideOffset={8}`, collision-aware Portal positioning, trigger-width Select content,
+fixed-width aligned topbar menus, 36px+ items, visible focus, Escape close, and
+trigger focus restoration. On mobile, long menu/select flows use Sheet/Drawer when
+appropriate rather than stretched full-width menus.
 
 ## Tokens
 
@@ -16,47 +19,62 @@ Use the Tailwind utilities backed by CSS variables in `src/app/globals.css` and
 
 | Purpose | Utilities |
 | --- | --- |
-| Page and component surfaces | `bg-background`, `bg-surface`, `bg-surface-secondary`, `bg-surface-hover`, `bg-surface-card`, `bg-surface-glass`, `bg-surface-subtle` |
-| Text | `text-text`, `text-text-muted` |
-| Brand actions | `bg-brand`, `text-brand-fg`, `text-brand-on`, `border-brand` |
-| Semantic status | `text-success-fg` / `bg-success-subtle`, `text-warning-fg` / `bg-warning-subtle`, `text-danger-fg` / `bg-danger-subtle`, `text-info-fg` / `bg-info-subtle` |
-| Boundaries | `border-border` for decorative dividers; `border-hairline` for glass surfaces; `border-strong` only for form-control boundaries |
-| Keyboard focus | `ring-focus-ring` with `shadow-focus-glow` |
-| Gradient and glass | `bg-brand-gradient`, `bg-page-glow`, `bg-panel-glass`, `backdrop-blur-glass` |
-| Depth | `shadow-glass`, `shadow-card`, `shadow-brand-glow`, `shadow-brand-glow-sm` |
+| Page and component surfaces | `bg-background`, `bg-card`, `bg-popover`, `bg-muted`, `bg-accent` |
+| Text | `text-foreground`, `text-card-foreground`, `text-muted-foreground`, `text-primary`, `text-link` |
+| Primary and secondary actions | `bg-primary`, `text-primary-foreground`, `bg-secondary`, `text-secondary-foreground` |
+| Semantic status | `text-success` / `bg-success/10`, `text-warning` / `bg-warning/10`, `text-destructive` / `bg-destructive/10`, `text-info` / `bg-info/10` |
+| Boundaries | `border-border` for surfaces and dividers; `border-input` for controls |
+| Keyboard focus | `ring-ring` |
 
-Brand palette steps (`brand-50` through `brand-900`) and accent utilities remain
-available for existing callers. Semantic foreground/subtle pairs must be used together
-for status messages; danger remains reserved for emergencies and destructive actions.
-Do not communicate status with color alone.
+These utilities are backed by the single active HSL token set in
+`src/app/globals.css` and `tailwind.config.ts`. Use semantic tokens for all new UI;
+do not add raw palette colors or theme-specific variants. Status labels must retain
+their text or icon meaning and never rely on color alone.
 
-Token pairs are validated in both themes by `pnpm check:contrast`: text must meet
-4.5:1 and icon/control boundaries must meet 3:1. `border-strong` is reserved for
-inputs, selects, textareas, checkboxes, and focus treatment; filled buttons and cards
-use surface, gradient, and shadow instead. Run this check after changing token values.
-Existing CSS variables and Tailwind color aliases remain available to unmigrated
-pages. Legacy `.glass-card`, `.glass-panel`, and `.glass-card-interactive` classes use
-the current hairline, layered shadow, subtle blur, and solid fallback.
+`pnpm check:contrast` reads the fixed theme's active tokens and Tailwind mappings.
+Normal text must meet 4.5:1; large text and UI boundaries/focus indicators must meet
+3:1. Keep these thresholds unchanged, and run the check after changing token values.
+Legacy classes remain only for unmigrated code and must not be used in new work.
+
+## Never use raw palette colors
+
+Use the following mapping when converting legacy pages. `pnpm check:theme` and
+the ESLint restriction enforce the legacy class bans outside the documented
+purpose-built surfaces.
+
+| Legacy styling | Use |
+| --- | --- |
+| `text-white`, `text-slate-100/200` on a page/card | `text-foreground` |
+| `text-slate-300/400/500`, `text-gray-*` | `text-muted-foreground` |
+| White text on a semantic fill | matching `*-foreground` token |
+| Dark slate/gray page or card background | `bg-background` or `bg-card` |
+| Dark/translucent row or hover surface | `bg-muted` / `hover:bg-muted` |
+| White/slate dark-era borders and dividers | `border-border` |
+| Dark status chip | `Badge` or `StatusPill` with success, warning, danger, or info tone |
+| Dark-era primary/secondary/destructive action | shared `Button` variant |
+| Hard-coded chart/SVG color | CSS variable from the chart palette |
+
+Purpose-built dark surfaces are limited to the auth brand panel, kiosk theme,
+printed visitor pass, email previews/templates, tenant-provided badge branding,
+and the white Google brand tile. Keep those exceptions scoped and do not reuse
+them for ordinary page/card content.
 
 ## Shape, spacing, type, and motion
 
-- Radius utilities: `rounded-sm`, `rounded-control`, `rounded-card`, `rounded-panel`,
-  `rounded-md`, `rounded-lg`, `rounded-xl`, `rounded-2xl`, `rounded-3xl`,
-  `rounded-4xl`, and `rounded-pill`. Controls use 10–12px radii, cards 16–20px,
+- Radius utilities: `rounded-sm`, `rounded-md`, `rounded-lg`, `rounded-xl`,
+  `rounded-2xl`, and `rounded-full`. Controls use 10–12px radii, cards 16–20px,
   panels about 20px, and badges are fully rounded.
-- Use Tailwind's 4px-based spacing scale; the project additionally defines `18`
-  (4.5rem), `22` (5.5rem), and `30` (7.5rem).
+- Use Tailwind's 4px-based spacing scale.
 - Use the Tailwind type scale (`text-xs` through `text-4xl`) and explicit readable
   line heights for dense or multilingual content. Inter is followed by Noto Sans
   Gujarati and Noto Sans Devanagari fallbacks. Gujarati and Hindi receive increased
   line height globally to prevent clipped glyphs and wrapped labels.
-- Shadows: `shadow-sm`, `shadow-md`, `shadow-lg`, `shadow-card`, `shadow-surface`,
-  `shadow-overlay`, `shadow-glass`, and brand/focus glow variants. Glass blur is
-  limited to cards, sidebar, topbar, and small overlays; use a solid fallback where
+- Shadows: use Tailwind's `shadow-sm`, `shadow-md`, and `shadow-lg` utilities
+  sparingly. Blur is limited to small overlays; provide a solid fallback where
   `backdrop-filter` is unavailable.
 - Controls are 40px high by default and 14px text; use `size="touch"` or 44px+
   actions for kiosk, guard, and reception touch surfaces. Filled primary actions use
-  the brand gradient without a strong border.
+  the semantic primary token.
 - Put nonessential transitions and animations behind `motion-safe:`. Global reduced
   motion rules must remain enabled; components using Framer Motion should respect
   `useReducedMotion()`.
@@ -90,15 +108,15 @@ All visible and accessible text is supplied by the caller and translated with
 - Use the UI primitives for controls and preserve existing roles, labels, IDs, and
   `data-testid` hooks when migrating.
 - Provide visible keyboard focus, a logical tab order, and accessible names.
-- Test both themes and verify Gujarati/Hindi wrapping and line height.
+- Test the fixed theme and verify Gujarati/Hindi wrapping and line height.
 - Preserve emergency urgency and the meaning of success, warning, danger, and info.
 
 ## Don't
 
 - Add hard-coded hex colors, `slate-*`, `white`, or other palette colors to migrated
   components.
-- Do not use `border-strong` on decorative cards or filled buttons; reserve it for
-  form controls and focus boundaries.
+- Do not use `border-input` on decorative cards or filled buttons; reserve it for
+  form-control boundaries and use the focus token for focus indicators.
 - Put essential information only in a tooltip, chart color, or animation.
 - Add heavy blur/backdrop-filter to large surfaces or introduce UI dependencies
   without a specific need.
@@ -110,7 +128,7 @@ All visible and accessible text is supplied by the caller and translated with
   `next-intl` messages, following `docs/I18N_GLOSSARY.md`.
 - [ ] Replace page-specific controls and cards with the shared primitives; preserve
   existing behavior, hooks, and selectors.
-- [ ] Use semantic tokens for both themes and verify contrast with `pnpm check:contrast`.
+- [ ] Use semantic tokens and verify contrast with `pnpm check:contrast`.
 - [ ] Check 360px, tablet, and desktop layouts; ensure multilingual text wraps without
   clipping and touch controls meet the required size.
 - [ ] Verify keyboard navigation, visible focus, reduced motion, and status semantics.

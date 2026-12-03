@@ -11,7 +11,7 @@ export default async function ApprovalsPage() {
 
   if (!orgId) {
     return (
-      <div className="p-8 text-center text-slate-400">
+      <div className="p-8 text-center text-muted-foreground">
         No organization associated with this account.
       </div>
     );
@@ -54,7 +54,6 @@ export default async function ApprovalsPage() {
     visitorNames: app.invitation.visitors.map((member) => member.visitor.name),
     visitorCompany: app.invitation.visitor.company,
     visitorType: app.invitation.visitor.visitorType?.name || "Guest",
-    typeColor: app.invitation.visitor.visitorType?.badgeColor || "#6366f1",
     hostName: app.invitation.hostEmployee.user.name,
     purpose: app.invitation.purpose,
     date: app.invitation.scheduledDate.toISOString(),
@@ -66,10 +65,10 @@ export default async function ApprovalsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-white flex items-center gap-2">
+        <h1 className="text-2xl font-extrabold tracking-tight text-foreground flex items-center gap-2">
           Visitor Approvals Workflow
         </h1>
-        <p className="text-xs text-slate-400 mt-1">
+        <p className="text-xs text-muted-foreground mt-1">
           Review, approve, or decline upcoming high-security and VIP visitor access requests.
         </p>
       </div>

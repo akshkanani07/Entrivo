@@ -263,20 +263,20 @@ export function SelfCheckinClient() {
     }
   };
 
-  const inputClass = "w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400";
-  const buttonClass = "w-full rounded-xl bg-indigo-600 px-4 py-3 font-semibold text-white disabled:opacity-50";
+  const inputClass = "w-full rounded-xl border border-border bg-white px-4 py-3 text-muted-foreground placeholder:text-muted-foreground";
+  const buttonClass = "w-full rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-50";
 
   return (
-    <main className="min-h-screen bg-slate-100 px-4 py-6 text-slate-900">
+    <main className="min-h-screen bg-muted px-4 py-6 text-muted-foreground">
       <div className="mx-auto max-w-xl space-y-5">
         <header className="flex items-center justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-indigo-600">Entrivo</p>
+            <p className="text-xs font-bold uppercase tracking-widest text-primary">Entrivo</p>
             <h1 className="text-2xl font-bold">{t("title")}</h1>
           </div>
           <select
             aria-label={t("language")}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2"
+            className="rounded-lg border border-border bg-white px-3 py-2"
             value={locale}
             onChange={(event) => changeLocale(event.target.value)}
           >
@@ -286,13 +286,13 @@ export function SelfCheckinClient() {
           </select>
         </header>
 
-        {offline && <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">{t("offline")}</div>}
-        {error && <div role="alert" className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-rose-800">{error}</div>}
+        {offline && <div role="status" className="rounded-xl border border-warning/30 bg-warning/10 p-4 text-warning">{t("offline")}</div>}
+        {error && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-destructive">{error}</div>}
 
         {stage === "LOADING" && <div className="rounded-2xl bg-white p-6 text-center shadow">{t("scan")}</div>}
         {stage === "IDENTIFY" && (
           <section className="space-y-4 rounded-2xl bg-white p-5 shadow">
-            <p className="text-slate-600">{t("scan")}</p>
+            <p className="text-muted-foreground">{t("scan")}</p>
             <SelfCheckinPassScanner onScan={(value) => {
               setInvitationCode(extractPassCode(value));
               setError("");
@@ -302,7 +302,7 @@ export function SelfCheckinClient() {
               <input className={inputClass} value={invitationCode} onChange={(event) => setInvitationCode(event.target.value)} autoComplete="off" />
             </label>
             <button type="button" className={buttonClass} disabled={busy || !invitationCode || offline} onClick={() => void identifyPass()}>{t("verify")}</button>
-            {allowWalkIn && <button type="button" className="w-full rounded-xl border border-indigo-300 px-4 py-3 font-semibold text-indigo-700 disabled:opacity-50" disabled={offline} onClick={() => setStage("WALKIN")}>{t("walkin")}</button>}
+            {allowWalkIn && <button type="button" className="w-full rounded-xl border border-primary/30 px-4 py-3 font-semibold text-primary disabled:opacity-50" disabled={offline} onClick={() => setStage("WALKIN")}>{t("walkin")}</button>}
           </section>
         )}
         {stage === "WALKIN" && (
@@ -316,7 +316,7 @@ export function SelfCheckinClient() {
         )}
         {stage === "OTP" && (
           <section className="space-y-4 rounded-2xl bg-white p-5 shadow">
-            <p className="text-slate-600">{t("codeSent", { email })}</p>
+            <p className="text-muted-foreground">{t("codeSent", { email })}</p>
             <label className="block space-y-2">
               <span className="font-medium">{t("code")}</span>
               <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} className={inputClass} value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} />
@@ -341,7 +341,7 @@ export function SelfCheckinClient() {
                 <input className={inputClass} placeholder={t("idNumber")} value={idProofNumber} onChange={(event) => setIdProofNumber(event.target.value)} />
               </>
             )}
-            {method === "PREREG_QR" && hostName && <p className="rounded-xl bg-indigo-50 p-3 text-sm">{t("hostName", { name: hostName })}</p>}
+            {method === "PREREG_QR" && hostName && <p className="rounded-xl bg-primary/10 p-3 text-sm">{t("hostName", { name: hostName })}</p>}
             <input className={inputClass} placeholder={t("vehiclePlate")} value={vehiclePlate} onChange={(event) => setVehiclePlate(event.target.value.toUpperCase())} />
             {requirements.requirePhoto && (
               <div className="space-y-2">
@@ -364,17 +364,17 @@ export function SelfCheckinClient() {
         )}
         {stage === "WAITING" && (
           <section className="space-y-3 rounded-2xl bg-white p-6 text-center shadow" aria-live="polite">
-            <div className="mx-auto h-10 w-10 animate-pulse rounded-full bg-indigo-100" />
+            <div className="mx-auto h-10 w-10 animate-pulse rounded-full bg-primary/10" />
             <h2 className="text-lg font-semibold">{t("waiting")}</h2>
-            <p className="text-slate-600">{t("waitingFor", { host: hostName || t("reception") })}</p>
-            <p className="text-xs text-slate-500">{status}</p>
+            <p className="text-muted-foreground">{t("waitingFor", { host: hostName || t("reception") })}</p>
+            <p className="text-xs text-muted-foreground">{status}</p>
           </section>
         )}
         {stage === "DONE" && (
           <section className="space-y-3 rounded-2xl bg-white p-6 text-center shadow" aria-live="polite">
-            <h2 className="text-xl font-bold text-emerald-700">{t("done")}</h2>
-            {badgeNumber && <p className="text-slate-700">{t("badgeNumber")} <strong>{badgeNumber}</strong></p>}
-            {parking && <p className="text-slate-700">{t("parking")} <strong>{parking}</strong></p>}
+            <h2 className="text-xl font-bold text-success">{t("done")}</h2>
+            {badgeNumber && <p className="text-muted-foreground">{t("badgeNumber")} <strong>{badgeNumber}</strong></p>}
+            {parking && <p className="text-muted-foreground">{t("parking")} <strong>{parking}</strong></p>}
           </section>
         )}
         {stage === "ERROR" && !error && <div className="rounded-2xl bg-white p-6 text-center shadow">{t("unavailable")}</div>}

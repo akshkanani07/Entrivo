@@ -14,6 +14,7 @@ import type { ReactNode } from "react";
 import type { KpiMetric } from "@/lib/dashboard/stats-types";
 import { Card } from "@/components/ui/Card";
 import { DeltaChip } from "@/components/ui/DeltaChip";
+import { shouldRenderSparkline } from "@/lib/dashboard/metric-format";
 
 export interface StatCardProps {
   title: string;
@@ -27,6 +28,8 @@ export interface StatCardProps {
   trendLabel?: string;
   trendDescription: string;
   sparklineSlot?: ReactNode;
+  tone?: "primary" | "success" | "warning" | "info" | "danger" | "neutral";
+  neutralTrend?: boolean;
 }
 
 export function StatCard({
@@ -41,6 +44,8 @@ export function StatCard({
   trendLabel,
   trendDescription,
   sparklineSlot,
+  tone = "neutral",
+  neutralTrend = false,
 }: StatCardProps) {
   const reduceMotion = useReducedMotion();
   const count = useMotionValue(0);
@@ -63,7 +68,9 @@ export function StatCard({
     return () => controls.stop();
   }, [count, metricValue, reduceMotion]);
 
-  const sparkline = metric?.sparkline.length === 7 ? metric.sparkline : [];
+  const sparkline = metric && shouldRenderSparkline(metric.sparkline)
+    ? metric.sparkline
+    : [];
   const min = sparkline.length > 0 ? Math.min(...sparkline) : 0;
   const max = sparkline.length > 0 ? Math.max(...sparkline) : 0;
   const points = sparkline
@@ -75,6 +82,14 @@ export function StatCard({
     .join(" ");
 
   const direction = metric?.direction ?? "flat";
+  const toneClasses: Record<NonNullable<StatCardProps["tone"]>, string> = {
+    primary: "bg-primary-soft text-primary",
+    success: "bg-success-soft text-success",
+    warning: "bg-warning-soft text-warning",
+    info: "bg-info-soft text-info",
+    danger: "bg-danger-soft text-destructive",
+    neutral: "bg-muted text-foreground",
+  };
 
   return (
     <motion.div
@@ -85,21 +100,21 @@ export function StatCard({
     >
       <Card
         variant="interactive"
-        className="h-full min-h-32 p-3 sm:p-4"
+        className="h-full min-h-[112px] p-3 sm:min-h-[120px] sm:p-4"
       >
         <Link
           href={href}
           className="group block rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:shadow-focus-glow"
         >
           <div className="flex items-start justify-between gap-3">
-            <span className="text-xs font-medium leading-4 text-text-muted">
+            <span className="text-sm font-medium leading-5 text-foreground">
               {title}
             </span>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-brand/10 text-brand-fg shadow-brand-glow-sm">
+            <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] ${toneClasses[tone]}`}>
               <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
             </span>
           </div>
-          <div className="mt-4 flex items-end justify-between gap-3">
+          <div className="mt-2 flex items-end justify-between gap-3">
             {loading ? (
               <div
                 role="status"
@@ -144,6 +159,7 @@ export function StatCard({
                 direction={direction}
                 invert={invertTrend}
                 description={trendDescription}
+                toneOverride={neutralTrend ? "neutral" : undefined}
               />
             </div>
           )}

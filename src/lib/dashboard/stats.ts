@@ -24,17 +24,25 @@ import {
 } from "./timezone";
 
 const STATS_CACHE_TTL_SECONDS = 20;
-const PALETTE = ["#6366f1", "#06b6d4", "#10b981", "#f59e0b", "#ec4899", "#8b5cf6", "#3b82f6"];
+const PALETTE = [
+  "hsl(var(--chart-1))",
+  "hsl(var(--chart-2))",
+  "hsl(var(--chart-3))",
+  "hsl(var(--chart-4))",
+  "hsl(var(--chart-5))",
+];
 const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export function calculateComparison(current: number, previous: number): MetricComparison {
   if (previous === 0) {
-    return {
-      current,
-      previous,
-      deltaPercent: current > 0 ? 100 : 0,
-      direction: current > 0 ? "up" : "flat",
-    };
+    const direction: DeltaDirection = current > 0 ? "up" : "flat";
+    return { current, previous, deltaPercent: 0, direction };
+  }
+  if (previous < 5) {
+    const difference = current - previous;
+    const direction: DeltaDirection =
+      difference > 0 ? "up" : difference < 0 ? "down" : "flat";
+    return { current, previous, deltaPercent: 0, direction };
   }
   const deltaPercent = Math.round(((current - previous) / previous) * 100);
   const direction: DeltaDirection =
@@ -750,10 +758,10 @@ export async function getDashboardStats(
     }))
     .filter((d) => d.value > 0);
 
-  const visitorTypeMix: NamedValueColor[] = visitorTypes.map((vt) => ({
+  const visitorTypeMix: NamedValueColor[] = visitorTypes.map((vt, index) => ({
     name: vt.name,
     value: vt._count.visitors,
-    color: vt.badgeColor || "#6366f1",
+    color: PALETTE[index % PALETTE.length],
   }));
 
   const topHosts = topHostEmployees.map((h) => ({

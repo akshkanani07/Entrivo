@@ -1,22 +1,27 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/Button";
+import { Alert } from "@/components/ui/alert";
+
 export default function VisitorProfileError({
   reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useTranslations("visitorProfile");
   return (
-    <div role="alert" className="mx-auto max-w-xl rounded-2xl border border-rose-900 bg-rose-950/40 p-6 text-center">
-      <h2 className="text-lg font-bold text-white">Unable to load this visitor profile</h2>
-      <p className="mt-2 text-sm text-slate-300">The profile could not be loaded. Please try again.</p>
-      <button
+    <Alert variant="destructive" className="mx-auto max-w-xl rounded-2xl border-destructive/30 bg-destructive/10 p-6 text-center">
+      <h2 className="text-lg font-semibold text-foreground">{t("loadErrorTitle")}</h2>
+      <p className="mt-2 text-sm text-muted-foreground">{t("loadErrorDescription")}</p>
+      <Button
         type="button"
         onClick={reset}
-        className="mt-4 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500"
+        className="mt-4 h-10 rounded-xl"
       >
-        Try again
-      </button>
-    </div>
+        {t("retry")}
+      </Button>
+    </Alert>
   );
 }

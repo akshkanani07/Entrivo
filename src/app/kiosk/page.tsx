@@ -51,7 +51,7 @@ export default async function KioskPage() {
   ]);
   if (!scheduleCheck.canProceed) {
     return (
-      <div className="min-h-screen bg-[#060a12] text-slate-100 flex flex-col justify-center items-center p-6 md:p-10 relative overflow-hidden select-none">
+      <div className="min-h-screen bg-background text-slate-100 flex flex-col justify-center items-center p-6 md:p-10 relative overflow-hidden select-none">
         <div className="absolute top-1/4 -left-20 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-1/4 -right-20 w-96 h-96 bg-cyan-600/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -87,7 +87,7 @@ export default async function KioskPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#060a12] text-slate-100 flex flex-col justify-between p-6 md:p-10 relative overflow-hidden select-none">
+    <div className="min-h-screen bg-background text-slate-100 flex flex-col justify-between p-6 md:p-10 relative overflow-hidden select-none">
       {/* Background ambient lighting */}
       <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-indigo-600/10 rounded-full blur-[120px] pointer-events-none"></div>
       <div className="absolute bottom-0 right-1/4 w-[500px] h-[500px] bg-cyan-600/10 rounded-full blur-[120px] pointer-events-none"></div>

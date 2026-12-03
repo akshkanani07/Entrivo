@@ -1,4 +1,5 @@
 import type { HTMLAttributes } from "react";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 export type UserAvatarSize = "sm" | "md" | "lg";
@@ -32,19 +33,22 @@ export function UserAvatar({
   className,
   ...props
 }: UserAvatarProps) {
+  const tintIndex = Array.from(name).reduce((hash, character) => (hash * 31 + character.charCodeAt(0)) >>> 0, 0) % 5;
+  const tintClasses = ["bg-primary/10 text-foreground", "bg-info/10 text-foreground", "bg-success/10 text-foreground", "bg-warning/10 text-foreground", "bg-muted text-foreground"];
   return (
     <span
       {...props}
       role="img"
       aria-label={name}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-pill bg-brand-gradient font-semibold text-brand-on shadow-sm",
+        "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold shadow-sm",
+        tintClasses[tintIndex],
         sizeClasses[size],
         className
       )}
     >
       {src ? (
-        <img src={src} alt="" className="h-full w-full object-cover" />
+        <Image src={src} alt="" width={size === "sm" ? 32 : size === "md" ? 40 : 48} height={size === "sm" ? 32 : size === "md" ? 40 : 48} unoptimized className="h-full w-full object-cover" />
       ) : (
         initialsFor(name)
       )}

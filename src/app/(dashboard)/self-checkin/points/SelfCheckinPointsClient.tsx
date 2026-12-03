@@ -96,33 +96,33 @@ export function SelfCheckinPointsClient({ offices }: { offices: Office[] }) {
   return (
     <main className="space-y-6 p-6">
       <header>
-        <h1 className="text-2xl font-bold text-white">Self check-in points</h1>
-        <p className="text-sm text-slate-400">Create desk points and open the rotating QR display on a reception tablet.</p>
+        <h1 className="text-2xl font-bold text-foreground">Self check-in points</h1>
+        <p className="text-sm text-muted-foreground">Create desk points and open the rotating QR display on a reception tablet.</p>
       </header>
-      {error && <div role="alert" className="rounded-xl border border-rose-800 bg-rose-950/40 p-3 text-sm text-rose-200">{error}</div>}
-      <form onSubmit={createPoint} className="grid gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-5 md:grid-cols-[1fr_1fr_auto]">
-        <input required maxLength={100} value={name} onChange={(event) => setName(event.target.value)} placeholder="Desk name" className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" />
-        <select required value={officeId} onChange={(event) => setOfficeId(event.target.value)} className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+      {error && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
+      <form onSubmit={createPoint} className="grid gap-3 rounded-2xl border border-border bg-card/70 p-5 md:grid-cols-[1fr_1fr_auto]">
+        <input required maxLength={100} value={name} onChange={(event) => setName(event.target.value)} placeholder="Desk name" className="rounded-lg border border-border bg-card px-3 py-2 text-foreground" />
+        <select required value={officeId} onChange={(event) => setOfficeId(event.target.value)} className="rounded-lg border border-border bg-card px-3 py-2 text-foreground">
           <option value="">Select office</option>
           {offices.map((office) => <option key={office.id} value={office.id}>{office.name}</option>)}
         </select>
-        <button type="submit" disabled={busy || !offices.length} className="rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white disabled:opacity-50">Add point</button>
+        <button type="submit" disabled={busy || !offices.length} className="rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:opacity-50">Add point</button>
       </form>
       <section className="grid gap-3">
         {points.map((point) => (
-          <article key={point.id} className="flex flex-col gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-5 md:flex-row md:items-center md:justify-between">
+          <article key={point.id} className="flex flex-col gap-3 rounded-2xl border border-border bg-card/70 p-5 md:flex-row md:items-center md:justify-between">
             <div>
-              <h2 className="font-semibold text-white">{point.name}</h2>
-              <p className="text-sm text-slate-400">{point.office.name} · {point.status}</p>
+              <h2 className="font-semibold text-foreground">{point.name}</h2>
+              <p className="text-sm text-muted-foreground">{point.office.name} · {point.status}</p>
             </div>
             <div className="flex gap-2">
-              {point.status === "ACTIVE" && <a href={`/desk-display/${encodeURIComponent(point.id)}`} target="_blank" rel="noreferrer" className="rounded-lg border border-indigo-700 px-4 py-2 text-sm font-semibold text-indigo-300">Open QR display</a>}
-              <button type="button" disabled={busy} onClick={() => void rotateQr(point)} className="rounded-lg border border-amber-800 px-4 py-2 text-sm text-amber-300 disabled:opacity-50">Invalidate QR</button>
-              <button type="button" disabled={busy} onClick={() => void togglePoint(point)} className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-200 disabled:opacity-50">{point.status === "ACTIVE" ? "Disable" : "Enable"}</button>
+              {point.status === "ACTIVE" && <a href={`/desk-display/${encodeURIComponent(point.id)}`} target="_blank" rel="noreferrer" className="rounded-lg border border-primary/30 px-4 py-2 text-sm font-semibold text-primary">Open QR display</a>}
+              <button type="button" disabled={busy} onClick={() => void rotateQr(point)} className="rounded-lg border border-warning/30 px-4 py-2 text-sm text-warning disabled:opacity-50">Invalidate QR</button>
+              <button type="button" disabled={busy} onClick={() => void togglePoint(point)} className="rounded-lg border border-border px-4 py-2 text-sm text-muted-foreground disabled:opacity-50">{point.status === "ACTIVE" ? "Disable" : "Enable"}</button>
             </div>
           </article>
         ))}
-        {points.length === 0 && <p className="rounded-2xl border border-slate-800 bg-slate-900/50 p-6 text-center text-slate-400">No desk points have been configured.</p>}
+        {points.length === 0 && <p className="rounded-2xl border border-border bg-card/50 p-6 text-center text-muted-foreground">No desk points have been configured.</p>}
       </section>
     </main>
   );

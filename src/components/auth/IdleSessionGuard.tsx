@@ -100,21 +100,21 @@ export function IdleSessionGuard({
   if (!showWarning) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="w-full max-w-md bg-slate-900 border border-amber-500/40 rounded-2xl p-6 shadow-2xl shadow-amber-500/10 text-center space-y-4">
-        <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-amber-950/80 border border-amber-800 text-amber-400 mx-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-foreground backdrop-blur-md animate-in fade-in duration-200">
+      <div className="w-full max-w-md bg-card border border-warning/30 rounded-2xl p-6 shadow-2xl shadow-amber-500/10 text-center space-y-4">
+        <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-warning/10 border border-warning/30 text-warning mx-auto">
           <Clock className="w-6 h-6 animate-pulse" />
         </div>
 
         <div>
-          <h2 className="text-lg font-bold text-white tracking-tight">Session Inactivity Warning</h2>
-          <p className="text-xs text-slate-400 mt-1">
+          <h2 className="text-lg font-bold text-foreground tracking-tight">Session Inactivity Warning</h2>
+          <p className="text-xs text-muted-foreground mt-1">
             You have been inactive for some time. For security compliance, your session will automatically terminate in:
           </p>
         </div>
 
         <div className="py-2">
-          <div className="inline-block px-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-2xl font-mono font-bold text-amber-400">
+          <div className="inline-block px-4 py-2 rounded-xl bg-card border border-border text-2xl font-mono font-bold text-warning">
             {Math.floor(remaining / 60)}:{(remaining % 60).toString().padStart(2, "0")}
           </div>
         </div>
@@ -123,14 +123,14 @@ export function IdleSessionGuard({
           <button
             type="button"
             onClick={handleLogoutNow}
-            className="flex-1 py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium text-xs transition-colors"
+            className="flex-1 py-2.5 px-4 rounded-xl bg-muted hover:bg-muted text-muted-foreground font-medium text-xs transition-colors"
           >
             Sign Out Now
           </button>
           <button
             type="button"
             onClick={handleStaySignedIn}
-            className="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition-all shadow-md shadow-indigo-600/30 flex items-center justify-center gap-1.5"
+            className="flex-1 py-2.5 px-4 rounded-xl bg-primary hover:bg-primary text-primary-foreground font-semibold text-xs transition-all shadow-md shadow-indigo-600/30 flex items-center justify-center gap-1.5"
           >
             <CheckCircle2 className="w-4 h-4" />
             <span>Stay Signed In</span>

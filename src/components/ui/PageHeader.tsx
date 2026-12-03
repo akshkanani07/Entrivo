@@ -32,17 +32,17 @@ export function PageHeader({
           aria-label={
             breadcrumbLabel ?? breadcrumbs[breadcrumbs.length - 1]?.label ?? title
           }
-          className="flex flex-wrap items-center gap-1 text-xs text-text-muted"
+          className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground"
         >
           {breadcrumbs.map((item, index) => (
             <span key={`${item.label}-${index}`} className="inline-flex items-center gap-1">
-              {index > 0 && <ChevronRight aria-hidden="true" className="h-3 w-3 text-text-muted" />}
+              {index > 0 && <ChevronRight aria-hidden="true" className="h-3 w-3 text-muted-foreground" />}
               {item.href ? (
-                <Link href={item.href} className="rounded-control hover:text-brand-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+                <Link href={item.href} className="rounded-md hover:text-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   {item.label}
                 </Link>
               ) : (
-                <span aria-current="page" className="text-text">{item.label}</span>
+                <span aria-current="page" className="text-foreground">{item.label}</span>
               )}
             </span>
           ))}
@@ -50,8 +50,8 @@ export function PageHeader({
       )}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-page-title font-semibold text-text">{title}</h1>
-          {description && <p className="mt-1 text-sm leading-6 text-text-muted">{description}</p>}
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{title}</h1>
+          {description && <p className="mt-2 text-sm leading-6 text-muted-foreground">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>

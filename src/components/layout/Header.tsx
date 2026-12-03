@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import {
   Check,
+  Globe2,
   Menu,
   Plus,
   Search,
@@ -17,8 +18,13 @@ import { CommandPalette } from "@/components/search/CommandPalette";
 import { clearOfflineStorage } from "@/lib/offline-db";
 import { Button, IconButton } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
-import { Dialog } from "@/components/ui/Dialog";
-import { Dropdown, type DropdownItem } from "@/components/ui/Dropdown";
+import { type DropdownItem } from "@/components/ui/Dropdown";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 
 interface HeaderProps {
@@ -69,7 +75,6 @@ export function Header({ currentUser, onToggleMobileMenu }: HeaderProps) {
   const locale = useLocale();
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
-  const [languageDialogOpen, setLanguageDialogOpen] = useState(false);
   const [savingLanguage, setSavingLanguage] = useState(false);
   const [orgTime, setOrgTime] = useState("");
 
@@ -85,7 +90,7 @@ export function Header({ currentUser, onToggleMobileMenu }: HeaderProps) {
   }, []);
 
   useEffect(() => {
-    const openLanguagePicker = () => setLanguageDialogOpen(true);
+    const openLanguagePicker = () => document.getElementById("language-menu-trigger")?.click();
     window.addEventListener("entrivo:open-language-picker", openLanguagePicker);
     return () =>
       window.removeEventListener(
@@ -125,7 +130,6 @@ export function Header({ currentUser, onToggleMobileMenu }: HeaderProps) {
 
   const handleLanguageChange = async (nextLocale: "en" | "gu" | "hi") => {
     if (nextLocale === locale) {
-      setLanguageDialogOpen(false);
       return;
     }
 
@@ -147,7 +151,6 @@ export function Header({ currentUser, onToggleMobileMenu }: HeaderProps) {
         throw new Error("Unable to save locale preference.");
       }
 
-      setLanguageDialogOpen(false);
       router.refresh();
     } catch {
       toast.error(t("languageSaveFailed"));
@@ -163,7 +166,7 @@ export function Header({ currentUser, onToggleMobileMenu }: HeaderProps) {
   ];
   const userMenuItems: DropdownItem[] = [
     { id: "profile", label: t("profile"), onSelect: () => router.push("/settings") },
-    { id: "language", label: t("language"), onSelect: () => setLanguageDialogOpen(true) },
+    { id: "language", label: t("language"), onSelect: () => document.getElementById("language-menu-trigger")?.click() },
     { id: "logout", label: t("logOut"), onSelect: () => void handleLogout(), danger: true },
   ];
   const languageOptions = [
@@ -210,7 +213,7 @@ export function Header({ currentUser, onToggleMobileMenu }: HeaderProps) {
     <>
       <header
         role="banner"
-        className="glass-toolbar sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b px-3 sm:gap-3 sm:px-6"
+        className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-divider bg-card px-4 sm:px-6"
       >
         <div className="flex min-w-0 items-center gap-2">
           <IconButton
@@ -250,75 +253,100 @@ export function Header({ currentUser, onToggleMobileMenu }: HeaderProps) {
             onClick={() => setIsCommandPaletteOpen(true)}
             label={t("search")}
             variant="secondary"
-            size="touch"
+            size="md"
             className="sm:hidden"
           >
             <Search aria-hidden="true" className="h-5 w-5" />
           </IconButton>
           <div className="hidden lg:block">
-            <Badge tone="neutral" className="whitespace-nowrap">
+            <Badge tone="neutral" className="min-h-8 whitespace-nowrap tabular-nums">
               {orgTime || t("loadingLocalTime")}
             </Badge>
           </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <IconButton
+                id="language-menu-trigger"
+                label={t("language")}
+                variant="ghost"
+                size="md"
+                className="h-10 w-10 rounded-lg"
+              >
+                <Globe2 aria-hidden="true" className="h-5 w-5" />
+              </IconButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              sideOffset={8}
+              className="w-[192px] rounded-xl border border-border bg-popover p-1.5 shadow-lg"
+            >
+              {languageOptions.map((option) => (
+                <DropdownMenuItem
+                  key={option.locale}
+                  disabled={savingLanguage}
+                  onSelect={() => void handleLanguageChange(option.locale)}
+                  className="min-h-10 justify-between rounded-lg px-3 text-sm"
+                >
+                  <span>{option.label}</span>
+                  {locale === option.locale && <Check aria-hidden="true" className="h-4 w-4 text-primary" />}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
           <NotificationBell />
           <div className="hidden sm:block">
-            <Dropdown
-              label={t("new")}
-              trigger={
-                <>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="primary" size="md" className="h-10 rounded-lg">
                   <Plus aria-hidden="true" className="h-4 w-4" />
                   {t("new")}
-                </>
-              }
-              items={newMenuItems}
-              variant="primary"
-            />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" sideOffset={8} className="w-48 rounded-xl p-1.5">
+                {newMenuItems.map((item) => (
+                  <DropdownMenuItem
+                    key={item.id}
+                    disabled={item.disabled}
+                    onSelect={item.onSelect}
+                    className="min-h-10 rounded-lg"
+                  >
+                    {item.label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
-          <Dropdown
-            label={t("userMenu")}
-            trigger={
-              currentUser?.name ? (
-                <span className="flex h-8 w-8 items-center justify-center rounded-pill bg-brand/10 text-sm font-bold text-brand-fg">
-                  {currentUser.name.charAt(0)}
-                </span>
-              ) : (
-                <UserCircle aria-hidden="true" className="h-5 w-5" />
-              )
-            }
-            items={userMenuItems}
-            variant="ghost"
-            triggerClassName="h-10 w-10 !gap-0 !px-0 rounded-pill ring-1 ring-brand-fg/20"
-            showChevron={false}
-          />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <IconButton
+                label={t("userMenu")}
+                variant="ghost"
+                size="md"
+                className="h-10 w-10 rounded-full p-0 ring-1 ring-border"
+              >
+                {currentUser?.name ? (
+                  <span className="text-sm font-bold text-foreground">{currentUser.name.charAt(0)}</span>
+                ) : (
+                  <UserCircle aria-hidden="true" className="h-5 w-5" />
+                )}
+              </IconButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" sideOffset={8} className="w-48 rounded-xl p-1.5">
+              {userMenuItems.map((item) => (
+                <DropdownMenuItem
+                  key={item.id}
+                  disabled={item.disabled}
+                  onSelect={item.onSelect}
+                  className={item.danger ? "min-h-10 rounded-lg text-destructive focus:text-destructive" : "min-h-10 rounded-lg"}
+                >
+                  {item.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </header>
 
-      <Dialog
-        open={languageDialogOpen}
-        onClose={() => setLanguageDialogOpen(false)}
-        title={t("language")}
-        description={t("languagePickerDescription")}
-        closeLabel={t("closeMenu")}
-        closeDisabled={savingLanguage}
-      >
-        <div className="grid gap-2">
-          {languageOptions.map((option) => (
-            <Button
-              key={option.locale}
-              type="button"
-              variant={locale === option.locale ? "primary" : "secondary"}
-              size="touch"
-              aria-pressed={locale === option.locale}
-              disabled={savingLanguage}
-              onClick={() => void handleLanguageChange(option.locale)}
-              className="w-full justify-between"
-            >
-              <span>{option.label}</span>
-              {locale === option.locale && <Check aria-hidden="true" className="h-5 w-5" />}
-            </Button>
-          ))}
-        </div>
-      </Dialog>
       <QRScannerModal isOpen={isScannerOpen} onClose={() => setIsScannerOpen(false)} onVerified={handleVerifiedQR} />
       <CommandPalette isOpen={isCommandPaletteOpen} onClose={() => setIsCommandPaletteOpen(false)} currentUser={currentUser} />
     </>

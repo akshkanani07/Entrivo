@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 
 export function NextStepHint({
   title = "Next step",
@@ -14,19 +15,18 @@ export function NextStepHint({
   actionLabel?: string;
 }) {
   return (
-    <aside className="glass-surface flex flex-col gap-3 rounded-card p-4 sm:flex-row sm:items-center sm:justify-between">
+    <aside className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
-        <p className="text-sm font-semibold text-text">{title}</p>
-        <div className="mt-1 text-sm text-text-muted">{children}</div>
+        <p className="text-sm font-semibold text-foreground">{title}</p>
+        <div className="mt-1 text-sm text-muted-foreground">{children}</div>
       </div>
       {href && actionLabel && (
-        <Link
-          href={href}
-          className="inline-flex h-control shrink-0 items-center justify-center gap-2 rounded-control bg-brand-gradient px-4 text-sm font-semibold text-brand-on shadow-brand-glow-sm motion-safe:transition-all hover:shadow-brand-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:shadow-focus-glow"
-        >
-          {actionLabel}
-          <ArrowRight aria-hidden="true" className="h-4 w-4" />
-        </Link>
+        <Button asChild className="min-h-11 shrink-0">
+          <Link href={href}>
+            {actionLabel}
+            <ArrowRight aria-hidden="true" className="h-4 w-4" />
+          </Link>
+        </Button>
       )}
     </aside>
   );

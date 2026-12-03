@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -23,7 +23,7 @@ import { useTranslations } from "next-intl";
 import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
 import { CurrentUser } from "@/types";
-import { isNavItemActive } from "./navigation";
+import { getNavigationItemKey, isNavItemActive } from "./navigation";
 import { getMusterQueueCounts } from "@/services/muster/muster-offline";
 import {
   MUSTER_OFFLINE_CHANNEL,
@@ -388,8 +388,13 @@ export function DashboardShell({
     if (history.scrollRestoration) history.scrollRestoration = "manual";
   }, []);
 
+  const desktopOffset = sidebarCollapsed ? 76 : 260;
+  const layoutStyle = {
+    "--shell-offset": `${desktopOffset}px`,
+  } as CSSProperties;
+
   return (
-    <div className="min-h-screen overflow-x-hidden bg-transparent text-text md:flex">
+    <div className="overflow-x-hidden bg-background text-foreground md:flex">
       <NavigationLoader />
       <a
         href="#main-content"
@@ -405,8 +410,8 @@ export function DashboardShell({
         onCollapsedChange={setSidebarCollapsed}
       />
       <div
-        className="flex min-h-screen min-w-0 w-full flex-col md:ml-[264px] md:w-[calc(100%-264px)]"
-        style={sidebarCollapsed ? { marginLeft: 72, width: "calc(100% - 72px)" } : undefined}
+        className="flex min-h-0 min-w-0 w-full flex-col md:[margin-inline-start:var(--shell-offset)] md:[width:calc(100%-var(--shell-offset))]"
+        style={layoutStyle}
       >
         <Header
           currentUser={currentUser}
@@ -462,7 +467,7 @@ export function DashboardShell({
           id="main-content"
           ref={mainRef}
           tabIndex={-1}
-          className="mx-auto w-full max-w-7xl flex-1 min-w-0 p-3 pb-[calc(5rem+env(safe-area-inset-bottom))] outline-none sm:p-6 md:pb-8 md:p-8"
+          className="mx-auto w-full max-w-[1600px] min-w-0 scroll-mt-20 px-3 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-4 outline-none sm:px-5 md:px-6 md:pb-8 md:pt-5 xl:px-8"
         >
           {children}
         </main>
@@ -478,7 +483,7 @@ export function DashboardShell({
           const badge = tab.badge ? badges[tab.badge] : undefined;
           return (
             <Link
-              key={tab.href}
+              key={getNavigationItemKey(currentUser?.role ?? "default", tab.labelKey, tab.href)}
               href={tab.href}
               aria-current={active ? "page" : undefined}
               title={mobileTabLabels[tab.labelKey]}

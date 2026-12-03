@@ -106,53 +106,53 @@ export function BulkInvitationImport({
 
   return (
     <div className="space-y-5">
-      {error && <div role="alert" className="rounded-lg border border-rose-800 bg-rose-950/60 p-3 text-sm text-rose-300">{error}</div>}
-      <form onSubmit={preview} className="glass-card grid gap-4 rounded-2xl border border-slate-800 p-5 sm:grid-cols-2">
-        <p className="text-sm text-slate-400 sm:col-span-2">CSV limit: {maxRows} rows, {maxSizeMb} MB. UTF-8 and UTF-8 BOM are supported.</p>
-        <label className="text-sm text-slate-300">Host employee
-          <select required value={hostEmployeeId} onChange={(event) => setHostEmployeeId(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-white">
+      {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
+      <form onSubmit={preview} className="glass-card grid gap-4 rounded-2xl border border-border p-5 sm:grid-cols-2">
+        <p className="text-sm text-muted-foreground sm:col-span-2">CSV limit: {maxRows} rows, {maxSizeMb} MB. UTF-8 and UTF-8 BOM are supported.</p>
+        <label className="text-sm text-muted-foreground">Host employee
+          <select required value={hostEmployeeId} onChange={(event) => setHostEmployeeId(event.target.value)} className="mt-1 w-full rounded-lg border border-border bg-card p-2 text-foreground">
             {employees.map((employee) => <option key={employee.id} value={employee.id}>{employee.name}</option>)}
           </select>
         </label>
-        <label className="text-sm text-slate-300">CSV file
-          <input required type="file" accept=".csv,text/csv" onChange={(event) => setFile(event.target.files?.[0] || null)} className="mt-1 block w-full text-sm text-slate-300" />
+        <label className="text-sm text-muted-foreground">CSV file
+          <input required type="file" accept=".csv,text/csv" onChange={(event) => setFile(event.target.files?.[0] || null)} className="mt-1 block w-full text-sm text-muted-foreground" />
         </label>
         <div className="flex flex-wrap gap-3 sm:col-span-2">
-          <button disabled={busy} className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Validating…" : "Upload and preview"}</button>
-          <Link href="/api/invitations/bulk" prefetch={false} download className="rounded-xl border border-slate-700 px-4 py-2 text-sm text-slate-200">Download CSV template</Link>
+          <button disabled={busy} className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">{busy ? "Validating…" : "Upload and preview"}</button>
+          <Link href="/api/invitations/bulk" prefetch={false} download className="rounded-xl border border-border px-4 py-2 text-sm text-muted-foreground">Download CSV template</Link>
         </div>
       </form>
 
       {job && (
         <section className="space-y-4">
-          <div className="glass-card flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 p-4">
+          <div className="glass-card flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-4">
             <div>
-              <p className="font-semibold text-white">Job {job.id}</p>
-              <p className="text-sm text-slate-400">{job.validRows} valid · {job.errorRows} with errors · {job.status}</p>
+              <p className="font-semibold text-foreground">Job {job.id}</p>
+              <p className="text-sm text-muted-foreground">{job.validRows} valid · {job.errorRows} with errors · {job.status}</p>
             </div>
             {job.status === "PREVIEW" && (
-              <button disabled={busy || job.validRows === 0} onClick={confirm} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+              <button disabled={busy || job.validRows === 0} onClick={confirm} className="rounded-lg bg-success/10 px-4 py-2 text-sm font-semibold text-success-foreground disabled:opacity-50">
                 Confirm and process
               </button>
             )}
             {job.status === "DONE" && job.errorReportFileId && (
-              <a href={`/api/invitations/bulk/${job.id}/report`} className="rounded-lg bg-slate-800 px-4 py-2 text-sm text-white">Download error report</a>
+              <a href={`/api/invitations/bulk/${job.id}/report`} className="rounded-lg bg-muted px-4 py-2 text-sm text-foreground">Download error report</a>
             )}
           </div>
           {rows.length > 0 && (
-            <div className="glass-card overflow-x-auto rounded-xl border border-slate-800">
+            <div className="glass-card overflow-x-auto rounded-xl border border-border">
               <table className="w-full min-w-[700px] text-left text-xs">
-                <thead className="bg-slate-950 text-slate-400"><tr><th className="p-3">Row</th><th className="p-3">Visitor</th><th className="p-3">Date</th><th className="p-3">Validation</th></tr></thead>
+                <thead className="bg-card text-muted-foreground"><tr><th className="p-3">Row</th><th className="p-3">Visitor</th><th className="p-3">Date</th><th className="p-3">Validation</th></tr></thead>
                 <tbody className="divide-y divide-slate-800">
                   {rows.map((row) => (
                     <tr key={row.rowNumber}>
-                      <td className="p-3 text-slate-300">{row.rowNumber}</td>
-                      <td className="p-3 text-white">{row.data?.name || "—"}{row.existingVisitor && <span className="ml-2 text-indigo-300">Existing visitor will be reused</span>}</td>
-                      <td className="p-3 text-slate-300">{row.data?.date || "—"}</td>
+                      <td className="p-3 text-muted-foreground">{row.rowNumber}</td>
+                      <td className="p-3 text-foreground">{row.data?.name || "—"}{row.existingVisitor && <span className="ml-2 text-primary">Existing visitor will be reused</span>}</td>
+                      <td className="p-3 text-muted-foreground">{row.data?.date || "—"}</td>
                       <td className="p-3">
-                        {row.errors.map((message, index) => <p key={index} className="text-rose-300">{message}</p>)}
-                        {row.warnings.map((message, index) => <p key={index} className="text-amber-300">{message}</p>)}
-                        {!row.errors.length && !row.warnings.length && <span className="text-emerald-400">Valid</span>}
+                        {row.errors.map((message, index) => <p key={index} className="text-destructive">{message}</p>)}
+                        {row.warnings.map((message, index) => <p key={index} className="text-warning">{message}</p>)}
+                        {!row.errors.length && !row.warnings.length && <span className="text-success">Valid</span>}
                       </td>
                     </tr>
                   ))}

@@ -34,7 +34,7 @@ export default async function InvitationDetailPage({
     return (
       <main className="mx-auto max-w-6xl space-y-6 p-4 sm:p-8">
         <PageHeader title="Invitation detail" breadcrumbs={[{ label: "Invitations", href: "/invitations" }, { label: "Unavailable" }]} />
-        <p role="alert" className="rounded-xl border border-amber-800 bg-amber-950/40 p-4 text-sm text-amber-200">
+        <p role="alert" className="rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm text-warning">
           Too many requests. Wait a moment and try again.
         </p>
       </main>

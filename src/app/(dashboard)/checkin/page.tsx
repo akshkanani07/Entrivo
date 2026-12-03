@@ -1,37 +1,16 @@
-import React from "react";
+import React, { Suspense } from "react";
 import prisma from "@/lib/db";
 import { can, requirePagePermission } from "@/lib/rbac";
-import { CheckinTerminalClient } from "./CheckinTerminalClient";
+import { CheckinLoadError, CheckinTerminalClient } from "./CheckinTerminalClient";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { NextStepHint } from "@/components/ui/NextStepHint";
+import { Skeleton } from "@/components/ui/Feedback";
 import { getOrgPolicy } from "@/lib/settings-registry";
+import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
-export default async function CheckinDeskPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
-}) {
-  const resolvedParams = await searchParams;
-  const user = await requirePagePermission("checkin.perform");
-  const orgId = user.organizationId;
-
-  if (!orgId) {
-    return (
-      <div className="p-8 text-center text-slate-400">
-        No organization associated with this account.
-      </div>
-    );
-  }
-
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
-
-  const endOfToday = new Date();
-  endOfToday.setHours(23, 59, 59, 999);
-
-  // Today's scheduled invitations
+async function getDeskData(orgId: string, startOfToday: Date, endOfToday: Date) {
   const scheduledInvitations = await prisma.invitation.findMany({
     where: {
       scheduledDate: { gte: startOfToday, lte: endOfToday },
@@ -46,7 +25,6 @@ export default async function CheckinDeskPage({
     orderBy: { startTime: "asc" },
   });
 
-  // Active check-ins currently on premises
   const activeCheckIns = await prisma.checkIn.findMany({
     where: {
       status: "CHECKED_IN",
@@ -90,19 +68,117 @@ export default async function CheckinDeskPage({
     }),
     getOrgPolicy(orgId),
   ]);
+  return { scheduledInvitations, activeCheckIns, parkingSlots, pendingWalkins, policy };
+}
+
+export default async function CheckinDeskPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const resolvedParams = await searchParams;
+  const user = await requirePagePermission("checkin.perform");
+  const t = await getTranslations("checkinDesk");
+  const orgId = user.organizationId;
+
+  if (!orgId) {
+    return (
+      <div className="p-8 text-center text-muted-foreground">
+        {t("noOrganization")}
+      </div>
+    );
+  }
+
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const endOfToday = new Date();
+  endOfToday.setHours(23, 59, 59, 999);
+  const initialToken = typeof resolvedParams.token === "string" ? resolvedParams.token : undefined;
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        breadcrumbs={[
+          { label: t("visitorsBreadcrumb"), href: "/visitors" },
+          { label: t("deskBreadcrumb") },
+        ]}
+      />
+      <NextStepHint>
+        {t("nextStepHint")}
+      </NextStepHint>
+      <Suspense fallback={<CheckinDeskSkeleton label={t("loading")} />}>
+        <CheckinDeskContent
+          orgId={orgId}
+          startOfToday={startOfToday}
+          endOfToday={endOfToday}
+          initialToken={initialToken}
+          canOverrideCompliance={can(user, "compliance.override")}
+          canOverrideWalkin={can(user, "walkin.override")}
+        />
+      </Suspense>
+    </div>
+  );
+}
+
+function CheckinDeskSkeleton({ label }: { label: string }) {
+  return (
+    <div role="status" aria-label={label} aria-busy="true" className="space-y-4">
+      <div className="flex flex-wrap gap-3 rounded-xl border border-border bg-card p-3">
+        <Skeleton className="h-12 w-28 rounded-lg" />
+        <Skeleton className="h-12 w-28 rounded-lg" />
+        <Skeleton className="ml-auto h-12 w-40 rounded-lg" />
+      </div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {[0, 1, 2, 3].map((item) => (
+          <div key={item} className="space-y-4 rounded-xl border border-border bg-card p-5">
+            <Skeleton className="h-5 w-2/5 rounded-lg" />
+            <Skeleton className="h-4 w-3/5 rounded-lg" />
+            <Skeleton className="h-20 w-full rounded-xl" />
+            <Skeleton className="h-11 w-full rounded-lg" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+async function CheckinDeskContent({
+  orgId,
+  startOfToday,
+  endOfToday,
+  initialToken,
+  canOverrideCompliance,
+  canOverrideWalkin,
+}: {
+  orgId: string;
+  startOfToday: Date;
+  endOfToday: Date;
+  initialToken?: string;
+  canOverrideCompliance: boolean;
+  canOverrideWalkin: boolean;
+}) {
+  const t = await getTranslations("checkinDesk");
+  let deskData: Awaited<ReturnType<typeof getDeskData>>;
+  try {
+    deskData = await getDeskData(orgId, startOfToday, endOfToday);
+  } catch {
+    return <CheckinLoadError />;
+  }
+  const { scheduledInvitations, activeCheckIns, parkingSlots, pendingWalkins, policy } = deskData;
 
   const formattedScheduled = scheduledInvitations.map((inv) => ({
     id: inv.id,
     token: inv.qrToken,
     visitorName: inv.visitor.name,
-    company: inv.visitor.company || "Independent",
+    company: inv.visitor.company || t("independent"),
     phone: inv.visitor.phone,
     email: inv.visitor.email,
-    typeName: inv.visitor.visitorType?.name || "Guest",
-    typeColor: inv.visitor.visitorType?.badgeColor || "#6366f1",
+    typeName: inv.visitor.visitorType?.name || t("guest"),
     hostName: inv.hostEmployee.user.name,
     office: inv.hostEmployee.office?.name,
-    room: inv.meetingRoom?.name || "General Lounge",
+    room: inv.meetingRoom?.name || t("generalLounge"),
     time: `${inv.startTime} - ${inv.endTime}`,
     purpose: inv.purpose,
     isBlacklisted: inv.visitor.isBlacklisted,
@@ -110,50 +186,36 @@ export default async function CheckinDeskPage({
     vehicleId: inv.visitor.vehicles[0]?.id ?? null,
     vehicleType: inv.visitor.vehicles[0]?.type ?? null,
   }));
-
-  const formattedActive = activeCheckIns.map((ci) => ({
-    id: ci.id,
-    badgeNumber: ci.badgeNumber || "BADGE",
-    visitorName: ci.visitor.name,
-    company: ci.visitor.company || "Guest",
-    hostName: ci.hostEmployee.user.name,
-    checkInTime: ci.checkInTime.toISOString(),
+  const formattedActive = activeCheckIns.map((checkIn) => ({
+    id: checkIn.id,
+    badgeNumber: checkIn.badgeNumber || t("badgeFallback"),
+    visitorName: checkIn.visitor.name,
+    company: checkIn.visitor.company || t("guest"),
+    hostName: checkIn.hostEmployee.user.name,
+    checkInTime: checkIn.checkInTime.toISOString(),
   }));
 
-  const initialToken = typeof resolvedParams.token === "string" ? resolvedParams.token : undefined;
-
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Reception check-in desk"
-        description="Check in scheduled guests, scan a pass, or check out someone who is leaving."
-        breadcrumbs={[{ label: "Visitors", href: "/visitors" }, { label: "Check-in desk" }]}
-      />
-      <NextStepHint>
-        After check-in, give the visitor their badge and let the host know they have arrived. Check them out when they leave.
-      </NextStepHint>
-
-      <CheckinTerminalClient
-        scheduledInvitations={formattedScheduled}
-        activeCheckIns={formattedActive}
-        pendingWalkins={pendingWalkins.map((invitation) => ({
-          id: invitation.id,
-          visitorName: invitation.visitor.name,
-          company: invitation.visitor.company || "Independent",
-          hostName: invitation.hostEmployee.user.name,
-          createdAt: invitation.createdAt.toISOString(),
-          escalatedAt: invitation.approvals[0]?.escalatedAt?.toISOString() ?? null,
-        }))}
-        parkingSlots={parkingSlots.map((slot) => ({
-          id: slot.id,
-          label: `${slot.lot.name} / ${slot.code} (${slot.type})`,
-          type: slot.type,
-        }))}
-        initialToken={initialToken}
-        canOverrideCompliance={can(user, "compliance.override")}
-        canOverrideWalkin={can(user, "walkin.override")}
-        walkinApprovalMode={policy.walkinApprovalMode}
-      />
-    </div>
+    <CheckinTerminalClient
+      scheduledInvitations={formattedScheduled}
+      activeCheckIns={formattedActive}
+      pendingWalkins={pendingWalkins.map((invitation) => ({
+        id: invitation.id,
+        visitorName: invitation.visitor.name,
+        company: invitation.visitor.company || t("independent"),
+        hostName: invitation.hostEmployee.user.name,
+        createdAt: invitation.createdAt.toISOString(),
+        escalatedAt: invitation.approvals[0]?.escalatedAt?.toISOString() ?? null,
+      }))}
+      parkingSlots={parkingSlots.map((slot) => ({
+        id: slot.id,
+        label: `${slot.lot.name} / ${slot.code} (${slot.type})`,
+        type: slot.type,
+      }))}
+      initialToken={initialToken}
+      canOverrideCompliance={canOverrideCompliance}
+      canOverrideWalkin={canOverrideWalkin}
+      walkinApprovalMode={policy.walkinApprovalMode}
+    />
   );
 }

@@ -1,13 +1,28 @@
 "use client";
 
+import { AlertCircle } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/Feedback";
+
 export default function VisitorsError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  const t = useTranslations("visitorList");
+
   return (
-    <section role="alert" className="mx-auto max-w-xl rounded-2xl border border-rose-900 bg-rose-950/40 p-6">
-      <h2 className="text-lg font-bold text-text">Could not load visitor information</h2>
-      <p className="mt-2 text-sm text-text-muted">Try again. If the problem continues, contact your administrator.</p>
-      <button type="button" onClick={reset} className="mt-4 min-h-11 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-500">
-        Try again
-      </button>
-    </section>
+    <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      <Card role="alert" className="border-destructive/40">
+        <EmptyState
+          icon={<AlertCircle aria-hidden="true" className="h-6 w-6" />}
+          title={t("errorTitle")}
+          description={t("errorDescription")}
+          actions={
+            <Button type="button" className="min-h-11" onClick={reset}>
+              {t("retry")}
+            </Button>
+          }
+        />
+      </Card>
+    </main>
   );
 }

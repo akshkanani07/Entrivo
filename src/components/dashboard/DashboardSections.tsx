@@ -7,13 +7,16 @@ import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/Feedback";
 import type { DashboardOverview } from "@/components/dashboard/dashboard-types";
+import { getNavigationItemKey } from "@/components/layout/navigation";
 
 export function DashboardFreshness({
   lastUpdatedAt,
   hasRefreshError,
+  isPaused = false,
 }: {
   lastUpdatedAt: Date | null;
   hasRefreshError: boolean;
+  isPaused?: boolean;
 }) {
   const t = useTranslations("dashboard");
   const [now, setNow] = useState(() => Date.now());
@@ -36,8 +39,10 @@ export function DashboardFreshness({
 
   return (
     <div
-      className={`inline-flex items-center gap-2 rounded-pill px-3 py-1 text-xs font-medium ${
-        hasRefreshError
+      className={`inline-flex min-h-8 items-center gap-2 rounded-pill border border-border/60 px-3 py-1 text-xs font-medium tabular-nums ${
+        isPaused
+          ? "bg-muted text-muted-foreground"
+          : hasRefreshError
           ? "bg-warning-subtle text-warning-fg"
           : "bg-success-subtle text-success-fg"
       }`}
@@ -47,12 +52,14 @@ export function DashboardFreshness({
       <span
         aria-hidden="true"
         className={`h-1.5 w-1.5 rounded-pill ${
-          hasRefreshError
+          isPaused
+            ? "bg-muted-foreground"
+            : hasRefreshError
             ? "bg-warning-fg"
             : "bg-success-fg motion-safe:animate-pulse"
         }`}
       />
-      <span>{hasRefreshError ? t("reconnecting") : t("live")}</span>
+      <span>{isPaused ? t("paused") : hasRefreshError ? t("reconnecting") : t("live")}</span>
       <span className="text-text-muted">{label}</span>
     </div>
   );
@@ -71,7 +78,7 @@ export function AttentionStrip({ items }: { items: DashboardOverview["attention"
   return (
     <section
       aria-label={t("attentionNeeded")}
-      className="rounded-card bg-warning-subtle/80 p-3"
+      className="rounded-2xl border border-divider bg-card p-4 shadow-sm"
     >
       <h2 className="mb-2 flex items-center gap-2 text-sm font-bold text-warning-fg">
         <span aria-hidden="true" className="h-2 w-2 rounded-pill bg-warning-fg" />
@@ -96,9 +103,11 @@ export function AttentionStrip({ items }: { items: DashboardOverview["attention"
 }
 
 export function QuickActions({
+  groupId,
   actions,
 }: {
-  actions: Array<{ label: string; href: string; icon: LucideIcon; primary?: boolean }>;
+  groupId: string;
+  actions: Array<{ id: string; label: string; href: string; icon: LucideIcon; primary?: boolean }>;
 }) {
   return (
     <div className="flex flex-wrap gap-2">
@@ -106,7 +115,7 @@ export function QuickActions({
         const Icon = action.icon;
         return (
           <Link
-            key={action.href}
+            key={getNavigationItemKey(groupId, action.id, action.href)}
             href={action.href}
             className={`inline-flex min-h-12 items-center gap-2 rounded-control px-4 text-sm font-bold motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
               action.primary

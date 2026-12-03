@@ -118,21 +118,21 @@ export function PwaInstallPrompt() {
   // Case A: New Version Available Banner
   if (swUpdateAvailable) {
     return (
-      <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-96 z-50 p-4 rounded-2xl glass-card border border-indigo-500/40 shadow-glow-sm flex items-center justify-between gap-3 animate-slide-up">
+      <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-96 z-50 p-4 rounded-2xl glass-card border border-primary/30 shadow-glow-sm flex items-center justify-between gap-3 animate-slide-up">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-indigo-600/30 text-indigo-400 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-primary text-primary flex items-center justify-center shrink-0">
             <RefreshCw className="w-5 h-5 animate-spin" />
           </div>
           <div>
-            <span className="text-xs font-bold text-white block">New Update Available</span>
-            <span className="text-[11px] text-slate-400 block">
+            <span className="text-xs font-bold text-foreground block">New Update Available</span>
+            <span className="text-[11px] text-muted-foreground block">
               Entrivo has been updated with new offline features.
             </span>
           </div>
         </div>
         <button
           onClick={handleUpdateApp}
-          className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-all shrink-0 shadow-glow-sm"
+          className="px-3.5 py-1.5 bg-primary hover:bg-primary text-primary-foreground rounded-xl text-xs font-bold transition-all shrink-0 shadow-glow-sm"
         >
           Update
         </button>
@@ -145,22 +145,22 @@ export function PwaInstallPrompt() {
   // Case B: Standard Installable Prompt (Android / Chrome / Desktop)
   if (isInstallable) {
     return (
-      <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-96 z-50 p-4 rounded-2xl glass-card border border-indigo-500/40 shadow-glow-sm flex flex-col gap-3 animate-slide-up">
+      <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-96 z-50 p-4 rounded-2xl glass-card border border-primary/30 shadow-glow-sm flex flex-col gap-3 animate-slide-up">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-cyan-500 flex items-center justify-center text-white shrink-0 shadow-glow-sm">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br bg-primary bg-info flex items-center justify-center text-primary-foreground shrink-0 shadow-glow-sm">
               <Download className="w-5 h-5" />
             </div>
             <div>
-              <span className="text-xs font-bold text-white block">Install Entrivo App</span>
-              <span className="text-[11px] text-slate-400 block">
+              <span className="text-xs font-bold text-foreground block">Install Entrivo App</span>
+              <span className="text-[11px] text-muted-foreground block">
                 Instant workplace access and offline check-in capability.
               </span>
             </div>
           </div>
           <button
             onClick={handleDismiss}
-            className="text-slate-400 hover:text-white p-1 rounded-lg"
+            className="text-muted-foreground hover:text-foreground p-1 rounded-lg"
             aria-label="Dismiss"
           >
             <X className="w-4 h-4" />
@@ -170,14 +170,14 @@ export function PwaInstallPrompt() {
         <div className="flex items-center gap-2 pt-1">
           <button
             onClick={handleInstallClick}
-            className="flex-1 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-glow-sm"
+            className="flex-1 py-2 rounded-xl bg-primary hover:bg-primary text-primary-foreground font-bold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-glow-sm"
           >
             <Download className="w-3.5 h-3.5" />
             Install Now
           </button>
           <button
             onClick={handleDismiss}
-            className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white text-xs font-semibold transition-colors"
+            className="px-3 py-2 rounded-xl bg-card hover:bg-muted text-muted-foreground hover:text-foreground text-xs font-semibold transition-colors"
           >
             Later
           </button>
@@ -189,14 +189,14 @@ export function PwaInstallPrompt() {
   // Case C: iOS Safari Guidance
   if (isIos && !showIosGuide) {
     return (
-      <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-96 z-50 p-4 rounded-2xl glass-card border border-cyan-500/40 shadow-glow-sm flex items-center justify-between gap-3 animate-slide-up">
+      <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-96 z-50 p-4 rounded-2xl glass-card border border-info/30 shadow-glow-sm flex items-center justify-between gap-3 animate-slide-up">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-cyan-600/30 text-cyan-400 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-info text-info flex items-center justify-center shrink-0">
             <Smartphone className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-xs font-bold text-white block">Install on iOS</span>
-            <span className="text-[11px] text-slate-400 block">
+            <span className="text-xs font-bold text-foreground block">Install on iOS</span>
+            <span className="text-[11px] text-muted-foreground block">
               Add Entrivo to your Home Screen for kiosk/offline use.
             </span>
           </div>
@@ -204,13 +204,13 @@ export function PwaInstallPrompt() {
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             onClick={() => setShowIosGuide(true)}
-            className="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-xs font-bold transition-all shadow-glow-sm"
+            className="px-3 py-1.5 bg-info hover:bg-info text-info-foreground rounded-xl text-xs font-bold transition-all shadow-glow-sm"
           >
             How To
           </button>
           <button
             onClick={handleDismiss}
-            className="text-slate-400 hover:text-white p-1.5"
+            className="text-muted-foreground hover:text-foreground p-1.5"
             aria-label="Dismiss"
           >
             <X className="w-4 h-4" />
@@ -223,48 +223,48 @@ export function PwaInstallPrompt() {
   // Case D: iOS Full Screen Guidance Modal
   if (showIosGuide) {
     return (
-      <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
-        <div className="w-full max-w-sm p-6 rounded-3xl glass-card border border-cyan-500/40 space-y-5 animate-slide-up">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+      <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-card/80 backdrop-blur-md">
+        <div className="w-full max-w-sm p-6 rounded-3xl glass-card border border-info/30 space-y-5 animate-slide-up">
+          <div className="flex items-center justify-between border-b border-border pb-3">
             <div className="flex items-center gap-2">
-              <Smartphone className="w-5 h-5 text-cyan-400" />
-              <h3 className="text-sm font-bold text-white">Add Entrivo to Home Screen</h3>
+              <Smartphone className="w-5 h-5 text-info" />
+              <h3 className="text-sm font-bold text-foreground">Add Entrivo to Home Screen</h3>
             </div>
             <button
               onClick={() => setShowIosGuide(false)}
-              className="text-slate-400 hover:text-white p-1"
+              className="text-muted-foreground hover:text-foreground p-1"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="space-y-4 text-xs text-slate-300">
+          <div className="space-y-4 text-xs text-muted-foreground">
             <div className="flex items-start gap-3">
-              <div className="w-6 h-6 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0 font-bold text-cyan-400">
+              <div className="w-6 h-6 rounded-full bg-muted border border-border flex items-center justify-center shrink-0 font-bold text-info">
                 1
               </div>
               <p className="leading-relaxed">
-                Tap the <strong className="text-white">Share</strong> button{" "}
-                <Share className="w-3.5 h-3.5 inline text-cyan-400" /> at the bottom of your Safari toolbar.
+                Tap the <strong className="text-foreground">Share</strong> button{" "}
+                <Share className="w-3.5 h-3.5 inline text-info" /> at the bottom of your Safari toolbar.
               </p>
             </div>
 
             <div className="flex items-start gap-3">
-              <div className="w-6 h-6 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0 font-bold text-cyan-400">
+              <div className="w-6 h-6 rounded-full bg-muted border border-border flex items-center justify-center shrink-0 font-bold text-info">
                 2
               </div>
               <p className="leading-relaxed">
-                Scroll down and select <strong className="text-white">Add to Home Screen</strong>{" "}
-                <PlusSquare className="w-3.5 h-3.5 inline text-cyan-400" />.
+                Scroll down and select <strong className="text-foreground">Add to Home Screen</strong>{" "}
+                <PlusSquare className="w-3.5 h-3.5 inline text-info" />.
               </p>
             </div>
 
             <div className="flex items-start gap-3">
-              <div className="w-6 h-6 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0 font-bold text-cyan-400">
+              <div className="w-6 h-6 rounded-full bg-muted border border-border flex items-center justify-center shrink-0 font-bold text-info">
                 3
               </div>
               <p className="leading-relaxed">
-                Tap <strong className="text-white">Add</strong> in the top right corner. Entrivo will launch as a full-screen standalone app.
+                Tap <strong className="text-foreground">Add</strong> in the top right corner. Entrivo will launch as a full-screen standalone app.
               </p>
             </div>
           </div>
@@ -274,7 +274,7 @@ export function PwaInstallPrompt() {
               setShowIosGuide(false);
               handleDismiss();
             }}
-            className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-all shadow-glow-sm"
+            className="w-full py-2.5 bg-primary hover:bg-primary text-primary-foreground rounded-xl text-xs font-bold transition-all shadow-glow-sm"
           >
             Got it, thanks!
           </button>

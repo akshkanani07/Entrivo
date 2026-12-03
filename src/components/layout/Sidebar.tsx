@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -15,12 +15,19 @@ import {
 } from "lucide-react";
 import { CurrentUser } from "@/types";
 import { clearOfflineStorage } from "@/lib/offline-db";
-import { getAllowedNavGroups, isNavItemActive, type NavGroup, type NavItem } from "./navigation";
-import { IconButton } from "@/components/ui/Button";
+import {
+  getAllowedNavGroups,
+  getNavigationItemKey,
+  isNavItemActive,
+  type NavGroup,
+  type NavItem,
+} from "./navigation";
+import { Button, IconButton } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Drawer } from "@/components/ui/Dialog";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { Tooltip } from "@/components/ui/Tooltip";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface SidebarProps {
   currentUser?: CurrentUser | null;
@@ -28,6 +35,7 @@ interface SidebarProps {
   onCloseMobile?: () => void;
   badges?: { approvals?: number; queue?: number };
   onCollapsedChange?: (collapsed: boolean) => void;
+  defaultCollapsed?: boolean;
 }
 
 const COLLAPSED_KEY = "entrivo_sidebar_collapsed";
@@ -36,7 +44,7 @@ const GROUPS_KEY = "entrivo_sidebar_groups";
 function Brand({ collapsed }: { collapsed: boolean }) {
   return (
     <div className="flex items-center gap-2.5">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-brand-gradient text-brand-on shadow-brand-glow-sm">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-primary text-primary-foreground shadow-sm">
         <ShieldCheck className="h-5 w-5" />
       </div>
       {!collapsed && (
@@ -76,8 +84,8 @@ function NavLink({
       } ${
         active
           ? item.accent === "danger"
-            ? "bg-danger-subtle/75 text-danger-fg before:absolute before:left-0 before:top-1/2 before:h-5 before:w-0.5 before:-translate-y-1/2 before:rounded-full before:bg-danger-fg before:content-['']"
-            : "bg-brand/10 text-brand-fg shadow-glow-sm before:absolute before:left-0 before:top-1/2 before:h-5 before:w-0.5 before:-translate-y-1/2 before:rounded-full before:bg-brand-gradient before:content-['']"
+            ? "bg-danger-soft text-danger-soft-fg before:absolute before:left-0 before:top-1/2 before:h-5 before:w-0.5 before:-translate-y-1/2 before:rounded-full before:bg-destructive before:content-['']"
+            : "bg-primary-soft text-primary before:absolute before:start-0 before:top-1/2 before:h-5 before:w-0.5 before:-translate-y-1/2 before:rounded-full before:bg-primary before:content-['']"
           : item.accent === "danger"
             ? "text-danger-fg hover:bg-danger-subtle/60"
             : "text-text-muted hover:bg-surface-hover/70 hover:text-text"
@@ -101,15 +109,22 @@ function NavLink({
   ) : link;
 }
 
-export function Sidebar({ currentUser, isOpenMobile = false, onCloseMobile, badges, onCollapsedChange }: SidebarProps) {
+export function Sidebar({
+  currentUser,
+  isOpenMobile = false,
+  onCloseMobile,
+  badges,
+  onCollapsedChange,
+  defaultCollapsed = false,
+}: SidebarProps) {
   const t = useTranslations("nav");
   const pathname = usePathname();
   const router = useRouter();
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [loggingOut, setLoggingOut] = useState(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const savedCollapsed = localStorage.getItem(COLLAPSED_KEY) === "true";
     setCollapsed(savedCollapsed);
     onCollapsedChange?.(savedCollapsed);
@@ -169,12 +184,10 @@ export function Sidebar({ currentUser, isOpenMobile = false, onCloseMobile, badg
   };
 
   const toggleCollapsed = () => {
-    setCollapsed((current) => {
-      const next = !current;
-      localStorage.setItem(COLLAPSED_KEY, String(next));
-      onCollapsedChange?.(next);
-      return next;
-    });
+    const next = !collapsed;
+    localStorage.setItem(COLLAPSED_KEY, String(next));
+    setCollapsed(next);
+    onCollapsedChange?.(next);
   };
 
   const toggleGroup = (storageKey: string) => {
@@ -204,11 +217,6 @@ export function Sidebar({ currentUser, isOpenMobile = false, onCloseMobile, badg
       onSelect: () => window.dispatchEvent(new Event("entrivo:open-language-picker")),
     },
     {
-      id: "theme",
-      label: t("themeMenu"),
-      onSelect: () => window.dispatchEvent(new Event("entrivo:cycle-theme")),
-    },
-    {
       id: "logout",
       label: t("logOut"),
       onSelect: () => void handleLogout(),
@@ -220,18 +228,21 @@ export function Sidebar({ currentUser, isOpenMobile = false, onCloseMobile, badg
   const renderNav = (group: NavGroup, mobile = false) => {
     const isOpen = mobile ? true : openGroups[group.storageKey] !== false;
     const groupButton = (
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="sm"
         onClick={() => (mobile ? undefined : toggleGroup(group.storageKey))}
         disabled={mobile}
+        aria-expanded={mobile ? undefined : isOpen}
         aria-label={collapsed && !mobile ? groupLabels[group.labelKey] : undefined}
-        className={`flex min-h-8 w-full items-center rounded-control py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
+        className={`flex min-h-8 w-full items-center rounded-control py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-text-muted hover:bg-transparent ${
           collapsed && !mobile ? "justify-center" : "justify-between px-3"
         }`}
       >
         {(!collapsed || mobile) && <span>{groupLabels[group.labelKey]}</span>}
         {!mobile && !collapsed && (isOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />)}
-      </button>
+      </Button>
     );
     return (
       <section key={group.storageKey} className="space-y-1">
@@ -243,7 +254,7 @@ export function Sidebar({ currentUser, isOpenMobile = false, onCloseMobile, badg
         {(isOpen || mobile) && (
           <div className="space-y-0.5">
             {group.items.map((item) => (
-              <div key={item.href}>
+              <div key={getNavigationItemKey(group.storageKey, item.labelKey, item.href)}>
                 <NavLink
                   item={item}
                   pathname={pathname}
@@ -256,7 +267,7 @@ export function Sidebar({ currentUser, isOpenMobile = false, onCloseMobile, badg
                   <div className="ml-5 mt-0.5 border-l border-hairline pl-2">
                     {item.subItems.map((subItem) => (
                       <NavLink
-                        key={subItem.href}
+                        key={getNavigationItemKey(group.storageKey, subItem.labelKey, subItem.href)}
                         item={subItem}
                         pathname={pathname}
                         collapsed={false}
@@ -277,8 +288,8 @@ export function Sidebar({ currentUser, isOpenMobile = false, onCloseMobile, badg
   const desktop = (
     <aside
       aria-label={t("primaryNavigation")}
-      className={`glass-nav fixed inset-y-0 left-0 z-40 hidden h-screen flex-col border-r motion-safe:transition-[width] md:flex ${
-        collapsed ? "w-[72px]" : "w-[264px]"
+      className={`fixed inset-y-0 start-0 z-40 hidden h-screen flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground motion-safe:transition-[width] md:flex ${
+        collapsed ? "w-[76px]" : "w-[260px]"
       }`}
     >
       <div className={`flex h-16 shrink-0 items-center border-b border-hairline ${collapsed ? "justify-center px-2" : "justify-between px-5"}`}>
@@ -297,8 +308,8 @@ export function Sidebar({ currentUser, isOpenMobile = false, onCloseMobile, badg
         </IconButton>
       )}
       {!collapsed && (
-        <div className="mx-4 mt-3 flex min-w-0 items-center gap-2.5 px-1 py-2">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-brand/10 text-xs font-bold text-brand-fg">
+        <div className="mx-3 mt-3 flex min-w-0 items-center gap-2.5 rounded-card border border-border/60 bg-muted/35 px-3 py-2.5">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-primary/10 text-xs font-bold text-primary">
             {currentUser?.organizationName?.charAt(0) ||
               t("organizationFallback").charAt(0)}
           </span>
@@ -308,9 +319,11 @@ export function Sidebar({ currentUser, isOpenMobile = false, onCloseMobile, badg
           </div>
         </div>
       )}
-      <nav className="flex-1 overflow-y-auto px-3 py-3">
-        <div className="space-y-3">{groups.map((group) => renderNav(group))}</div>
-      </nav>
+      <ScrollArea className="flex-1 px-3 py-3">
+        <nav aria-label={t("primaryNavigation")} className="space-y-3">
+          {groups.map((group) => renderNav(group))}
+        </nav>
+      </ScrollArea>
       <div className="shrink-0 border-t border-hairline p-3">
         <div className={`flex items-center ${collapsed ? "justify-center" : "justify-between gap-2"}`}>
           {!collapsed && (

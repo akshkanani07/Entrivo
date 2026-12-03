@@ -25,6 +25,14 @@ const badgeVariants = cva(
 
 export type BadgeTone = string
 
+const toneClasses: Record<string, string> = {
+  neutral: "border-border bg-muted/50 text-foreground",
+  success: "border-success/30 bg-success/10 text-success",
+  warning: "border-warning/30 bg-warning/10 text-warning",
+  danger: "border-destructive/30 bg-destructive/10 text-destructive",
+  info: "border-info/30 bg-info/10 text-info",
+}
+
 export interface BadgeProps
   extends React.HTMLAttributes<HTMLDivElement>,
     VariantProps<typeof badgeVariants> {
@@ -32,9 +40,12 @@ export interface BadgeProps
   dot?: boolean
 }
 
-function Badge({ className, variant, tone: _tone, dot: _dot, ...props }: BadgeProps) {
+function Badge({ className, variant, tone, dot = false, children, ...props }: BadgeProps) {
   return (
-    <div className={cn(badgeVariants({ variant }), className)} {...props} />
+    <div className={cn(badgeVariants({ variant }), tone && toneClasses[tone], className)} {...props}>
+      {dot && <span aria-hidden="true" className="mr-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-current" />}
+      {children}
+    </div>
   )
 }
 

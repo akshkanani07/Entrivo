@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export default async function AnalyticsPage() {
   const user = await requirePagePermission("analytics.view");
   const orgId = user.organizationId;
-  if (!orgId) return <div className="p-8 text-center text-slate-400">No organization context.</div>;
+  if (!orgId) return <div className="p-8 text-center text-muted-foreground">No organization context.</div>;
 
   const [branches, departments, visitorTypes] = await Promise.all([
     prisma.branch.findMany({

@@ -6,6 +6,12 @@ import { useTranslations } from "next-intl";
 import { z } from "zod";
 import { ChevronLeft, MapPin, Pencil, Plus, X } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Alert } from "@/components/ui/alert";
+import { EmptyState, Skeleton } from "@/components/ui/Feedback";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const pointSchema = z.object({
   id: z.string(),
@@ -141,78 +147,96 @@ export function MusterPointsClient({
   return (
     <main className="space-y-6">
       <header>
-        <Link href="/muster" className="mb-3 inline-flex min-h-10 items-center gap-2 text-xs font-bold text-text-muted hover:text-text">
+        <Link href="/muster" className="mb-3 inline-flex min-h-10 items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
           <ChevronLeft className="h-4 w-4" /> {t("backToMuster")}
         </Link>
-        <h1 className="text-2xl font-extrabold text-text">{t("pointsTitle")}</h1>
-        <p className="mt-1 text-sm text-text-muted">{t("pointsDescription")}</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">{t("pointsTitle")}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{t("pointsDescription")}</p>
       </header>
 
-      {error && <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-950/20 px-4 py-3 text-xs text-rose-200">{error}</p>}
+      {error && (
+        <Alert variant="destructive" className="flex flex-col gap-3 rounded-xl border-destructive/30 bg-destructive/10 sm:flex-row sm:items-center sm:justify-between">
+          <p>{error}</p>
+          <Button type="button" variant="secondary" onClick={() => void refresh()} disabled={loading}>{t("retry")}</Button>
+        </Alert>
+      )}
 
       {canManage && (
-        <form onSubmit={savePoint} className="grid gap-3 rounded-2xl border border-surface-border bg-surface-glass p-4 md:grid-cols-2">
-          <label className="space-y-1 text-xs font-semibold text-text-muted">
+        <form onSubmit={savePoint} className="grid gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm md:grid-cols-2">
+          <label htmlFor="muster-point-name" className="space-y-1 text-sm font-medium text-foreground">
             {t("pointsName")}
-            <input required minLength={2} maxLength={120} value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} className="min-h-11 w-full rounded-lg border border-surface-border bg-surface px-3 text-sm text-text" />
+            <Input id="muster-point-name" required minLength={2} maxLength={120} value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} className="h-10 rounded-xl bg-background text-sm" />
           </label>
-          <label className="space-y-1 text-xs font-semibold text-text-muted">
+          <label htmlFor="muster-point-location" className="space-y-1 text-sm font-medium text-foreground">
             {t("pointsLocation")}
-            <input required minLength={2} maxLength={500} value={form.location} onChange={(event) => setForm((current) => ({ ...current, location: event.target.value }))} className="min-h-11 w-full rounded-lg border border-surface-border bg-surface px-3 text-sm text-text" />
+            <Input id="muster-point-location" required minLength={2} maxLength={500} value={form.location} onChange={(event) => setForm((current) => ({ ...current, location: event.target.value }))} className="h-10 rounded-xl bg-background text-sm" />
           </label>
-          <label className="space-y-1 text-xs font-semibold text-text-muted md:col-span-2">
+          <label htmlFor="muster-point-office" className="space-y-1 text-sm font-medium text-foreground md:col-span-2">
             {t("pointsOffice")}
-            <select required value={form.officeId} onChange={(event) => setForm((current) => ({ ...current, officeId: event.target.value }))} className="min-h-11 w-full rounded-lg border border-surface-border bg-surface px-3 text-sm text-text">
-              <option value="">{t("pointsSelectOffice")}</option>
-              {offices.map((office) => <option key={office.id} value={office.id}>{office.name}</option>)}
-            </select>
+            <Select value={form.officeId} onValueChange={(officeId) => setForm((current) => ({ ...current, officeId }))}>
+              <SelectTrigger id="muster-point-office" aria-required="true" className="h-10 rounded-xl bg-background text-foreground">
+                <SelectValue placeholder={t("pointsSelectOffice")} />
+              </SelectTrigger>
+              <SelectContent>
+                {offices.map((office) => <SelectItem key={office.id} value={office.id}>{office.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </label>
           <div className="flex flex-wrap gap-2 md:col-span-2">
-            <button type="submit" disabled={saving || !offices.length} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-bold text-white disabled:opacity-50">
+            <Button type="submit" size="lg" className="h-10 rounded-xl" disabled={saving || !offices.length}>
               <Plus className="h-4 w-4" /> {saving ? t("pointsSaving") : editingId ? t("pointsSaveChanges") : t("pointsCreate")}
-            </button>
+            </Button>
             {editingId && (
-              <button type="button" disabled={saving} onClick={clearForm} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-surface-border px-4 text-sm font-bold text-text">
+              <Button type="button" variant="outline" size="lg" className="h-10 rounded-xl" disabled={saving} onClick={clearForm}>
                 <X className="h-4 w-4" /> {t("cancel")}
-              </button>
+              </Button>
             )}
           </div>
         </form>
       )}
 
       <section className="space-y-3">
+        {loading && (
+          <div className="space-y-3" role="status" aria-label={t("pointsLoading")}>
+            <Skeleton className="h-24 rounded-2xl" />
+            <Skeleton className="h-24 rounded-2xl" />
+          </div>
+        )}
         {points.map((point) => (
-          <article key={point.id} className="flex flex-col gap-3 rounded-2xl border border-surface-border bg-surface-glass p-4 sm:flex-row sm:items-center sm:justify-between">
+          <article key={point.id} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
-              <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
+              <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
               <div>
-                <h2 className="font-bold text-text">{point.name}</h2>
-                <p className="text-xs text-text-muted">{point.location} · {point.office.name}</p>
-                <p className={`mt-1 text-xs font-semibold ${point.isActive ? "text-emerald-300" : "text-text-muted"}`}>
+                <h2 className="font-semibold text-foreground">{point.name}</h2>
+                <p className="text-sm text-muted-foreground">{point.location} · {point.office.name}</p>
+                <Badge tone={point.isActive ? "success" : "neutral"} className="mt-2 rounded-full">
                   {point.isActive ? t("pointsActive") : t("pointsInactive")}
-                </p>
+                </Badge>
               </div>
             </div>
             {canManage && (
               <div className="flex flex-wrap gap-2">
-                <button type="button" disabled={saving} onClick={() => editPoint(point)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-surface-border px-3 text-xs font-bold text-text disabled:opacity-50">
+                <Button type="button" variant="outline" className="h-10 rounded-xl" disabled={saving} onClick={() => editPoint(point)}>
                   <Pencil className="h-4 w-4" /> {t("pointsEdit")}
-                </button>
+                </Button>
                 {point.isActive ? (
-                  <button type="button" disabled={saving} onClick={() => setPendingDeactivation(point)} className="min-h-10 rounded-lg border border-amber-500/40 px-3 text-xs font-bold text-amber-200 disabled:opacity-50">
+                  <Button type="button" variant="outline" className="h-10 rounded-xl border-warning/40 text-warning hover:bg-warning/10 hover:text-warning" disabled={saving} onClick={() => setPendingDeactivation(point)}>
                     {t("pointsDeactivate")}
-                  </button>
+                  </Button>
                 ) : (
-                  <button type="button" disabled={saving} onClick={() => void togglePoint(point, true)} className="min-h-10 rounded-lg border border-emerald-500/40 px-3 text-xs font-bold text-emerald-200 disabled:opacity-50">
+                  <Button type="button" variant="outline" className="h-10 rounded-xl border-success/40 text-success hover:bg-success/10 hover:text-success" disabled={saving} onClick={() => void togglePoint(point, true)}>
                     {t("pointsActivate")}
-                  </button>
+                  </Button>
                 )}
               </div>
             )}
           </article>
         ))}
-        {!loading && points.length === 0 && <p className="rounded-xl border border-surface-border p-8 text-center text-sm text-text-muted">{t("pointsEmpty")}</p>}
-        {loading && <p role="status" className="text-center text-xs text-text-muted">{t("pointsLoading")}</p>}
+        {!loading && points.length === 0 && !error && (
+          <div className="rounded-2xl border border-border bg-card shadow-sm">
+            <EmptyState title={t("pointsEmpty")} description={t("pointsEmptyDescription")} icon={<MapPin className="h-6 w-6" />} />
+          </div>
+        )}
       </section>
 
       <ConfirmDialog

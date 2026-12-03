@@ -4,8 +4,9 @@ import { requirePagePermission } from "@/lib/rbac";
 import { notFound } from "next/navigation";
 import { BadgeCard } from "@/components/visitor/BadgeCard";
 import { formatDateTime } from "@/lib/utils";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Card } from "@/components/ui/Card";
+import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,8 @@ export default async function BadgePage({
 }) {
   const { id } = await params;
   const user = await requirePagePermission("visitors.read");
+  const t = await getTranslations("checkinDesk");
+  const badgeT = await getTranslations("checkin");
 
   if (!user.organizationId) {
     notFound();
@@ -38,34 +41,30 @@ export default async function BadgePage({
   }
 
   const badgeData = {
-    badgeNumber: checkIn.badgeNumber || "BADGE-101",
-    visitorName: checkIn.visitor?.name || "Visitor",
-    visitorCompany: checkIn.visitor?.company || "Guest",
-    visitorTypeName: checkIn.visitor?.visitorType?.name || "Visitor",
-    badgeColor: checkIn.visitor?.visitorType?.badgeColor || "#6366f1",
-    hostName: checkIn.hostEmployee?.user?.name || "Host",
-    hostOffice: checkIn.hostEmployee?.office?.name || "Main Reception",
+    badgeNumber: checkIn.badgeNumber || checkIn.id,
+    visitorName: checkIn.visitor?.name || badgeT("visitor"),
+    visitorCompany: checkIn.visitor?.company || badgeT("guest"),
+    visitorTypeName: checkIn.visitor?.visitorType?.name || badgeT("visitor"),
+    badgeColor: checkIn.visitor?.visitorType?.badgeColor || "hsl(var(--primary))",
+    hostName: checkIn.hostEmployee?.user?.name || badgeT("host"),
+    hostOffice: checkIn.hostEmployee?.office?.name || badgeT("campusSuite"),
     photoUrl: checkIn.photoUrl || checkIn.visitor?.avatarUrl || null,
     issueDate: formatDateTime(checkIn.checkInTime),
     token: checkIn.badgeNumber || checkIn.id,
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
-      <div className="no-print flex items-center justify-between">
-        <Link
-          href="/visitors"
-          className="inline-flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-white transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to Visitors
-        </Link>
-        <span className="text-xs text-slate-500 font-mono">Badge Print View</span>
-      </div>
-
-      <div className="glass-card rounded-2xl border border-indigo-950/70 p-8 flex flex-col items-center">
+    <div className="mx-auto max-w-2xl space-y-6">
+      <PageHeader
+        title={t("badge")}
+        breadcrumbs={[
+          { label: t("visitorsBreadcrumb"), href: "/visitors" },
+          { label: t("badge") },
+        ]}
+      />
+      <Card className="flex flex-col items-center rounded-2xl p-4 sm:p-8">
         <BadgeCard data={badgeData} />
-      </div>
+      </Card>
     </div>
   );
 }

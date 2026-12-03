@@ -13,7 +13,7 @@ export default async function DeliveriesPage() {
     redirect("/forbidden");
   }
   if (!user.organizationId) {
-    return <div className="p-8 text-center text-slate-400">No organization associated with this account.</div>;
+    return <div className="p-8 text-center text-muted-foreground">No organization associated with this account.</div>;
   }
 
   const employees = await prisma.employee.findMany({

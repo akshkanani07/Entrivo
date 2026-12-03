@@ -4,7 +4,14 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Dialog";
 import { FilterBar } from "@/components/ui/Feedback";
-import { Input, Select } from "@/components/ui/FormControls";
+import { Input } from "@/components/ui/FormControls";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { Branch, DashboardRange } from "./dashboard-types";
 
 interface DashboardFiltersProps {
@@ -56,19 +63,21 @@ export function DashboardFilters({
           className="flex flex-wrap gap-1 rounded-control bg-surface-secondary/45 p-1"
         >
           {(["today", "7d", "30d", "custom"] as const).map((option) => (
-            <button
+            <Button
               key={option}
               type="button"
+              variant={range === option ? "primary" : "ghost"}
+              size="sm"
               aria-pressed={range === option}
               onClick={() => onRangeChange(option)}
-              className={`min-h-9 rounded-control px-3 text-sm font-medium motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
+              className={
                 range === option
-                  ? "bg-brand-gradient text-brand-on shadow-sm"
-                  : "text-text-muted hover:bg-surface-hover hover:text-text"
-              }`}
+                  ? "min-h-9 rounded-control px-3 text-sm font-medium"
+                  : "min-h-9 rounded-control px-3 text-sm font-medium text-text-muted hover:text-text"
+              }
             >
               {rangeLabels[option]}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -94,19 +103,22 @@ export function DashboardFilters({
         </div>
       )}
       {branches.length > 0 && (
-        <Select
-          label={t("branch")}
-          value={selectedBranch}
-          onChange={(event) => onBranchChange(event.target.value)}
-          className="sm:min-w-48"
-        >
-          <option value="ALL">{t("allBranches")}</option>
-          {branches.map((branch) => (
-            <option key={branch.id} value={branch.id}>
-              {branch.name}
-            </option>
-          ))}
-        </Select>
+        <div className="grid min-w-48 gap-1.5">
+          <span className="text-sm font-medium leading-5 text-text">{t("branch")}</span>
+          <Select value={selectedBranch} onValueChange={onBranchChange}>
+            <SelectTrigger className="h-control w-full rounded-control border border-strong bg-surface/95 px-3 text-sm text-text">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">{t("allBranches")}</SelectItem>
+              {branches.map((branch) => (
+                <SelectItem key={branch.id} value={branch.id}>
+                  {branch.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       )}
     </FilterBar>
   );

@@ -72,22 +72,22 @@ export function GroupCheckinClient({ invitationId }: { invitationId: string }) {
     }
   };
 
-  if (!group) return <p className="text-sm text-slate-400">{error || "Loading group visit…"}</p>;
+  if (!group) return <p className="text-sm text-muted-foreground">{error || "Loading group visit…"}</p>;
 
   const eligible = group.visitors.filter(
     (member) => member.status !== "CANCELLED" && member.status !== "NO_SHOW" && member.status !== "CHECKED_IN"
   );
   return (
     <div className="space-y-5">
-      <header className="glass-card rounded-2xl border border-slate-800 p-5">
-        <h1 className="text-xl font-bold text-white">Group check-in</h1>
-        <p className="mt-1 text-sm text-slate-400">
+      <header className="glass-card rounded-2xl border border-border p-5">
+        <h1 className="text-xl font-bold text-foreground">Group check-in</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           {group.visitors.length} visitors · {group.scheduledDate.slice(0, 10)} · {group.startTime}-{group.endTime} · Host: {group.hostName}
         </p>
-        <p className="mt-1 text-xs text-slate-500">{group.purpose}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{group.purpose}</p>
       </header>
-      {error && <div role="alert" className="rounded-xl border border-rose-800 bg-rose-950/60 p-3 text-sm text-rose-300">{error}</div>}
-      <div className="glass-card rounded-2xl border border-slate-800 divide-y divide-slate-800">
+      {error && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
+      <div className="glass-card rounded-2xl border border-border divide-y divide-slate-800">
         {group.visitors.map((member) => (
           <label key={member.id} className="flex items-center gap-3 p-4">
             <input
@@ -103,24 +103,24 @@ export function GroupCheckinClient({ invitationId }: { invitationId: string }) {
               }
             />
             <span className="min-w-0 flex-1">
-              <span className="block font-semibold text-white">{member.name}</span>
-              <span className="block truncate text-xs text-slate-400">{member.email} · {member.company || "Guest"}</span>
+              <span className="block font-semibold text-foreground">{member.name}</span>
+              <span className="block truncate text-xs text-muted-foreground">{member.email} · {member.company || "Guest"}</span>
             </span>
             <span className="text-right text-xs">
-              <span className="block text-slate-300">{member.status.replace("_", " ")}</span>
-              <span className={member.preRegistered ? "text-emerald-400" : "text-amber-400"}>
+              <span className="block text-muted-foreground">{member.status.replace("_", " ")}</span>
+              <span className={member.preRegistered ? "text-success" : "text-warning"}>
                 {member.preRegistered ? "Pre-registered" : member.preRegistrationStatus || "Not pre-registered"}
               </span>
-              {member.badgeNumber && <span className="block text-cyan-300">Badge {member.badgeNumber}</span>}
+              {member.badgeNumber && <span className="block text-info">Badge {member.badgeNumber}</span>}
             </span>
           </label>
         ))}
       </div>
       <div className="flex flex-wrap gap-3">
-        <button disabled={loading || selected.length === 0} onClick={() => submit(false)} className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+        <button disabled={loading || selected.length === 0} onClick={() => submit(false)} className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">
           Check in selected
         </button>
-        <button disabled={loading || !group.visitors.some((member) => member.preRegistered && eligible.some((item) => item.id === member.id))} onClick={() => submit(true)} className="rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+        <button disabled={loading || !group.visitors.some((member) => member.preRegistered && eligible.some((item) => item.id === member.id))} onClick={() => submit(true)} className="rounded-xl bg-success/10 px-4 py-2 text-sm font-semibold text-success-foreground disabled:opacity-50">
           Check in all pre-registered
         </button>
       </div>

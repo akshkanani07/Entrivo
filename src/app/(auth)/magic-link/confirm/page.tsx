@@ -4,6 +4,7 @@ import React, { useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { ShieldCheck, ArrowRight, Loader2, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
+import { AuthLayout } from "@/components/auth/AuthLayout";
 import { getRoleHomeFromSession } from "@/lib/role-home";
 
 function MagicLinkConfirmContent() {
@@ -48,20 +49,21 @@ function MagicLinkConfirmContent() {
   };
 
   return (
-    <div className="w-full max-w-md p-8 glass-card rounded-2xl border border-indigo-950/70 shadow-2xl relative select-none text-center space-y-6">
-      <div className="mx-auto w-14 h-14 rounded-2xl bg-indigo-600/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+    <AuthLayout title="Confirm workplace sign-in" subtitle="Establish a secure Entrivo workplace session.">
+    <div className="text-center space-y-6">
+      <div className="mx-auto w-14 h-14 rounded-2xl bg-primary/10 border border-primary/30 flex items-center justify-center text-primary">
         <ShieldCheck className="w-8 h-8" />
       </div>
 
       <div className="space-y-2">
-        <h1 className="text-2xl font-bold text-white tracking-tight">Confirm Workplace Sign-In</h1>
-        <p className="text-xs text-slate-400 leading-relaxed">
+        <h1 className="text-2xl font-bold text-foreground tracking-tight">Confirm Workplace Sign-In</h1>
+        <p className="text-xs text-muted-foreground leading-relaxed">
           Click the button below to confirm your login and establish a secure workplace session.
         </p>
       </div>
 
       {error && (
-        <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2 text-left">
+        <div className="p-3 rounded-xl bg-destructive border border-destructive/30 text-destructive text-xs flex items-center gap-2 text-left">
           <AlertCircle className="w-4 h-4 flex-shrink-0" />
           <span>{error}</span>
         </div>
@@ -70,7 +72,7 @@ function MagicLinkConfirmContent() {
       <button
         onClick={handleContinue}
         disabled={loading || !token}
-        className="w-full py-3.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-semibold text-sm transition-all shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2"
+        className="w-full py-3.5 px-4 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-50 text-primary-foreground font-semibold text-sm transition-all shadow-lg shadow-sm flex items-center justify-center gap-2"
       >
         {loading ? (
           <>
@@ -85,27 +87,19 @@ function MagicLinkConfirmContent() {
         )}
       </button>
 
-      <p className="text-[11px] text-slate-500">
+      <p className="text-[11px] text-muted-foreground">
         Protected by Entrivo Zero-Trust Session Telemetry
       </p>
     </div>
+    </AuthLayout>
   );
 }
 
 export default function MagicLinkConfirmPage() {
   return (
-    <div className="min-h-screen bg-[#070b14] flex flex-col justify-center items-center p-4 relative overflow-hidden select-none">
-      <Suspense
-        fallback={
-          <div className="text-slate-400 text-xs flex items-center gap-2">
-            <Loader2 className="w-4 h-4 animate-spin" />
-            Loading confirmation...
-          </div>
-        }
-      >
-        <MagicLinkConfirmContent />
-      </Suspense>
-    </div>
+    <Suspense fallback={<div className="min-h-screen bg-background" />}>
+      <MagicLinkConfirmContent />
+    </Suspense>
   );
 }
 

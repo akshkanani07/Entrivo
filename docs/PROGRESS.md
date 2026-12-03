@@ -1,3 +1,85 @@
+# Entrivo � R2.5 Legacy dark-style sweep
+
+R2.5 migrated legacy dark-era text, surface, divider, and control classes to the
+light theme's semantic tokens across app route modules and shared clients. The
+initial inventory was taken against a pre-existing dirty R2 workspace; the
+per-file inventory was emitted during the task. The enforceable after count is
+zero banned Step 0 utility patterns outside the purposeful dark-surface
+allow-list (392 source files checked by `pnpm check:theme`).
+
+The exact before/after inventory below compares committed `HEAD` to the current
+working tree. The working tree already contained R2 edits when R2.5 began, so
+HEAD totals are a repository baseline, not a claim about the dirty working-tree
+count at task start. After-sweep counts are only intentional allow-list matches;
+there are zero outside it.
+
+| Module | HEAD baseline | Current allow-list matches |
+| --- | ---: | ---: |
+| Accept terms | 14 | 0 |
+| Auth | 183 | 0 |
+| Dashboard | 1,491 | 23 |
+| Desk display | 6 | 0 |
+| Developers | 66 | 0 |
+| Error pages | 18 | 0 |
+| Feedback | 21 | 0 |
+| Forbidden | 4 | 0 |
+| Kiosk | 119 | 116 |
+| Legal | 114 | 0 |
+| Not found | 10 | 0 |
+| Offline | 11 | 0 |
+| Pass | 28 | 26 |
+| Pre-registration | 60 | 0 |
+| Self check-in | 16 | 0 |
+| Shared components | 1,390 | 110 |
+| Verify email | 25 | 0 |
+| **Total** | **3,576** | **275** |
+
+Remaining matches are scoped to kiosk (116), printed pass (26), email preview
+(23), and email template preview (110).
+
+## Route coverage
+
+The conversion covered dashboard modules for approvals, visitors, invitations
+(list, new, group, bulk, series, details), pre-registrations, check-in,
+self-check-in, badge, security, muster, deliveries, parking, meeting rooms,
+contractors, feedback, analytics, reports, notifications, audit logs,
+integrations, settings/organization, employees, documents, and desk check-ins.
+Legal pages, error/empty states, developer/help, offline, verification, and
+public self-check-in surfaces were also tokenized. Auth brand panels, kiosk
+surfaces, printed pass, email previews/templates, tenant badge branding, and
+Google's white brand tile remain documented purpose-specific exceptions.
+
+## Guardrails and verification
+
+Added `pnpm check:theme`, ESLint restrictions for legacy color utilities, and
+the raw-palette mapping table to `docs/DESIGN_SYSTEM.md`. Added
+`tests/e2e/theme-audit.spec.ts` to run axe color-contrast, detect exact text and
+surface color matches, check browser runtime errors, and capture required
+screenshots.
+
+| Check | Result |
+| --- | --- |
+| `pnpm check:theme` | PASS, 392 source files; zero non-allow-listed Step 0 class violations |
+| `pnpm check:contrast` | PASS, all 29 configured pairs |
+| `pnpm exec tsc --noEmit` | PASS |
+| `pnpm lint -- --quiet` | BLOCKED, ESLint 8.57.1 crashes in existing `react/no-unescaped-entities` processing at `WalkinForm.tsx:774` |
+| `pnpm test -- --maxWorkers=4` | PASS, 50 files and 236 tests |
+| `pnpm i18n:check` | FAIL, 90 missing/unused keys in pre-existing visitor-flow source changes |
+| `pnpm build` | BLOCKED, Prisma query-engine DLL rename returns Windows `EPERM` |
+| Playwright axe and screenshots | NOT RUN; `E2E=1` and a guarded `E2E_DATABASE_URL` are unavailable |
+
+Browser command for the guarded audit:
+
+```powershell
+$env:E2E = '1'
+$env:E2E_DATABASE_URL = 'postgresql://<user>:<password>@localhost:5432/entrivo_e2e'
+pnpm exec playwright test tests/e2e/theme-audit.spec.ts
+```
+
+Visual appearance remains unverified until the E2E audit runs and writes
+`test-results/theme-audit/*-1440.png` and `*-390.png`.
+
+---
 # Entrivo — Phase 0 Implementation Progress
 
 Tracking checklist for Phase 0 review findings closure.
@@ -227,6 +309,24 @@ collapse keys and RBAC filtering, logout offline-storage cleanup, Muster emergen
 polling/banner and offline count notices, and the existing per-route badge requests.
 The Header language picker uses the existing locale endpoint contract.
 
+Single-theme follow-up: removed the shell's stale, unhandled theme-change menu action,
+the styleguide theme switcher, and unused theme-toggle translations. Removed the
+remaining Tailwind dark variant; the shell E2E check asserts there is no theme menu
+and runs accessibility checks against the one configured application appearance.
+
+Follow-up validation on 2026-12-02:
+
+| Command | Result |
+|---|---|
+| `pnpm lint` | PASS, existing repository warnings remain. |
+| `pnpm exec tsc --noEmit` | PASS. |
+| `pnpm test --maxWorkers=4` | PASS, 47 files and 222 tests. |
+| `pnpm i18n:check` | PASS, 3 locales and 1,031 message keys. |
+| `pnpm build` | PASS, production build generated 144 static pages. |
+| `pnpm check:contrast` | BLOCKED by the existing checker expecting a missing `:root[data-theme="light"]` block. |
+| `pnpm exec playwright test tests/e2e/shell-dashboard.spec.ts` | NOT RUN; guarded E2E configuration requires `E2E=1` and a dedicated test database. |
+| Visual screenshots | NOT CAPTURED; authenticated viewport coverage requires the guarded E2E setup. |
+
 Dashboard views are extracted into presentational role views and shared dashboard
 sections. Existing endpoint URLs, query parameters, role scoping, aggregation, and
 30-second refresh remain unchanged. The one-second freshness display is isolated from
@@ -261,6 +361,386 @@ Validation:
 | `pnpm test:e2e -- tests/e2e/shell-dashboard.spec.ts` | WRITTEN, NOT RUN; requires `E2E=1`, a dedicated database URL containing `test` or `e2e`, and the seeded role setup above. |
 
 No commit was created.
+
+---
+
+# P2 Desk Pages — Fixed-Theme Redesign
+
+P2 updates the day-to-day visitor, reception, check-in, security, and muster
+surfaces. Routes, RBAC, API contracts, tenant boundaries, Prisma schema, and
+notification/email workflows were preserved. New copy is localized in English,
+Gujarati, and Hindi.
+
+## Route inventory
+
+| Route | Role(s) from navigation/page guards | Main components | Problems addressed |
+|---|---|---|---|
+| `/visitors` | SUPER_ADMIN, ORG_ADMIN, RECEPTIONIST, SECURITY_GUARD | `VisitorsClientList`, visitor server page | Dense list hierarchy, missing host/date filters and clear loading, empty, retry states. |
+| `/visitors/new` | SUPER_ADMIN, ORG_ADMIN, RECEPTIONIST; SECURITY_GUARD sees the nav item but is denied by the page guard (see risk) | `WalkinForm`, `CameraCapture`, `SignatureCanvas`, `BadgeCard` | Unstructured multi-step intake and weak inline validation, submission, and next-step feedback. |
+| `/visitors/[id]` | SUPER_ADMIN, ORG_ADMIN, RECEPTIONIST, SECURITY_GUARD | `VisitorProfileClient`, profile server page | Inconsistent profile hierarchy and missing resilient loading/error states. |
+| `/checkin` | SUPER_ADMIN, ORG_ADMIN, RECEPTIONIST, SECURITY_GUARD | `CheckinTerminalClient`, `QRScannerModal`, `BadgeCard` | Expected, pending, and active visitor work lacked consistent filters, responsive presentation, and touch-friendly actions. |
+| `/desk/self-checkins` | SUPER_ADMIN, ORG_ADMIN, RECEPTIONIST, SECURITY_GUARD, EMPLOYEE | `SelfCheckinQueueClient` | Queue lacked clear priority, refresh/retry, empty/error/loading states, and consistently large actions. |
+| `/badge/[id]` | SUPER_ADMIN, ORG_ADMIN, RECEPTIONIST, SECURITY_GUARD (`visitors.read`) | `BadgeCard`, badge server page | Legacy badge styling and a sample fallback could produce misleading badge content. |
+| `/security` | SUPER_ADMIN, ORG_ADMIN, SECURITY_GUARD | `SecurityGateClient` | Watchlist and activity views/forms needed consistent visual hierarchy, validation, and error states. |
+| `/muster`, `/muster/history`, `/muster/points`, `/muster/events/[id]` | Muster view is available to SUPER_ADMIN, ORG_ADMIN, RECEPTIONIST, SECURITY_GUARD; point/event actions retain their existing narrower capability checks | `MusterLiveClient`, `MusterHistoryClient`, `MusterPointsClient`, `MusterRollCallClient`, `MusterOfflinePanel` | Emergency, history, and point-management views needed semantic styling, loading/error recovery, and consistent controls. |
+
+Expected visitor search and check-in/out remain in `/checkin`; there is no
+separate expected-visitors route in this desk scope. All target route surfaces
+already existed, so no new route was required.
+
+## Implementation
+
+- Applied the fixed Ink & Mist semantic tokens and shared UI primitives across
+  the desk routes; status remains understandable without relying on color.
+- Added consistent page headers, KPI/priority summaries, responsive filters,
+  visitor quick views, and empty/loading/error states with retry where
+  appropriate.
+- Added Zod-backed inline validation and submission feedback to walk-in and
+  blacklist forms. Existing API payloads and actions are unchanged.
+- Preserved one-tap check-in/out behavior, scanner/camera/signature workflows,
+  approval behavior, and badge issuance; no email or notification workflow was
+  changed.
+- Added `tests/e2e/desk-workflows.spec.ts` for visitor search/date filtering,
+  check-in/out, and walk-in approval UI. Action requests are intercepted in
+  these specs, so they do not establish backend persistence or email delivery.
+- Added loading/error boundaries for visitor, check-in, security, and muster
+  views. Updated shared badge, camera, signature, scanner, table, status, and
+  feedback components.
+
+## Contrast checker and tokens
+
+`scripts/check-contrast.ts` now reads the active fixed-theme tokens and
+Tailwind semantic mappings. It checks normal text at 4.5:1 and UI boundaries
+and focus indicators at 3:1; thresholds were not lowered.
+
+Token changes:
+
+- Added `--link` (`243 75% 40%` for the root token set and `243 100% 76%` for
+  the active fixed theme) and mapped it as Tailwind `text-link`.
+- Raised active destructive lightness from `350 89% 60%` to `350 89% 62%` to
+  bring danger-chip text above 4.5:1.
+- Set active success, warning, info, and destructive foregrounds to
+  `220 43% 5%` for readable solid status chips.
+- Raised active border/input lightness from `215 25% 27%` to `215 25% 44%`
+  and focus ring from `243 75% 59%` to `243 100% 76%`.
+- Removed the stale `.dark` sidebar override and Tailwind `darkMode` setting.
+
+`pnpm check:contrast` output (all 26 pairs passed):
+
+| Pair | Ratio | Required | Result |
+|---|---:|---:|---|
+| Body text / page | 18.83:1 | 4.5:1 | PASS |
+| Text / card | 17.08:1 | 4.5:1 | PASS |
+| Text / popover | 17.08:1 | 4.5:1 | PASS |
+| Muted text / card | 6.97:1 | 4.5:1 | PASS |
+| Placeholder / input surface | 7.69:1 | 4.5:1 | PASS |
+| Primary button text / primary | 6.18:1 | 4.5:1 | PASS |
+| Secondary button text / secondary | 15.89:1 | 4.5:1 | PASS |
+| Destructive button text / destructive | 5.59:1 | 4.5:1 | PASS |
+| Success status text / card | 6.90:1 | 4.5:1 | PASS |
+| Warning status text / card | 8.38:1 | 4.5:1 | PASS |
+| Danger status text / card | 5.07:1 | 4.5:1 | PASS |
+| Info status text / card | 7.37:1 | 4.5:1 | PASS |
+| Success status chip / tinted surface | 5.97:1 | 4.5:1 | PASS |
+| Warning status chip / tinted surface | 7.16:1 | 4.5:1 | PASS |
+| Danger status chip / tinted surface | 4.62:1 | 4.5:1 | PASS |
+| Info status chip / tinted surface | 6.32:1 | 4.5:1 | PASS |
+| Success chip text / success | 7.60:1 | 4.5:1 | PASS |
+| Warning chip text / warning | 9.24:1 | 4.5:1 | PASS |
+| Danger chip text / destructive | 5.59:1 | 4.5:1 | PASS |
+| Info chip text / info | 8.13:1 | 4.5:1 | PASS |
+| Link / card | 5.87:1 | 4.5:1 | PASS |
+| Focus ring / page | 6.47:1 | 3.0:1 | PASS |
+| Focus ring / card | 5.87:1 | 3.0:1 | PASS |
+| Border / page | 3.66:1 | 3.0:1 | PASS |
+| Border / card | 3.32:1 | 3.0:1 | PASS |
+| Input boundary / card | 3.32:1 | 3.0:1 | PASS |
+
+## Validation
+
+| Check | Result |
+|---|---|
+| `pnpm lint` | PASS, 0 errors and 358 warnings. |
+| Focused ESLint on final TypeScript fixes | PASS. |
+| `pnpm exec tsc --noEmit` | PASS. |
+| `pnpm test --maxWorkers=4` | PASS, 47 files and 222 tests on the final rerun. Earlier runs during concurrent build/type/lint work hit 5-second timeouts in unrelated calendar, notification, and TOTP tests. |
+| `pnpm i18n:check` | PASS, 3 locales and 1,680 message keys. |
+| `pnpm check:contrast` | PASS, all 26 pairs above passed. |
+| `pnpm build` | PASS, production build generated 144 static pages. |
+| `git diff --check` | PASS. |
+| `pnpm exec playwright test tests/e2e/desk-workflows.spec.ts` | NOT RUN: `E2E=1` is disabled and `E2E_DATABASE_URL` is not configured. |
+
+To run the guarded browser specs, configure a dedicated PostgreSQL database
+whose database name contains `test` or `e2e`; never point this at a real
+database:
+
+```powershell
+$env:E2E = '1'
+$env:E2E_DATABASE_URL = 'postgresql://<user>:<password>@localhost:5432/entrivo_e2e'
+pnpm exec playwright test tests/e2e/desk-workflows.spec.ts
+```
+
+## Follow-ups and risks
+
+- `/visitors/new` retains the pre-existing permission mismatch: navigation uses
+  `walkin.create`, while the page requires `visitors.write`. RBAC was explicitly
+  left unchanged.
+- Browser responsiveness, accessibility, and actual API persistence/email
+  delivery were not verified in this phase because the guarded E2E database is
+  unavailable.
+- P2 is complete. P3 auth/public pages were not started.
+
+---
+
+# Dashboard shell layout revision
+
+Updated the dashboard shell from a full-height flat sidebar composition to a
+framed enterprise SaaS layout:
+
+- Floating 248px desktop sidebar with a 72px collapsed rail and semantic card
+  surface.
+- 56px inset topbar with the same rounded panel, border, and backdrop recipe.
+- 260px shell offset, with a 84px collapsed offset.
+- Wider 1600px content canvas with tighter mobile and desktop gutters.
+- Dashboard filter toolbar presented as a contained shared surface.
+- Sidebar section controls and dashboard range filters use shared shadcn
+  Button primitives.
+
+Validation for this layout-only pass:
+
+| Check | Result |
+|---|---|
+| Focused dashboard layout ESLint | PASS |
+| `pnpm exec tsc --noEmit` | PASS |
+| `pnpm i18n:check` | PASS, 3 locales and 1,680 keys |
+| `pnpm check:contrast` | PASS, all 26 pairs |
+| `git diff --check` | PASS |
+
+No routes, permissions, APIs, Prisma models, or notification workflows changed.
+
+---
+
+# R2 Enterprise dashboard, auth and overlay polish
+
+R2 completes the shell/dashboard defect pass and consolidates overlay/auth
+surfaces without changing routes, RBAC, APIs, Prisma schema or auth workflows.
+
+## Defect fixes
+
+- Removed the desktop/mobile shell wrappers that could preserve extra viewport
+  height. The dashboard content area now has no forced `min-h-screen` wrapper;
+  260px/76px offsets remain a single `--shell-offset` contract.
+- Replaced raw dashboard telemetry chips with a `System status` pill backed by
+  the existing `systemHealth` data and a shadcn Popover.
+- Rebuilt organization setup as a right-rail card with a real shadcn Progress
+  component, incomplete-step links, completed-step collapse and 100% hide rule.
+- Replaced dashboard card-in-card filters with one inline toolbar.
+- Added shadcn ScrollArea to the fixed-sidebar scroll region.
+- Rebuilt topbar language, New and avatar menus with fixed-width anchored
+  Radix DropdownMenu content and 40px ghost icon controls.
+- Moved attention, approvals, setup, quick actions and system status into a
+  responsive dashboard right rail.
+- Replaced KPI cards with 112-120px compact cards, semantic icon chips,
+  28-32px tabular values and neutral volume delta semantics.
+
+## Auth
+
+Added shared [AuthLayout](C:/Entrivo/src/components/auth/AuthLayout.tsx) usage
+for forgot password, change password, reset password, magic-link confirmation
+and verify-email routes. Login/register retain their existing authentication
+logic and R1 light styling. Other auth routes remain isolated at their existing
+route contracts.
+
+## Overlay inventory
+
+R2 scope contains no native `<select>` elements in the shell, dashboard filters,
+auth routes or P2 desk routes. A no-restricted-syntax lint warning now flags
+native selects for future module phases.
+
+Remaining native `<select>`/custom-select inventory outside R2 scope:
+
+- `src/app/self-checkin/SelfCheckinClient.tsx`
+- `src/app/preregister/[token]/PreRegistrationWizard.tsx`
+- `src/app/kiosk/KioskClientView.tsx`
+- `src/components/meeting-rooms/MeetingRoomsManager.tsx`
+- `src/components/reports/ReportsClient.tsx`
+- `src/components/notifications/TemplatesManager.tsx`
+- `src/components/notifications/DeliveryLogClient.tsx`
+- `src/components/ui/FormControls.tsx`
+- `src/components/integrations/IntegrationsManager.tsx`
+- `src/components/employees/EmployeesManager.tsx`
+- `src/components/documents/DocumentsClient.tsx`
+- `src/components/audit/AuditLogsClient.tsx`
+- Invitation, settings, notification, self-check-in points, feedback,
+  preregistration, delivery, parking and analytics dashboard modules.
+
+The `/style-guide` route now demonstrates Popover, DropdownMenu, Progress and
+ScrollArea alongside the existing component states.
+
+## Validation
+
+| Check | Result |
+|---|---|
+| `pnpm lint` | PASS, 0 errors; repository warns in 421 existing/touched build areas |
+| `pnpm exec tsc --noEmit` | PASS |
+| `pnpm test --maxWorkers=4` | PASS, 48 files and 226 tests |
+| `pnpm i18n:check` | PASS, 3 locales and 1,722 keys |
+| `pnpm check:contrast` | PASS, all 29 pairs |
+| `pnpm exec next build` | PASS |
+| `git diff --check` | PASS |
+| Playwright R2 specs | NOT RUN; `E2E=1` and guarded `E2E_DATABASE_URL` are unavailable |
+| Screenshots | NOT CAPTURED |
+
+Guarded command:
+
+```powershell
+$env:E2E = '1'
+$env:E2E_DATABASE_URL = 'postgresql://<user>:<password>@localhost:5432/entrivo_e2e'
+pnpm exec playwright test tests/e2e/shell-dashboard.spec.ts
+```
+
+## Risks
+
+- Full visual verification remains blocked by the guarded database.
+- System telemetry visibility was not expanded or reduced; existing
+  `systemHealth` RBAC visibility is unchanged.
+- Login/register received R1 theme corrections but are not yet rewritten to
+  consume every shared AuthLayout slot; R2 left their working auth logic intact.
+- Native select cleanup outside R2 scope is intentionally deferred to R3-R8.
+
+---
+
+# R1 Light theme reset — Vizitor-inspired rebuild
+
+Replaced the former fixed dark shell and dashboard appearance with a single
+Entrivo light theme. The orange accent, white surfaces, navy auth panel, and
+dashboard shell preserve all existing behavior and routes.
+
+## Discovery
+
+| Area | File | Root issue / result |
+|---|---|---|
+| Global tokens | `src/app/globals.css` | Replaced fixed dark/temporary scope values with light page/card/navy/orange semantic tokens. |
+| Tailwind mapping | `tailwind.config.ts` | Added primary hover/active/soft, navy, divider, and semantic soft-fg mappings. |
+| Layout shell | `src/components/layout/DashboardShell.tsx` | Replaced independent offsets with `--shell-offset`; expanded 260px, collapsed 76px. |
+| Sidebar | `src/components/layout/Sidebar.tsx` | Converted to a white right-divider sidebar with active soft-orange tint and start accent. |
+| Topbar | `src/components/layout/Header.tsx` | Replaced full-screen language Dialog with a fixed-width Radix dropdown menu aligned to the trigger. |
+| Dashboard | `src/components/dashboard/DashboardClient.tsx`, `DashboardRoleViews.tsx`, `DashboardFilters.tsx` | Uses semantic light cards and keeps existing real data and filters. |
+| KPI | `src/components/ui/StatCard.tsx`, `src/components/dashboard/KpiCard.tsx` | Real delta/sparkline formatting remains; no fake source is rendered. |
+| Shared controls | `src/components/ui/{Button,Card,input,select,textarea,Dropdown,Badge,Dialog,Feedback}.tsx` | Semantic light radii, heights, boundaries, focus rings, and shared menu primitives. |
+| Auth | `src/app/(auth)/login/page.tsx`, `register/page.tsx`, forgot/reset/change/magic pages | Login/register use navy + light form panels; reset family uses light card surfaces. |
+| Contrast | `scripts/check-contrast.ts` | Reads only the active light `:root` block and verifies text, controls, chips, sidebar, borders, and navy text. |
+
+## Root causes
+
+- The language menu stretched because [Header.tsx](C:/Entrivo/src/components/layout/Header.tsx:296)
+  rendered language choices in a custom full-screen `Dialog`. It now uses
+  `DropdownMenuContent align="end" className="w-[192px]"`.
+- The previous shell offset used mismatched 260/84px values while the sidebar
+  used 248/72px. R1 now uses one 260/76px CSS variable contract.
+- The app root and legacy scope applied `.legacy-dark`; both now use the fixed
+  light `:root` appearance.
+
+## Token reset
+
+| Old | New |
+|---|---|
+| Indigo primary | Warm orange primary, HSL `24 95% 38%`, dark enough for 4.93:1 white text |
+| Dark slate page | Light neutral page, HSL `210 20% 98%` |
+| Dark card | Pure white card |
+| Indigo focus/ring | Orange focus ring |
+| Legacy dark sidebar | White sidebar with orange soft active state |
+| Dark auth panel | Navy local brand panel, HSL `222 47% 11%` |
+| Low-contrast temporary borders | Interactive/input boundary HSL `214 20% 58%` and lighter divider |
+
+## Validation
+
+| Check | Result |
+|---|---|
+| Touched R1 ESLint | PASS, no R1 errors; login/register existing catch warnings were corrected to unknown |
+| `pnpm exec tsc --noEmit` | PASS |
+| `pnpm i18n:check` | PASS, 3 locales and 1,683 keys |
+| `pnpm check:contrast` | PASS, all 29 text/control/status/sidebar/navy pairs |
+| Focused R1 unit tests | PASS, 2 files and 7 tests |
+| Full `pnpm test --maxWorkers=4` | 224 of 226 passed; calendar OAuth and notification fallback hit existing 5-second timeouts |
+| `pnpm exec next build` | PASS |
+| `git diff --check` | PASS |
+| Playwright R1 dashboard/auth specs | NOT RUN; no guarded E2E database or `E2E=1` |
+
+Run guarded browser verification with:
+
+```powershell
+$env:E2E = '1'
+$env:E2E_DATABASE_URL = 'postgresql://<user>:<password>@localhost:5432/entrivo_e2e'
+pnpm exec playwright test tests/e2e/shell-dashboard.spec.ts
+```
+
+No screenshots or browser pass is claimed.
+
+## Remaining
+
+- P2/P3/P4/P5/P6/P7/P8/P9 broad page sweeps are intentionally separate phases.
+- Auth family layout logic is unchanged; only theme/layout surfaces were migrated.
+- Full browser and screenshot verification remains blocked on the guarded test database.
+
+---
+
+# P1.5 Dashboard Premium Polish
+
+Fixed the dashboard shell and home layout contract without changing routes,
+permissions, APIs, Prisma schema, tenant isolation, or notification workflows.
+
+## A-I closeout
+
+| Section | Status | Evidence |
+|---|---|---|
+| A. Layout contract | Done | `DashboardShell.tsx` defines one `--shell-offset` for expanded/collapsed desktop content; `Sidebar.tsx` uses logical `start-3` placement; main has `scroll-mt-20`. |
+| B. Borders and elevation | Done | Topbar, sidebar, filter, and card surfaces use semantic card/muted/border tokens; no new bright outline or one-off surface color was introduced. |
+| C. Sidebar | Done | Active routes use semantic accent tint plus a left/start indicator; sidebar state is pre-paint initialized with `useLayoutEffect`; nested routes and mobile More remain intact. |
+| D. Topbar | Done | Shared Dropdown, notification badge, command search, date chip, avatar, and mobile menu controls remain aligned; notification counts use 99+ and a localized accessible unread label. |
+| E. Page header and filters | Done | Header remains a semantic h1 plus subtitle/actions; auto-refresh/paused state is explicit; Branch uses the shared Radix Select. |
+| F. KPI cards | Done | Added truthful absolute/none-change delta formatting and >=3 distinct-point sparkline rules; KpiCard uses real metric values only. |
+| G. Below-fold dashboard | Partially | Existing lists, charts, setup, and alert sections retain their real-data behavior; no browser pass was available to verify all empty/error layouts. |
+| H. Typography and motion | Done | Tabular numerals, semantic text, shared 12/14px patterns, 150-200ms motion-safe transitions, and reduced-motion-safe refresh/sparkline behavior are retained. |
+| I. Accessibility | Partially | Landmarks, focus rings, aria-current, skip link, localized labels, and keyboard Dropdown/Select behavior remain; full Playwright/axe verification is pending the guarded E2E database. |
+
+## P1.5 implementation
+
+- Added `src/lib/dashboard/metric-format.ts` for honest zero/tiny/equal delta
+  formatting and sparkline visibility.
+- Added `src/lib/dashboard/notification-format.ts` for safe notification count
+  formatting and 99+ caps.
+- Updated KPI, freshness, Branch filter, sidebar, topbar notification, and unit
+  test behavior.
+- Extended `tests/e2e/shell-dashboard.spec.ts` with desktop overlap, collapsed
+  sidebar, horizontal-scroll, and Branch keyboard checks.
+- No standalone topbar checkmark was found in the current Header; no artificial
+  checkmark action was added.
+
+## P1.5 validation
+
+| Check | Result |
+|---|---|
+| Touched-file ESLint | PASS |
+| `pnpm lint` | PASS, 0 errors and 358 existing warnings |
+| `pnpm exec tsc --noEmit` | PASS |
+| `pnpm test --maxWorkers=4` | PASS, 48 files and 226 tests |
+| `pnpm i18n:check` | PASS, 3 locales and 1,685 keys |
+| `pnpm check:contrast` | PASS, all 26 pairs |
+| `pnpm exec next build` | PASS |
+| `git diff --check` | PASS |
+| Playwright dashboard specs | NOT RUN; `E2E=1` and `E2E_DATABASE_URL` are not configured |
+| Screenshots 360/768/1280/1920 | NOT CAPTURED; guarded browser environment is unavailable |
+
+Run command when the guarded test database is available:
+
+```powershell
+$env:E2E = '1'
+$env:E2E_DATABASE_URL = 'postgresql://<user>:<password>@localhost:5432/entrivo_e2e'
+pnpm exec playwright test tests/e2e/shell-dashboard.spec.ts
+```
+
+No screenshot or browser pass is claimed.
 
 ---
 

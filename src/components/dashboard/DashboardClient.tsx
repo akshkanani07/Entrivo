@@ -129,7 +129,11 @@ export function DashboardClient({ branches, userRole, userId, userName }: Dashbo
         className="space-y-5"
         actions={
           <>
-            <DashboardFreshness lastUpdatedAt={lastUpdatedAt} hasRefreshError={hasRefreshError} />
+            <DashboardFreshness
+              lastUpdatedAt={lastUpdatedAt}
+              hasRefreshError={hasRefreshError}
+              isPaused={!autoRefresh}
+            />
             <Button
               type="button"
               variant="secondary"

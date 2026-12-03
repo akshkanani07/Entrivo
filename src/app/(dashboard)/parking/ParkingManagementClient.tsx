@@ -283,151 +283,151 @@ export function ParkingManagementClient({
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-white">Parking & Vehicles</h1>
-          <p className="mt-1 text-xs text-slate-400">Manage capacity, visitor assignments, gate entry and exit, and contractor permits.</p>
+          <h1 className="text-2xl font-extrabold text-foreground">Parking & Vehicles</h1>
+          <p className="mt-1 text-xs text-muted-foreground">Manage capacity, visitor assignments, gate entry and exit, and contractor permits.</p>
         </div>
         <div className="flex gap-2">
           {canExport && (
             <>
-              <a href="/api/parking/report" className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-200">Export utilization CSV</a>
-              <a href="/api/parking/report?format=excel" className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-200">Export XLSX</a>
+              <a href="/api/parking/report" className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-muted-foreground">Export utilization CSV</a>
+              <a href="/api/parking/report?format=excel" className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-muted-foreground">Export XLSX</a>
             </>
           )}
-          <button type="button" onClick={() => void load()} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white">Refresh</button>
+          <button type="button" onClick={() => void load()} className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground">Refresh</button>
         </div>
       </header>
 
-      {error && <p role="alert" className="rounded-lg border border-rose-800 bg-rose-950/30 p-3 text-sm text-rose-300">{error}</p>}
-      {loading && <p className="text-xs text-slate-400">Loading parking data...</p>}
+      {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
+      {loading && <p className="text-xs text-muted-foreground">Loading parking data...</p>}
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {availability.totals.map((item) => (
-          <div key={`${item.lotId}-${item.type}`} className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-            <p className="text-xs text-slate-400">{item.officeName} / {item.lotName} - {item.type}</p>
-            <p className="mt-1 text-xl font-bold text-white">{item.available} <span className="text-sm font-normal text-slate-400">free / {item.total}</span></p>
-            <div className="mt-2 h-1.5 rounded bg-slate-800"><div className="h-full rounded bg-indigo-500" style={{ width: `${item.occupancyPercent}%` }} /></div>
-            {item.occupancyPercent >= 90 && <p className="mt-2 text-[11px] text-amber-300">Capacity warning: {item.occupancyPercent}% occupied</p>}
+          <div key={`${item.lotId}-${item.type}`} className="rounded-xl border border-border bg-card/70 p-4">
+            <p className="text-xs text-muted-foreground">{item.officeName} / {item.lotName} - {item.type}</p>
+            <p className="mt-1 text-xl font-bold text-foreground">{item.available} <span className="text-sm font-normal text-muted-foreground">free / {item.total}</span></p>
+            <div className="mt-2 h-1.5 rounded bg-muted"><div className="h-full rounded bg-primary/100" style={{ width: `${item.occupancyPercent}%` }} /></div>
+            {item.occupancyPercent >= 90 && <p className="mt-2 text-[11px] text-warning">Capacity warning: {item.occupancyPercent}% occupied</p>}
           </div>
         ))}
-        {!availability.totals.length && !loading && <p className="text-xs text-slate-500">No active parking capacity configured.</p>}
+        {!availability.totals.length && !loading && <p className="text-xs text-muted-foreground">No active parking capacity configured.</p>}
       </section>
 
       {canManage && (
         <section className="grid gap-4 lg:grid-cols-2">
-          <form onSubmit={createLot} className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-            <h2 className="text-sm font-bold text-white">Create parking lot</h2>
-            <select required value={officeId} onChange={(event) => setOfficeId(event.target.value)} className="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-white">
+          <form onSubmit={createLot} className="space-y-3 rounded-xl border border-border bg-card/70 p-4">
+            <h2 className="text-sm font-bold text-foreground">Create parking lot</h2>
+            <select required value={officeId} onChange={(event) => setOfficeId(event.target.value)} className="w-full rounded-lg border border-border bg-card p-2 text-xs text-foreground">
               <option value="">Select office</option>
               {offices.map((office) => <option key={office.id} value={office.id}>{office.label}</option>)}
             </select>
-            <input required maxLength={120} value={lotName} onChange={(event) => setLotName(event.target.value)} placeholder="Lot name" className="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-white" />
-            <button disabled={!offices.length} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Create lot</button>
+            <input required maxLength={120} value={lotName} onChange={(event) => setLotName(event.target.value)} placeholder="Lot name" className="w-full rounded-lg border border-border bg-card p-2 text-xs text-foreground" />
+            <button disabled={!offices.length} className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground disabled:opacity-50">Create lot</button>
           </form>
 
-          <form onSubmit={createSlots} className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-            <h2 className="text-sm font-bold text-white">Bulk-create slots</h2>
-            <select required value={selectedLotId} onChange={(event) => setSelectedLotId(event.target.value)} className="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-white">
+          <form onSubmit={createSlots} className="space-y-3 rounded-xl border border-border bg-card/70 p-4">
+            <h2 className="text-sm font-bold text-foreground">Bulk-create slots</h2>
+            <select required value={selectedLotId} onChange={(event) => setSelectedLotId(event.target.value)} className="w-full rounded-lg border border-border bg-card p-2 text-xs text-foreground">
               <option value="">Select lot</option>
               {lots.map((lot) => <option key={lot.id} value={lot.id}>{lot.name} / {lot.office.name}</option>)}
             </select>
             <div className="grid grid-cols-2 gap-2">
-              <input value={slotPrefix} maxLength={20} onChange={(event) => setSlotPrefix(event.target.value)} aria-label="Slot prefix" className="rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-white" />
-              <select value={slotType} onChange={(event) => setSlotType(event.target.value)} className="rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-white">
+              <input value={slotPrefix} maxLength={20} onChange={(event) => setSlotPrefix(event.target.value)} aria-label="Slot prefix" className="rounded-lg border border-border bg-card p-2 text-xs text-foreground" />
+              <select value={slotType} onChange={(event) => setSlotType(event.target.value)} className="rounded-lg border border-border bg-card p-2 text-xs text-foreground">
                 {["CAR", "BIKE", "EV", "ACCESSIBLE", "RESERVED", "VIP"].map((type) => <option key={type}>{type}</option>)}
               </select>
-              <input type="number" min={1} value={slotStart} onChange={(event) => setSlotStart(event.target.value)} aria-label="First slot number" className="rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-white" />
-              <input type="number" min={1} value={slotEnd} onChange={(event) => setSlotEnd(event.target.value)} aria-label="Last slot number" className="rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-white" />
+              <input type="number" min={1} value={slotStart} onChange={(event) => setSlotStart(event.target.value)} aria-label="First slot number" className="rounded-lg border border-border bg-card p-2 text-xs text-foreground" />
+              <input type="number" min={1} value={slotEnd} onChange={(event) => setSlotEnd(event.target.value)} aria-label="Last slot number" className="rounded-lg border border-border bg-card p-2 text-xs text-foreground" />
             </div>
-            <label className="flex items-center gap-2 text-xs text-slate-400">Number padding
-              <input type="number" min={1} max={4} value={slotPadding} onChange={(event) => setSlotPadding(event.target.value)} className="w-16 rounded border border-slate-700 bg-slate-900 p-1 text-white" />
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">Number padding
+              <input type="number" min={1} max={4} value={slotPadding} onChange={(event) => setSlotPadding(event.target.value)} className="w-16 rounded border border-border bg-card p-1 text-foreground" />
             </label>
-            <button disabled={!lots.length} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Create range</button>
+            <button disabled={!lots.length} className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground disabled:opacity-50">Create range</button>
           </form>
         </section>
       )}
 
       <section className="grid gap-4 xl:grid-cols-2">
-        <form onSubmit={submitAssignment} className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-          <h2 className="text-sm font-bold text-white">Assign a visitor parking slot</h2>
-          <select required value={assignmentVehicleId} onChange={(event) => { setAssignmentVehicleId(event.target.value); setAssignmentTarget(""); }} className="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-white">
+        <form onSubmit={submitAssignment} className="space-y-3 rounded-xl border border-border bg-card/70 p-4">
+          <h2 className="text-sm font-bold text-foreground">Assign a visitor parking slot</h2>
+          <select required value={assignmentVehicleId} onChange={(event) => { setAssignmentVehicleId(event.target.value); setAssignmentTarget(""); }} className="w-full rounded-lg border border-border bg-card p-2 text-xs text-foreground">
             <option value="">Select vehicle / visitor</option>
             {vehicles.map((vehicle) => <option key={vehicle.id} value={vehicle.id}>{vehicle.plateDisplay} - {vehicle.visitor?.name ?? "Contractor"} ({vehicle.type})</option>)}
           </select>
-          <select required value={assignmentTarget} onChange={(event) => setAssignmentTarget(event.target.value)} className="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-white">
+          <select required value={assignmentTarget} onChange={(event) => setAssignmentTarget(event.target.value)} className="w-full rounded-lg border border-border bg-card p-2 text-xs text-foreground">
             <option value="">Select active check-in or invitation</option>
             {vehicleTargets.map((target) => <option key={target.id} value={target.id}>{target.label}</option>)}
           </select>
-          <select value={assignmentSlotId} onChange={(event) => setAssignmentSlotId(event.target.value)} className="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-white">
+          <select value={assignmentSlotId} onChange={(event) => setAssignmentSlotId(event.target.value)} className="w-full rounded-lg border border-border bg-card p-2 text-xs text-foreground">
             <option value="">Auto-assign compatible available slot</option>
             {availableSlots.map((slot) => <option key={slot.id} value={slot.id}>{slot.lotName} / {slot.code} ({slot.type})</option>)}
           </select>
           <div className="grid grid-cols-2 gap-2">
-            <label className="text-[11px] text-slate-400">From<input required type="datetime-local" value={reservationFrom} onChange={(event) => setReservationFrom(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-white" /></label>
-            <label className="text-[11px] text-slate-400">Until<input required type="datetime-local" value={reservationUntil} onChange={(event) => setReservationUntil(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-white" /></label>
+            <label className="text-[11px] text-muted-foreground">From<input required type="datetime-local" value={reservationFrom} onChange={(event) => setReservationFrom(event.target.value)} className="mt-1 w-full rounded-lg border border-border bg-card p-2 text-xs text-foreground" /></label>
+            <label className="text-[11px] text-muted-foreground">Until<input required type="datetime-local" value={reservationUntil} onChange={(event) => setReservationUntil(event.target.value)} className="mt-1 w-full rounded-lg border border-border bg-card p-2 text-xs text-foreground" /></label>
           </div>
-          <button disabled={!vehicles.length} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Assign / auto-assign</button>
+          <button disabled={!vehicles.length} className="rounded-lg bg-success/10 px-3 py-2 text-xs font-bold text-success-foreground disabled:opacity-50">Assign / auto-assign</button>
         </form>
 
-        <form onSubmit={submitGateEvent} className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-          <h2 className="text-sm font-bold text-white">Gate entry / exit</h2>
+        <form onSubmit={submitGateEvent} className="space-y-3 rounded-xl border border-border bg-card/70 p-4">
+          <h2 className="text-sm font-bold text-foreground">Gate entry / exit</h2>
           <div className="flex gap-2">
             {(["ENTRY", "EXIT"] as const).map((type) => (
-              <button type="button" key={type} onClick={() => setGateType(type)} className={`rounded-lg px-3 py-2 text-xs font-semibold ${gateType === type ? "bg-indigo-600 text-white" : "bg-slate-800 text-slate-300"}`}>{type}</button>
+              <button type="button" key={type} onClick={() => setGateType(type)} className={`rounded-lg px-3 py-2 text-xs font-semibold ${gateType === type ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{type}</button>
             ))}
           </div>
-          <input required maxLength={24} autoComplete="off" value={gatePlate} onChange={(event) => setGatePlate(event.target.value)} placeholder="Vehicle plate" className="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-white" />
-          <label className="flex items-center gap-2 text-xs text-slate-400"><input type="checkbox" checked={foreignPlate} onChange={(event) => setForeignPlate(event.target.checked)} />Other or foreign plate</label>
-          <input maxLength={80} value={gateName} onChange={(event) => setGateName(event.target.value)} placeholder="Gate (optional)" className="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-white" />
-          <button className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white">Record {gateType.toLowerCase()}</button>
+          <input required maxLength={24} autoComplete="off" value={gatePlate} onChange={(event) => setGatePlate(event.target.value)} placeholder="Vehicle plate" className="w-full rounded-lg border border-border bg-card p-2 text-xs text-foreground" />
+          <label className="flex items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={foreignPlate} onChange={(event) => setForeignPlate(event.target.checked)} />Other or foreign plate</label>
+          <input maxLength={80} value={gateName} onChange={(event) => setGateName(event.target.value)} placeholder="Gate (optional)" className="w-full rounded-lg border border-border bg-card p-2 text-xs text-foreground" />
+          <button className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground">Record {gateType.toLowerCase()}</button>
         </form>
       </section>
 
       {canManage && (
-        <form onSubmit={submitPermit} className="grid gap-3 rounded-xl border border-slate-800 bg-slate-950/70 p-4 md:grid-cols-4 md:items-end">
-          <div className="md:col-span-4"><h2 className="text-sm font-bold text-white">Long-term contractor permit</h2></div>
-          <select required value={permitVehicleId} onChange={(event) => setPermitVehicleId(event.target.value)} className="rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-white">
+        <form onSubmit={submitPermit} className="grid gap-3 rounded-xl border border-border bg-card/70 p-4 md:grid-cols-4 md:items-end">
+          <div className="md:col-span-4"><h2 className="text-sm font-bold text-foreground">Long-term contractor permit</h2></div>
+          <select required value={permitVehicleId} onChange={(event) => setPermitVehicleId(event.target.value)} className="rounded-lg border border-border bg-card p-2 text-xs text-foreground">
             <option value="">Select registered vehicle</option>
             {vehicles.map((vehicle) => <option key={vehicle.id} value={vehicle.id}>{vehicle.plateDisplay} - {vehicle.visitor?.name ?? "Contractor"}</option>)}
           </select>
-          <input required type="datetime-local" value={permitFrom} onChange={(event) => setPermitFrom(event.target.value)} className="rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-white" />
-          <input required type="datetime-local" value={permitUntil} onChange={(event) => setPermitUntil(event.target.value)} className="rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-white" />
-          <button className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white">Create permit</button>
+          <input required type="datetime-local" value={permitFrom} onChange={(event) => setPermitFrom(event.target.value)} className="rounded-lg border border-border bg-card p-2 text-xs text-foreground" />
+          <input required type="datetime-local" value={permitUntil} onChange={(event) => setPermitUntil(event.target.value)} className="rounded-lg border border-border bg-card p-2 text-xs text-foreground" />
+          <button className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground">Create permit</button>
         </form>
       )}
 
       <section className="grid gap-4 xl:grid-cols-2">
-        <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-          <h2 className="text-sm font-bold text-white">Parking lots and slots</h2>
+        <div className="space-y-3 rounded-xl border border-border bg-card/70 p-4">
+          <h2 className="text-sm font-bold text-foreground">Parking lots and slots</h2>
           {lots.map((lot) => (
-            <div key={lot.id} className="rounded-lg border border-slate-800 p-3">
+            <div key={lot.id} className="rounded-lg border border-border p-3">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-white">{lot.name} <span className="text-slate-400">/ {lot.office.name}</span></p>
-                {canManage && <button type="button" onClick={() => void toggleLot(lot)} className="text-[11px] text-indigo-300">{lot.isActive ? "Deactivate lot" : "Activate lot"}</button>}
+                <p className="text-xs font-semibold text-foreground">{lot.name} <span className="text-muted-foreground">/ {lot.office.name}</span></p>
+                {canManage && <button type="button" onClick={() => void toggleLot(lot)} className="text-[11px] text-primary">{lot.isActive ? "Deactivate lot" : "Activate lot"}</button>}
               </div>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {lot.slots.map((slot) => (
-                  <button type="button" key={slot.id} disabled={!canManage} onClick={() => void toggleSlot(slot)} title={slot.isActive ? "Deactivate slot" : "Activate slot"} className={`rounded border px-2 py-1 text-[10px] ${slot.isActive ? "border-slate-700 text-slate-300" : "border-rose-900 text-rose-300"}`}>
+                  <button type="button" key={slot.id} disabled={!canManage} onClick={() => void toggleSlot(slot)} title={slot.isActive ? "Deactivate slot" : "Activate slot"} className={`rounded border px-2 py-1 text-[10px] ${slot.isActive ? "border-border text-muted-foreground" : "border-destructive/30 text-destructive"}`}>
                     {slot.code} / {slot.type}{!slot.isActive ? " (off)" : ""}
                   </button>
                 ))}
               </div>
             </div>
           ))}
-          {!lots.length && <p className="text-xs text-slate-500">No lots configured.</p>}
+          {!lots.length && <p className="text-xs text-muted-foreground">No lots configured.</p>}
         </div>
 
-        <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-          <h2 className="text-sm font-bold text-white">Occupied slots</h2>
+        <div className="space-y-3 rounded-xl border border-border bg-card/70 p-4">
+          <h2 className="text-sm font-bold text-foreground">Occupied slots</h2>
           {availability.occupiedSlots.map((slot) => (
-            <div key={slot.slotId} className="flex items-center justify-between rounded-lg border border-slate-800 p-3 text-xs">
-              <div><p className="font-semibold text-white">{slot.lotName} / {slot.slotCode}</p><p className="text-slate-400">{slot.visitorName ?? "Contractor"} / {slot.hostName ?? "No host"} / {slot.type}</p></div>
-              <span className="font-mono text-slate-300">{slot.plateDisplay}</span>
+            <div key={slot.slotId} className="flex items-center justify-between rounded-lg border border-border p-3 text-xs">
+              <div><p className="font-semibold text-foreground">{slot.lotName} / {slot.slotCode}</p><p className="text-muted-foreground">{slot.visitorName ?? "Contractor"} / {slot.hostName ?? "No host"} / {slot.type}</p></div>
+              <span className="font-mono text-muted-foreground">{slot.plateDisplay}</span>
             </div>
           ))}
-          {!availability.occupiedSlots.length && <p className="text-xs text-slate-500">No slots are currently occupied.</p>}
-          <h3 className="pt-2 text-xs font-semibold text-slate-300">Recent assignments</h3>
+          {!availability.occupiedSlots.length && <p className="text-xs text-muted-foreground">No slots are currently occupied.</p>}
+          <h3 className="pt-2 text-xs font-semibold text-muted-foreground">Recent assignments</h3>
           {assignments.slice(0, 8).map((assignment) => (
-            <div key={assignment.id} className="flex justify-between rounded-lg border border-slate-800/70 px-3 py-2 text-[11px] text-slate-300">
+            <div key={assignment.id} className="flex justify-between rounded-lg border border-border px-3 py-2 text-[11px] text-muted-foreground">
               <span>{assignment.slot.lot.name} / {assignment.slot.code} - {assignment.vehicle.plateDisplay}</span><span>{assignment.status}</span>
             </div>
           ))}
@@ -435,16 +435,16 @@ export function ParkingManagementClient({
       </section>
 
       {canManage && (
-        <section className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-          <h2 className="mb-3 text-sm font-bold text-white">Contractor permits</h2>
+        <section className="rounded-xl border border-border bg-card/70 p-4">
+          <h2 className="mb-3 text-sm font-bold text-foreground">Contractor permits</h2>
           <div className="space-y-2">
             {permits.map((permit) => (
-              <div key={permit.id} className="flex flex-wrap justify-between gap-2 rounded-lg border border-slate-800 px-3 py-2 text-xs text-slate-300">
+              <div key={permit.id} className="flex flex-wrap justify-between gap-2 rounded-lg border border-border px-3 py-2 text-xs text-muted-foreground">
                 <span>{permit.vehicle.plateDisplay} - {permit.visitor?.name ?? "Contractor"}</span>
                 <span>{new Date(permit.validFrom).toLocaleDateString()} to {new Date(permit.validUntil).toLocaleDateString()}</span>
               </div>
             ))}
-            {!permits.length && <p className="text-xs text-slate-500">No active contractor permits.</p>}
+            {!permits.length && <p className="text-xs text-muted-foreground">No active contractor permits.</p>}
           </div>
         </section>
       )}

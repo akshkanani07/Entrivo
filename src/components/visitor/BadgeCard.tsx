@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Printer, Download, ShieldCheck, Building2, Calendar, UserCheck } from "lucide-react";
+import Image from "next/image";
+import { Printer, ShieldCheck, Building2, Calendar, UserCheck } from "lucide-react";
 import { generateQRCodeDataUrl } from "@/lib/qr-client";
 import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/Button";
 
 export interface BadgeData {
   badgeNumber: string;
@@ -22,11 +24,24 @@ export interface BadgeData {
 export function BadgeCard({ data }: { data: BadgeData }) {
   const t = useTranslations("checkin");
   const [qrCodeUrl, setQrCodeUrl] = useState<string>("");
+  const [qrError, setQrError] = useState(false);
 
   useEffect(() => {
     if (!data) return;
-    const qrPayload = data?.token || data?.badgeNumber || "BADGE";
-    generateQRCodeDataUrl(qrPayload).then(setQrCodeUrl).catch(console.error);
+    let active = true;
+    setQrCodeUrl("");
+    setQrError(false);
+    const qrPayload = data.token || data.badgeNumber;
+    generateQRCodeDataUrl(qrPayload)
+      .then((url) => {
+        if (active) setQrCodeUrl(url);
+      })
+      .catch(() => {
+        if (active) setQrError(true);
+      });
+    return () => {
+      active = false;
+    };
   }, [data]);
 
   if (!data) return null;
@@ -37,108 +52,105 @@ export function BadgeCard({ data }: { data: BadgeData }) {
 
   return (
     <div className="flex flex-col items-center gap-5">
-      {/* Visual Badge Card */}
-      <div className="printable-badge-area w-[340px] bg-slate-900 border-2 border-indigo-500/40 rounded-2xl p-6 shadow-2xl relative overflow-hidden text-slate-100 font-sans print:shadow-none print:border-slate-800 print:text-black">
-        {/* Top Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 print:border-slate-300 pb-3 mb-4">
+      <div className="printable-badge-area relative w-full max-w-[340px] overflow-hidden rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-sm print:border-border print:bg-background print:text-foreground print:shadow-none">
+        <div className="mb-4 flex items-center justify-between border-b border-border pb-3">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-white shadow-md text-sm">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground shadow-sm">
               E
             </div>
             <div>
-              <h4 className="text-xs font-bold tracking-wider uppercase text-white print:text-black">ENTRIVO</h4>
-              <p className="text-[10px] text-slate-400 print:text-slate-600 font-medium">{t("visitorAccess")}</p>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">ENTRIVO</h4>
+              <p className="text-[10px] font-medium text-muted-foreground">{t("visitorAccess")}</p>
             </div>
           </div>
           <div
-            className="text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider text-white"
-            style={{ backgroundColor: data?.badgeColor || "#4f46e5" }}
+            className="rounded-full bg-primary px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-primary-foreground"
           >
-            {data?.visitorTypeName || t("guest")}
+            {data.visitorTypeName || t("guest")}
           </div>
         </div>
 
-        {/* Center: Photo & Details */}
-        <div className="flex gap-4 items-center mb-4">
-          <div className="w-20 h-20 rounded-xl overflow-hidden bg-slate-800 border-2 border-slate-700 flex-shrink-0 shadow-md">
-            {data?.photoUrl ? (
-              <img src={data.photoUrl} alt={data?.visitorName || t("visitor")} className="w-full h-full object-cover" />
+        <div className="mb-4 flex items-center gap-4">
+          <div className="h-20 w-20 flex-shrink-0 overflow-hidden rounded-xl border border-border bg-muted shadow-sm">
+            {data.photoUrl ? (
+              <Image src={data.photoUrl} alt={data.visitorName || t("visitor")} width={80} height={80} unoptimized className="h-full w-full object-cover" />
             ) : (
-              <div className="w-full h-full flex items-center justify-center bg-indigo-950/60 text-indigo-300 font-bold text-xl">
-                {(data?.visitorName || "V").charAt(0)}
+              <div className="flex h-full w-full items-center justify-center bg-primary/10 text-xl font-bold text-primary">
+                {data.visitorName.charAt(0).toUpperCase()}
               </div>
             )}
           </div>
-          <div className="flex-1 min-w-0">
-            <h3 className="text-base font-bold text-white print:text-black truncate">{data?.visitorName || t("guest")}</h3>
-            <p className="text-xs text-indigo-300 print:text-indigo-800 font-medium truncate">
-              {data?.visitorCompany || t("independent")}
+          <div className="min-w-0 flex-1">
+            <h3 className="truncate text-base font-bold text-foreground">{data.visitorName || t("guest")}</h3>
+            <p className="truncate text-xs font-medium text-link">
+              {data.visitorCompany || t("independent")}
             </p>
-            <div className="mt-2 inline-flex items-center gap-1 text-[11px] font-mono bg-slate-800/80 print:bg-slate-200 px-2 py-0.5 rounded border border-slate-700 print:border-slate-300">
-              <span className="text-slate-400 print:text-slate-600">{t("idLabel")}</span>
-              <span className="font-bold text-indigo-400 print:text-black">{data?.badgeNumber || "BADGE"}</span>
+            <div className="mt-2 inline-flex items-center gap-1 rounded border border-border bg-muted px-2 py-1 font-mono text-[11px]">
+              <span className="text-muted-foreground">{t("idLabel")}</span>
+              <span className="font-bold text-foreground">{data.badgeNumber}</span>
             </div>
           </div>
         </div>
 
-        {/* Host & Location Box */}
-        <div className="bg-slate-950/70 print:bg-slate-100 rounded-xl p-3 border border-slate-800/80 print:border-slate-300 mb-4 text-xs space-y-1.5">
+        <div className="mb-4 space-y-2 rounded-xl border border-border bg-muted/40 p-3 text-xs">
           <div className="flex items-center justify-between">
-            <span className="text-slate-400 print:text-slate-600 flex items-center gap-1 text-[11px]">
-              <UserCheck className="w-3.5 h-3.5 text-indigo-400" /> {t("host")}
+            <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+              <UserCheck className="h-3.5 w-3.5 text-primary" /> {t("host")}
             </span>
-            <span className="font-semibold text-white print:text-black truncate max-w-[170px]">{data?.hostName || "Host"}</span>
+            <span className="max-w-[170px] truncate font-semibold text-foreground">{data.hostName || t("host")}</span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-slate-400 print:text-slate-600 flex items-center gap-1 text-[11px]">
-              <Building2 className="w-3.5 h-3.5 text-indigo-400" /> {t("officeArea")}
+            <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+              <Building2 className="h-3.5 w-3.5 text-primary" /> {t("officeArea")}
             </span>
-            <span className="font-medium text-slate-300 print:text-slate-800 truncate max-w-[170px]">
-              {data?.hostOffice || t("campusSuite")}
+            <span className="max-w-[170px] truncate font-medium text-foreground">
+              {data.hostOffice || t("campusSuite")}
             </span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-slate-400 print:text-slate-600 flex items-center gap-1 text-[11px]">
-              <Calendar className="w-3.5 h-3.5 text-indigo-400" /> {t("date")}
+            <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+              <Calendar className="h-3.5 w-3.5 text-primary" /> {t("date")}
             </span>
-            <span className="text-slate-300 print:text-slate-800 font-mono text-[11px]">{data?.issueDate || t("today")}</span>
+            <span className="font-mono text-[11px] text-foreground">{data.issueDate || t("today")}</span>
           </div>
-          {data?.parkingSlot && (
+          {data.parkingSlot && (
             <div className="flex items-center justify-between">
-              <span className="text-slate-400 print:text-slate-600 text-[11px]">{t("parkingSlot")}</span>
-              <span className="font-semibold text-cyan-300 print:text-cyan-800">{data.parkingSlot}</span>
+              <span className="text-[11px] text-muted-foreground">{t("parkingSlot")}</span>
+              <span className="font-semibold text-info">{data.parkingSlot}</span>
             </div>
           )}
         </div>
 
-        {/* Bottom: QR Code Verification */}
-        <div className="flex items-center justify-between pt-1">
-          <div className="text-[10px] text-slate-400 print:text-slate-600 space-y-0.5">
-            <div className="flex items-center gap-1 text-emerald-400 font-semibold print:text-emerald-700">
-              <ShieldCheck className="w-3.5 h-3.5" /> {t("securityVerified")}
+        <div className="flex items-center justify-between gap-3 pt-1">
+          <div className="space-y-1 text-[10px] text-muted-foreground">
+            <div className="flex items-center gap-1 font-semibold text-success">
+              <ShieldCheck className="h-3.5 w-3.5" /> {t("securityVerified")}
             </div>
             <div>{t("wearBadge")}</div>
             <div>{t("returnBadge")}</div>
           </div>
-          <div className="w-16 h-16 bg-white p-1 rounded-lg border border-slate-300 shadow-sm flex items-center justify-center">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border border-border bg-card p-1 shadow-sm">
             {qrCodeUrl ? (
-              <img src={qrCodeUrl} alt={t("badgeQrAlt")} className="w-full h-full" />
+              <Image src={qrCodeUrl} alt={t("badgeQrAlt")} width={56} height={56} unoptimized className="h-full w-full" />
+            ) : qrError ? (
+              <span role="alert" className="text-center text-[8px] text-destructive">{t("qrGenerationFailed")}</span>
             ) : (
-              <div className="text-[8px] text-black font-mono">{t("loading")}</div>
+              <div className="font-mono text-[8px] text-muted-foreground">{t("loading")}</div>
             )}
           </div>
         </div>
       </div>
 
-      {/* Action Buttons (Excluded from print) */}
       <div className="flex items-center gap-3 no-print">
-        <button
+        <Button
+          type="button"
+          size="touch"
           onClick={handlePrint}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm shadow-glow transition-all"
+          className="rounded-xl"
         >
-          <Printer className="w-4 h-4" />
+          <Printer aria-hidden="true" className="h-4 w-4" />
           {t("printBadge")}
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -33,6 +33,8 @@ import {
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/Feedback";
 import { StatusPill } from "@/components/ui/StatusPill";
+import { Progress } from "@/components/ui/progress";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { AnalyticsData, DashboardOverview, DashboardStats } from "@/components/dashboard/dashboard-types";
 
 const DashboardCharts = dynamic(
@@ -114,15 +116,15 @@ function GuardDashboard({ overview, isLoading }: { overview: DashboardOverview; 
             {isLoading ? "—" : overview.activeVisitorCount}
           </p>
           <p className="mt-1 text-sm text-text-muted">{t("currentlyCheckedIn")}</p>
-          <QuickActions actions={[
-            { label: t("scanQr"), href: "/checkin", icon: QrCode },
-            { label: t("walkin"), href: "/visitors/new", icon: UserPlus },
-            { label: t("checkOut"), href: "/visitors?status=CHECKED_IN", icon: LogOut },
+          <QuickActions groupId="guard-dashboard-quick-actions" actions={[
+            { id: "scan-qr", label: t("scanQr"), href: "/checkin", icon: QrCode },
+            { id: "walk-in", label: t("walkin"), href: "/visitors/new", icon: UserPlus },
+            { id: "check-out", label: t("checkOut"), href: "/visitors?status=CHECKED_IN", icon: LogOut },
           ]} />
         </section>
         <VisitorList visitors={overview.activeVisitors} />
       </div>
-      <section className="glass-surface rounded-card p-5">
+      <section className="rounded-2xl border border-divider bg-card p-5 shadow-sm">
         <SectionTitle icon={Calendar} title={t("expectedNext3Hours")} href="/invitations" />
         <ArrivalList arrivals={overview.arrivalsSoon} />
       </section>
@@ -134,10 +136,10 @@ function ReceptionDashboard({ overview, isLoading }: { overview: DashboardOvervi
   const t = useTranslations("dashboard");
   return (
     <div className="space-y-4">
-      <QuickActions actions={[
-        { label: t("scanQr"), href: "/checkin", icon: QrCode },
-        { label: t("walkin"), href: "/visitors/new", icon: UserPlus },
-        { label: t("deliveries"), href: "/deliveries", icon: Package },
+      <QuickActions groupId="reception-dashboard-quick-actions" actions={[
+        { id: "scan-qr", label: t("scanQr"), href: "/checkin", icon: QrCode },
+        { id: "walk-in", label: t("walkin"), href: "/visitors/new", icon: UserPlus },
+        { id: "deliveries", label: t("deliveries"), href: "/deliveries", icon: Package },
       ]} />
       <section>
         <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-text-muted">{t("queueBoard")}</h2>
@@ -150,7 +152,7 @@ function ReceptionDashboard({ overview, isLoading }: { overview: DashboardOvervi
       <AttentionStrip items={overview.attention} />
       <div className="grid gap-3 sm:grid-cols-2">
         <QueueCard title={t("deliveriesWaiting")} count={overview.deliveriesWaiting} href="/deliveries?status=RECEIVED" icon={Package} loading={isLoading} />
-        <section className="glass-surface rounded-card p-4">
+        <section className="rounded-2xl border border-divider bg-card p-4 shadow-sm">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
             <Car className="h-4 w-4 text-info-fg" /> {t("parkingOccupancy")}
           </div>
@@ -161,7 +163,7 @@ function ReceptionDashboard({ overview, isLoading }: { overview: DashboardOvervi
           <Link href="/parking" className="mt-3 inline-block text-xs font-bold text-brand-fg">{t("manageParking")} →</Link>
         </section>
       </div>
-      <section className="glass-surface rounded-card p-5">
+      <section className="rounded-2xl border border-divider bg-card p-5 shadow-sm">
         <SectionTitle icon={Users} title={t("arrivingSoon")} href="/invitations" />
         <ArrivalList arrivals={overview.arrivalsSoon} />
       </section>
@@ -192,9 +194,12 @@ function EmployeeDashboard({ overview }: { overview: DashboardOverview }) {
   };
   return (
     <div className="space-y-4">
-      <QuickActions actions={[{ label: t("inviteVisitor"), href: "/invitations/new", icon: UserPlus, primary: true }]} />
+      <QuickActions
+        groupId="employee-dashboard-quick-actions"
+        actions={[{ id: "invite-visitor", label: t("inviteVisitor"), href: "/invitations/new", icon: UserPlus, primary: true }]}
+      />
       <AttentionStrip items={overview.attention} />
-      <section className="glass-surface rounded-card p-5">
+      <section className="rounded-2xl border border-divider bg-card p-5 shadow-sm">
         <SectionTitle icon={Clock} title={t("myVisitorsToday")} href="/visitors" />
         <div className="mt-3 space-y-2">
           {overview.timeline.length === 0 ? <EmptyMessage text={t("noVisitorActivity")} /> : overview.timeline.map((item) => (
@@ -212,7 +217,7 @@ function EmployeeDashboard({ overview }: { overview: DashboardOverview }) {
         </div>
       </section>
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="glass-surface rounded-card p-5">
+        <section className="rounded-2xl border border-divider bg-card p-5 shadow-sm">
           <SectionTitle icon={CheckCircle2} title={t("myPendingApprovals")} href="/approvals" />
           {overview.pendingApprovals.length === 0 ? <EmptyMessage text={t("noPendingApprovals")} /> : (
             <ul className="mt-3 space-y-2">
@@ -225,7 +230,7 @@ function EmployeeDashboard({ overview }: { overview: DashboardOverview }) {
             </ul>
           )}
         </section>
-        <section className="glass-surface rounded-card p-5">
+        <section className="rounded-2xl border border-divider bg-card p-5 shadow-sm">
           <SectionTitle icon={Calendar} title={t("myUpcomingInvitations")} href="/invitations" />
           <ArrivalList arrivals={overview.upcomingInvitations} />
         </section>
@@ -263,12 +268,12 @@ function AdminDashboard({
   const checklist = overview.setupChecklist;
   const showChecklist = Boolean(checklist && (checklist.progress < 100 || overview.isEmptyOrganization));
   const kpis = [
-    { title: t("kpiVisitorsToday"), metric: stats?.cards.kpis.todayVisitors, href: "/visitors?range=today", icon: Users },
-    { title: t("kpiOnSiteNow"), metric: stats?.cards.kpis.checkedInNow, href: "/visitors?status=CHECKED_IN", icon: CheckCircle2 },
-    { title: t("pendingApprovals"), metric: stats?.cards.kpis.pendingApprovals, href: "/approvals?status=PENDING", icon: Clock, invertTrend: true },
-    { title: t("expectedNext3Hours"), metric: stats?.cards.kpis.upcomingNext3h, href: "/invitations", icon: Calendar },
-    { title: t("overstays"), metric: stats?.cards.kpis.overstaying, href: "/visitors?status=OVERSTAYED", icon: AlertCircle, invertTrend: true },
-    { title: t("checkOut"), metric: stats?.cards.kpis.checkedOutToday, href: "/visitors?status=CHECKED_OUT", icon: LogOut },
+    { title: t("kpiVisitorsToday"), metric: stats?.cards.kpis.todayVisitors, href: "/visitors?range=today", icon: Users, tone: "primary" as const, neutralTrend: true },
+    { title: t("kpiOnSiteNow"), metric: stats?.cards.kpis.checkedInNow, href: "/visitors?status=CHECKED_IN", icon: CheckCircle2, tone: "success" as const, neutralTrend: true },
+    { title: t("pendingApprovals"), metric: stats?.cards.kpis.pendingApprovals, href: "/approvals?status=PENDING", icon: Clock, invertTrend: true, tone: "warning" as const },
+    { title: t("expectedNext3Hours"), metric: stats?.cards.kpis.upcomingNext3h, href: "/invitations", icon: Calendar, tone: "info" as const, neutralTrend: true },
+    { title: t("overstays"), metric: stats?.cards.kpis.overstaying, href: "/visitors?status=OVERSTAYED", icon: AlertCircle, invertTrend: true, tone: "danger" as const },
+    { title: t("checkOut"), metric: stats?.cards.kpis.checkedOutToday, href: "/visitors?status=CHECKED_OUT", icon: LogOut, tone: "neutral" as const, neutralTrend: true },
   ];
 
   return (
@@ -277,7 +282,7 @@ function AdminDashboard({
         <>
           <motion.section
             aria-label={t("keyPerformanceIndicators")}
-            className="grid grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-3"
+            className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6"
             variants={{
               hidden: {},
               visible: {
@@ -295,7 +300,15 @@ function AdminDashboard({
               />
             ))}
           </motion.section>
-          <AttentionStrip items={overview.attention} />
+          <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(280px,.75fr)]">
+            <div className="min-w-0 space-y-5">
+              <div className="grid gap-5 lg:grid-cols-2">
+                <VisitorList visitors={overview.activeVisitors} />
+                <section className="rounded-2xl border border-divider bg-card p-5 shadow-sm">
+                  <SectionTitle icon={Calendar} title={t("expectedNext3Hours")} href="/invitations" />
+                  <ArrivalList arrivals={overview.arrivalsSoon} />
+                </section>
+              </div>
           {hasAnalyticsError && analytics && (
             <p role="status" className="text-sm text-warning-fg">
               {t("analyticsLoadFailedDescription")}
@@ -352,7 +365,7 @@ function AdminDashboard({
             </>
           )}
           {analyticsRange && stats && (
-            <section aria-label={t("visitorFootfall")} className="glass-surface rounded-card p-4 sm:p-5">
+            <section aria-label={t("visitorFootfall")} className="rounded-2xl border border-divider bg-card p-4 shadow-sm sm:p-5">
               <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-bold text-text">{t("visitorFootfall")}</h2>
@@ -370,15 +383,49 @@ function AdminDashboard({
               />
             </section>
           )}
+            </div>
+            <aside className="min-w-0 space-y-5" aria-label={t("dashboardRightRail")}>
+              <AttentionStrip items={overview.attention} />
+              <section className="rounded-2xl border border-divider bg-card p-4 shadow-sm">
+                <SectionTitle icon={Clock} title={t("pendingApprovals")} href="/approvals?status=PENDING" />
+                {overview.pendingApprovals.length === 0 ? (
+                  <EmptyMessage text={t("noPendingApprovals")} />
+                ) : (
+                  <ul className="mt-3 divide-y divide-border">
+                    {overview.pendingApprovals.slice(0, 4).map((approval) => (
+                      <li key={approval.id} className="flex min-h-12 items-center justify-between gap-3 py-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-foreground">{approval.invitation.visitor.name}</p>
+                          <p className="text-xs text-muted-foreground">{formatDate(approval.invitation.scheduledDate)}</p>
+                        </div>
+                        <Link href="/approvals" className="shrink-0 text-xs font-semibold text-primary hover:underline">
+                          {t("review")} →
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+              {showChecklist && checklist && <SetupChecklist checklist={checklist} />}
+              <section className="rounded-2xl border border-divider bg-card p-4 shadow-sm">
+                <h2 className="text-sm font-bold text-foreground">{t("quickActions")}</h2>
+                <QuickActions groupId="admin-dashboard-quick-actions" actions={[
+                  { id: "walk-in", label: t("walkin"), href: "/visitors/new", icon: UserPlus, primary: true },
+                  { id: "invite-visitor", label: t("inviteVisitor"), href: "/invitations/new", icon: Calendar },
+                  { id: "checkin-desk", label: t("checkinDesk"), href: "/checkin", icon: QrCode },
+                  { id: "scan-qr", label: t("scanQr"), href: "/checkin", icon: QrCode },
+                ]} />
+              </section>
+              {overview.expiringDocuments > 0 && (
+                <Link href="/contractors?filter=expiring" className="flex min-h-12 items-center justify-between rounded-[10px] border border-warning/30 bg-warning-soft px-4 text-sm text-warning-soft-fg">
+                  <span>{t("expiringContractorDocuments")}</span><strong>{overview.expiringDocuments}</strong>
+                </Link>
+              )}
+              {overview.systemHealth && <SystemHealth health={overview.systemHealth} />}
+            </aside>
+          </div>
         </>
       )}
-      {showChecklist && checklist && <SetupChecklist checklist={checklist} />}
-      {overview.expiringDocuments > 0 && (
-        <Link href="/contractors?filter=expiring" className="flex min-h-12 items-center justify-between rounded-control bg-warning-subtle px-4 text-sm text-warning-fg">
-          <span>{t("expiringContractorDocuments")}</span><strong>{overview.expiringDocuments}</strong>
-        </Link>
-      )}
-      {overview.systemHealth && <SystemHealth health={overview.systemHealth} />}
     </div>
   );
 }
@@ -424,11 +471,12 @@ function AnalyticsMetric({
 
 function SetupChecklist({ checklist }: { checklist: NonNullable<DashboardOverview["setupChecklist"]> }) {
   const t = useTranslations("dashboard");
-  const [expanded, setExpanded] = useState(false);
-  const nextSteps = checklist.steps.filter((step) => !step.complete).slice(0, 3);
-  const visibleSteps = expanded ? checklist.steps : nextSteps;
+  const [showCompleted, setShowCompleted] = useState(false);
+  const incompleteSteps = checklist.steps.filter((step) => !step.complete);
+  const completedSteps = checklist.steps.filter((step) => step.complete);
+  if (checklist.progress >= 100) return null;
   return (
-    <section className="glass-surface rounded-card p-4 sm:p-5">
+    <section className="rounded-2xl border border-divider bg-card p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-text">{t("organizationSetup")}</h2>
@@ -442,43 +490,54 @@ function SetupChecklist({ checklist }: { checklist: NonNullable<DashboardOvervie
           })}
         </p>
       </div>
-      <div
-        className="mt-3 h-1.5 overflow-hidden rounded-pill bg-surface-secondary"
+      <Progress
+        value={checklist.progress}
+        className="mt-3 h-2 bg-muted"
         role="progressbar"
         aria-label={t("organizationSetupProgress")}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={checklist.progress}
-      >
-        <div className="h-full rounded-pill bg-brand-gradient motion-safe:transition-[width]" style={{ width: `${checklist.progress}%` }} />
-      </div>
-      <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-        {visibleSteps.map((step) => (
+      />
+      <ul className="mt-3 grid gap-2">
+        {incompleteSteps.map((step) => (
           <li key={step.key}>
-            <Link href={step.href} className="flex min-h-10 items-center gap-3 rounded-control bg-surface-secondary/55 px-3 text-sm motion-safe:transition-colors hover:bg-surface-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus-ring focus-visible:outline-offset-2">
-              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${step.complete ? "bg-success-fg/20 text-success-fg" : "bg-surface-secondary text-text-muted"}`}>
-                {step.complete ? <Check className="h-3.5 w-3.5" /> : <span className="h-1.5 w-1.5 rounded-full bg-current" />}
+            <Link href={step.href} className="flex min-h-12 items-center gap-3 rounded-[10px] px-3 text-sm motion-safe:transition-colors hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-warning-soft text-warning-soft-fg">
+                <AlertCircle className="h-4 w-4" aria-hidden="true" />
               </span>
-              <span className={step.complete ? "text-text-muted line-through" : "text-text"}>{step.title}</span>
-              {step.complete && <span className="sr-only">{t("complete")}</span>}
+              <span className="min-w-0 flex-1 text-text">{step.title}</span>
+              <span className="shrink-0 text-xs font-semibold text-primary">{t("setupOpen")} →</span>
             </Link>
           </li>
         ))}
       </ul>
-      {checklist.steps.length > 3 && (
+      {completedSteps.length > 0 && (
         <button
           type="button"
-          aria-expanded={expanded}
-          onClick={() => setExpanded((value) => !value)}
-          className="mt-2 inline-flex min-h-10 items-center gap-2 rounded-control px-2 text-sm font-semibold text-brand-fg hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          aria-expanded={showCompleted}
+          onClick={() => setShowCompleted((value) => !value)}
+          className="mt-2 inline-flex min-h-10 items-center gap-2 rounded-[10px] px-2 text-sm font-semibold text-primary hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {expanded ? t("hideSetupSteps") : t("showAllSetupSteps")}
-          {expanded ? (
+          {showCompleted ? t("hideCompletedSetup") : t("showCompletedSetup", { count: completedSteps.length })}
+          {showCompleted ? (
             <ChevronUp aria-hidden="true" className="h-4 w-4" />
           ) : (
             <ChevronDown aria-hidden="true" className="h-4 w-4" />
           )}
         </button>
+      )}
+      {showCompleted && (
+        <ul className="mt-2 grid gap-1">
+          {completedSteps.map((step) => (
+            <li key={step.key} className="flex min-h-10 items-center gap-3 px-3 text-sm text-muted-foreground">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-success-soft text-success-soft-fg">
+                <Check className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span className="line-through">{step.title}</span>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );
@@ -487,6 +546,11 @@ function SetupChecklist({ checklist }: { checklist: NonNullable<DashboardOvervie
 function SystemHealth({ health }: { health: NonNullable<DashboardOverview["systemHealth"]> }) {
   const t = useTranslations("dashboard");
   const queueHealthy = health.queue === "Redis connected";
+  const allHealthy =
+    queueHealthy &&
+    health.notificationWorkerFailures === 0 &&
+    health.emailFailures === 0 &&
+    health.webhookFailures === 0;
   const items = [
     { label: t("healthQueue"), value: queueHealthy ? t("redisConnected") : t("inProcessFallback"), healthy: queueHealthy },
     { label: t("healthWorkerFailures"), value: health.notificationWorkerFailures, healthy: health.notificationWorkerFailures === 0 },
@@ -494,19 +558,29 @@ function SystemHealth({ health }: { health: NonNullable<DashboardOverview["syste
     { label: t("healthWebhookFailures"), value: health.webhookFailures, healthy: health.webhookFailures === 0 },
   ];
   return (
-    <section aria-label={t("systemHealth")} className="flex flex-wrap items-center gap-2">
-      <h2 className="sr-only">{t("systemHealth")}</h2>
-      <dl className="flex flex-wrap gap-2">
-        {items.map((item) => (
-          <div key={item.label} className="rounded-pill bg-surface-secondary/70 px-3 py-1.5">
-            <dt className="sr-only">{item.label}</dt>
-            <dd className={`text-xs font-semibold ${item.healthy ? "text-success-fg" : "text-warning-fg"}`}>
-              <span className="text-text-muted">{item.label}:</span> {item.value}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </section>
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={t("systemHealth")}
+          className="inline-flex min-h-9 items-center gap-2 rounded-pill border border-divider bg-card px-3 text-xs font-semibold text-foreground shadow-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span className={`h-2 w-2 rounded-full ${allHealthy ? "bg-success motion-safe:animate-pulse" : "bg-warning"}`} aria-hidden="true" />
+          {t("systemStatus")}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" sideOffset={8} className="w-72 rounded-xl border border-divider p-3 shadow-lg">
+        <h2 className="text-sm font-semibold text-foreground">{t("systemHealth")}</h2>
+        <dl className="mt-3 space-y-2">
+          {items.map((item) => (
+            <div key={item.label} className="flex items-center justify-between gap-3 rounded-[10px] bg-muted/60 px-3 py-2">
+              <dt className="text-xs text-muted-foreground">{item.label}</dt>
+              <dd className={`text-xs font-semibold ${item.healthy ? "text-success" : "text-warning"}`}>{item.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -524,7 +598,7 @@ function PeakHours({ data }: { data: AnalyticsData["peakHours"] }) {
   const max = Math.max(1, ...data.map((item) => item.count));
   const hasFootfall = data.some((item) => item.count > 0);
   return (
-    <section className="glass-surface rounded-card p-4 sm:p-5">
+    <section className="rounded-2xl border border-divider bg-card p-4 shadow-sm sm:p-5">
       <h2 className="text-sm font-bold text-text">{t("peakHours")}</h2>
       <p className="mt-1 text-xs text-text-muted">{t("peakHoursDescription")}</p>
       {!hasFootfall ? (
@@ -540,7 +614,7 @@ function PeakHours({ data }: { data: AnalyticsData["peakHours"] }) {
                 {[...Array(24)].map((_, hour) => {
                   const count = data.find((item) => item.weekday === weekday && item.hour === hour)?.count || 0;
                   const opacity = count === 0 ? 0.08 : 0.2 + (count / max) * 0.7;
-                  return <span key={`${weekday}-${hour}`} title={t("peakHourTooltip", { day, hour, count })} className="h-5 rounded-sm" style={{ backgroundColor: `rgb(var(--color-brand) / ${opacity})` }} />;
+                  return <span key={`${weekday}-${hour}`} title={t("peakHourTooltip", { day, hour, count })} className="h-5 rounded-sm" style={{ backgroundColor: `hsl(var(--chart-1) / ${opacity})` }} />;
                 })}
               </div>
             ))}
@@ -559,7 +633,7 @@ function PeakHours({ data }: { data: AnalyticsData["peakHours"] }) {
 function NpsTrend({ data, current, previous, responses }: { data: AnalyticsData["npsTrend"]; current: number; previous: number; responses: number }) {
   const t = useTranslations("dashboard");
   return (
-    <section className="glass-surface rounded-card p-4 sm:p-5">
+    <section className="rounded-2xl border border-divider bg-card p-4 shadow-sm sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-sm font-bold text-text">{t("npsTrend")}</h2>
@@ -588,7 +662,7 @@ function NpsTrend({ data, current, previous, responses }: { data: AnalyticsData[
 function VisitorList({ visitors }: { visitors: DashboardOverview["activeVisitors"] }) {
   const t = useTranslations("dashboard");
   return (
-    <section className="glass-surface rounded-card p-5">
+    <section className="rounded-2xl border border-divider bg-card p-5 shadow-sm">
       <SectionTitle icon={Users} title={t("onPremises")} href="/visitors?status=CHECKED_IN" />
       {visitors.length === 0 ? <EmptyMessage text={t("noVisitorsCheckedIn")} /> : (
         <ul className="mt-3 divide-y divide-border">
@@ -650,7 +724,7 @@ function ArrivalList({ arrivals }: { arrivals: Array<{ id: string; scheduledDate
 function QueueCard({ title, count, href, icon: Icon, loading }: { title: string; count: number; href: string; icon: typeof QrCode; loading: boolean }) {
   const t = useTranslations("dashboard");
   return (
-    <Link href={href} className="glass-surface block rounded-card p-4 motion-safe:transition-all duration-180 ease-premium motion-safe:hover:-translate-y-px hover:shadow-brand-glow focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus-ring focus-visible:outline-offset-2">
+    <Link href={href} className="block rounded-2xl border border-divider bg-card p-4 shadow-sm motion-safe:transition-all duration-180 ease-premium motion-safe:hover:-translate-y-px hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold text-text-muted">{title}</span>
         <Icon className="h-4 w-4 text-brand-fg" />

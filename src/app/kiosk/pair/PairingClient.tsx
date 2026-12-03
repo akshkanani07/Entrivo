@@ -76,7 +76,7 @@ export function PairingClient() {
     code.length > 4 ? `${code.slice(0, 4)} - ${code.slice(4)}` : code;
 
   return (
-    <div className="min-h-screen bg-[#060a12] text-slate-100 flex flex-col justify-between p-6 md:p-12 relative overflow-hidden select-none">
+    <div className="min-h-screen bg-background text-slate-100 flex flex-col justify-between p-6 md:p-12 relative overflow-hidden select-none">
       {/* Background ambient lighting */}
       <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-indigo-600/10 rounded-full blur-[140px] pointer-events-none"></div>
       <div className="absolute bottom-0 right-1/4 w-[500px] h-[500px] bg-cyan-600/10 rounded-full blur-[140px] pointer-events-none"></div>

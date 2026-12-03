@@ -10,6 +10,7 @@ export interface DeltaChipProps extends HTMLAttributes<HTMLSpanElement> {
   description: string;
   direction: DeltaDirection;
   invert?: boolean;
+  toneOverride?: "success" | "warning" | "danger" | "neutral";
 }
 
 export function DeltaChip({
@@ -17,13 +18,14 @@ export function DeltaChip({
   description,
   direction,
   invert = false,
+  toneOverride,
   className,
   ...props
 }: DeltaChipProps) {
   const positive =
     direction === "flat" ? undefined : (direction === "up") !== invert;
   const tone =
-    positive === undefined ? "neutral" : positive ? "success" : "danger";
+    toneOverride ?? (positive === undefined ? "neutral" : positive ? "success" : "danger");
   const Icon =
     direction === "up"
       ? ArrowUpRight

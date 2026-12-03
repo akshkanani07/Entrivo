@@ -12,7 +12,7 @@ export default async function SettingsPage() {
 
   if (!orgId) {
     return (
-      <div className="p-8 text-center text-slate-400">
+      <div className="p-8 text-center text-muted-foreground">
         No organization associated with this account.
       </div>
     );
@@ -69,10 +69,10 @@ export default async function SettingsPage() {
   return (
     <div className="max-w-5xl mx-auto space-y-6">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-white flex items-center gap-2">
+        <h1 className="text-2xl font-extrabold tracking-tight text-foreground flex items-center gap-2">
           Enterprise Workplace Settings
         </h1>
-        <p className="text-xs text-slate-400 mt-1">
+        <p className="text-xs text-muted-foreground mt-1">
           Configure security protocols, session management, background workers, integrations, and facility profiles.
         </p>
       </div>
