@@ -6,11 +6,13 @@ import { requirePermission } from "@/lib/rbac";
 import { requireOrg } from "@/lib/tenant";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { audit } from "@/services/audit/audit.service";
-import { getParkingAssignmentTransition, isValidForeignPlateNumber, isValidIndianPlateNumber, normalizePlateNumber } from "@/lib/parking";
+import { getParkingAssignmentTransition } from "@/lib/parking";
+import { isValidForeignPlateNumber, isValidIndianPlateNumber, normalizePlateNumber } from "@/lib/plate";
 import { findBlacklistedVehicle } from "@/services/parking/parking.service";
 import { getOrgPolicy } from "@/lib/settings-registry";
 import { notify } from "@/services/notifications/dispatcher";
 import { NotificationEvent } from "@/services/notifications/events";
+import { findActiveVisitByPlate } from "@/services/parking/active-vehicle-visit.service";
 
 const eventSchema = z.object({
   type: z.enum(["ENTRY", "EXIT"]),
@@ -42,6 +44,16 @@ export async function POST(request: Request) {
     ? isValidForeignPlateNumber(parsed.data.plateNumber)
     : isValidIndianPlateNumber(parsed.data.plateNumber);
   if (!valid) return NextResponse.json({ success: false, error: "Vehicle plate number is invalid." }, { status: 400 });
+  const activeVisit = await findActiveVisitByPlate(prisma, organizationId, plateNumber);
+  const insideVisit = activeVisit
+    ? {
+        checkInId: activeVisit.id,
+        visitorId: activeVisit.visitorId,
+        visitorName: activeVisit.visitor.name,
+        badgeNumber: activeVisit.badgeNumber,
+        href: `/visitors/${activeVisit.visitorId}`,
+      }
+    : null;
 
   if (parsed.data.type === "ENTRY") {
     const blacklist = await findBlacklistedVehicle(organizationId, plateNumber);
@@ -135,11 +147,22 @@ export async function POST(request: Request) {
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   } catch (error) {
     const status = (error as { status?: number }).status;
-    if (status) return NextResponse.json({ success: false, error: (error as Error).message }, { status });
-    if ((error as { code?: string }).code === "P2034") {
-      return NextResponse.json({ success: false, error: "Parking assignment changed concurrently; retry the gate action." }, { status: 409 });
+    if (status) {
+      return NextResponse.json({
+        success: false,
+        error: (error as Error).message,
+        insideVisit,
+      }, { status });
     }
-    throw error;
+    if ((error as { code?: string }).code === "P2034") {
+    return NextResponse.json({
+      success: false,
+      error: "Parking assignment changed concurrently; retry the gate action.",
+      insideVisit,
+    }, { status: 409 });
+    }
+    console.error("Parking gate event failed.");
+    return NextResponse.json({ success: false, error: "Parking gate event failed." }, { status: 500 });
   }
 
   const maskedPlate = `***${plateNumber.slice(-2)}`;
@@ -151,5 +174,5 @@ export async function POST(request: Request) {
     entityId: event.id,
     details: { type: event.type, gate: event.gate, maskedPlate, source: parsed.data.source },
   });
-  return NextResponse.json({ success: true, data: event }, { status: 201 });
+  return NextResponse.json({ success: true, data: { ...event, insideVisit } }, { status: 201 });
 }

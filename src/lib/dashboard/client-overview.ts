@@ -6,6 +6,7 @@ import { getRedisConnectionIfReady } from "@/lib/queue";
 import { buildSetupChecklist } from "@/lib/setup-checklist";
 import { getRangeBounds, getZonedDayBounds, resolveSafeTimezone } from "./timezone";
 import type { DashboardOverview } from "@/components/dashboard/dashboard-types";
+import { activeVisitWhere } from "@/lib/visit-predicates";
 
 export async function getDashboardClientOverview({
   db,
@@ -99,10 +100,10 @@ export async function getDashboardClientOverview({
     feedback,
   ] = await Promise.all([
     db.checkIn.count({
-      where: { ...checkInScope, status: { in: ["CHECKED_IN", "OVERSTAYED"] } },
+      where: { ...checkInScope, ...activeVisitWhere() },
     }),
     db.checkIn.findMany({
-      where: { ...checkInScope, status: { in: ["CHECKED_IN", "OVERSTAYED"] } },
+      where: { ...checkInScope, ...activeVisitWhere() },
       select: {
         id: true,
         checkInTime: true,

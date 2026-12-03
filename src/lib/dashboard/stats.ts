@@ -22,6 +22,7 @@ import {
   getZonedParts,
   resolveSafeTimezone,
 } from "./timezone";
+import { activeVisitWhere } from "@/lib/visit-predicates";
 
 const STATS_CACHE_TTL_SECONDS = 20;
 const PALETTE = [
@@ -185,8 +186,7 @@ export async function getDashboardStats(
     // 1. Checked-in now
     db.checkIn.count({
       where: {
-        status: { in: ["CHECKED_IN", "OVERSTAYED"] },
-        deletedAt: null,
+        ...activeVisitWhere(),
         visitor: { organizationId, deletedAt: null },
         ...branchCheckInFilter,
         ...employeeFilter,
@@ -539,8 +539,7 @@ export async function getDashboardStats(
     // Active checked-in visitors by branch
     db.checkIn.findMany({
       where: {
-        status: { in: ["CHECKED_IN", "OVERSTAYED"] },
-        deletedAt: null,
+        ...activeVisitWhere(),
         visitor: { organizationId, deletedAt: null },
         hostEmployee: { organizationId },
         ...employeeFilter,

@@ -22,6 +22,7 @@ export default async function ParkingPage() {
         label: `${office.branch.name} / ${office.name}`,
       }))}
       canManage={can(user, "parking.manage")}
+      canAssign={can(user, "parking.assign")}
       canExport={can(user, "reports.export")}
     />
   );

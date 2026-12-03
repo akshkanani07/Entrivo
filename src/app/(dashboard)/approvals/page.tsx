@@ -1,4 +1,5 @@
 import React from "react";
+import type { Prisma } from "@prisma/client";
 import prisma from "@/lib/db";
 import { requirePagePermission } from "@/lib/rbac";
 import { ApprovalsClient } from "./ApprovalsClient";
@@ -17,7 +18,7 @@ export default async function ApprovalsPage() {
     );
   }
 
-  const whereClause: any = {
+  const whereClause: Prisma.ApprovalWhereInput = {
     invitation: { organizationId: orgId },
   };
 

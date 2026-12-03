@@ -188,6 +188,15 @@ export function VisitorProfileClient({
   const router = useRouter();
   const t = useTranslations("visitorProfile");
   const locale = useLocale();
+  const statusLabels: Record<string, string> = {
+    CHECKED_IN: t("states.checkedIn"), CHECKED_OUT: t("states.checkedOut"), OVERSTAYED: t("states.overstayed"),
+    PENDING: t("states.pending"), APPROVED: t("states.approved"), REJECTED: t("states.rejected"), CANCELLED: t("states.cancelled"),
+    COMPLETED: t("states.completed"), EXPIRED: t("states.expired"), EXPIRING: t("states.expiringSoon"), VALID: t("states.valid"),
+    INVITED: t("states.invited"), PREREGISTERED: t("states.preRegistered"), NO_SHOW: t("states.noShow"), NOT_STARTED: t("states.notStarted"),
+    IN_PROGRESS: t("states.inProgress"), SUBMITTED: t("states.submitted"), ACTIVE: t("states.active"), INACTIVE: t("states.inactive"),
+    SUSPENDED: t("states.suspended"), BLOCKED: t("states.blocked"), RESERVED: t("states.reserved"), OCCUPIED: t("states.occupied"), RELEASED: t("states.released"),
+  };
+  const localizedStatus = (value: string) => statusLabels[value.toUpperCase()] ?? formatStatus(value);
   const [activeTab, setActiveTab] = useState<TabKey>("overview");
   const [visitSearch, setVisitSearch] = useState("");
   const tabLabels: Record<TabKey, string> = {
@@ -207,13 +216,14 @@ export function VisitorProfileClient({
   const visitColumns: DataTableColumn<VisitorProfile["checkIns"][number]>[] = [
     { key: "visit", label: t("fields.date"), sortValue: (visit) => visit.checkInTime, render: (visit) => <time dateTime={visit.checkInTime}>{displayDate(visit.checkInTime, locale)}</time> },
     { key: "host", label: t("fields.host"), sortValue: (visit) => visit.hostName, render: (visit) => <span className="whitespace-nowrap">{visit.hostName}</span> },
-    { key: "status", label: t("fields.status"), sortValue: (visit) => visit.status, render: (visit) => <VisitorStatusPill status={visit.status} label={formatStatus(visit.status)} /> },
-    { key: "badge", label: t("fields.badge"), render: (visit) => visit.badgeNumber ? <span className="font-mono tabular-nums">{visit.badgeNumber}</span> : <span className="text-muted-foreground">—</span> },
+    { key: "status", label: t("fields.status"), sortValue: (visit) => visit.status, render: (visit) => <VisitorStatusPill status={visit.status} label={localizedStatus(visit.status)} /> },
+    { key: "badge", label: t("fields.badge"), render: (visit) => visit.badgeNumber ? <span className="font-mono tabular-nums">{visit.badgeNumber}</span> : null },
     { key: "checkout", label: t("fields.checkedOut"), sortValue: (visit) => visit.checkOutTime ?? "", render: (visit) => visit.checkOutTime ? <time dateTime={visit.checkOutTime}>{displayDate(visit.checkOutTime, locale)}</time> : <span className="text-muted-foreground">—</span> },
   ];
   const filteredVisitHistory = visitor.checkIns.filter((visit) => `${visit.hostName} ${visit.status} ${visit.badgeNumber ?? ""} ${visit.checkInTime}`.toLocaleLowerCase().includes(visitSearch.toLocaleLowerCase()));
 
-  const currentlyInside = visitor.checkIns[0]?.status === "CHECKED_IN";
+  const currentVisitStatus = visitor.checkIns[0]?.status ?? "CHECKED_OUT";
+  const currentlyInside = currentVisitStatus === "CHECKED_IN" || currentVisitStatus === "OVERSTAYED";
   const feedback = visitor.checkIns.flatMap((checkIn) =>
     checkIn.feedback.map((entry) => ({ ...entry, checkInId: checkIn.id }))
   );
@@ -351,14 +361,14 @@ export function VisitorProfileClient({
 
   return (
     <div className="space-y-5">
-      <Panel className="overflow-hidden">
+      <Panel>
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-          <UserAvatar name={visitor.name} src={visitor.avatarUrl ?? undefined} size="lg" className="h-20 w-20 text-2xl" />
+          <UserAvatar name={visitor.name} src={visitor.avatarUrl ?? undefined} size="lg" seed={visitor.id} className="h-20 w-20 text-2xl" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight text-foreground">{visitor.name}</h1>
+              <h2 className="text-2xl font-semibold tracking-tight text-foreground">{visitor.name}</h2>
               {visitor.visitorType?.name && <StatusPill tone="info">{visitor.visitorType.name}</StatusPill>}
-              <VisitorStatusPill status={currentlyInside ? "INSIDE" : "CHECKED_OUT"} label={currentlyInside ? t("states.checkedIn") : t("states.notOnSite")} />
+              <VisitorStatusPill status={currentVisitStatus} label={currentVisitStatus === "OVERSTAYED" ? t("states.overstayed") : currentlyInside ? t("states.checkedIn") : t("states.notOnSite")} />
               {visitor.isVip && <VisitorStatusPill status="VIP" label={t("states.vip")} />}
               {visitor.isBlacklisted && <VisitorStatusPill status="WATCHLISTED" label={t("states.blacklisted")} />}
               {visitor.isRegularVendor && <VisitorStatusPill status="REGULAR_VENDOR" label={t("states.regularVendor")} />}
@@ -384,7 +394,7 @@ export function VisitorProfileClient({
             </Button>
           )}
           {permissions.canManageBlacklist && (
-            <Button type="button" variant={visitor.isBlacklisted ? "secondary" : "danger"} size="md" onClick={() => setModal("blacklist")}>
+            <Button type="button" variant="outline" size="md" onClick={() => setModal("blacklist")}>
               {visitor.isBlacklisted ? <ShieldCheck aria-hidden="true" /> : <ShieldAlert aria-hidden="true" />}
               {visitor.isBlacklisted ? t("actions.unblacklist") : t("actions.blacklist")}
             </Button>
@@ -400,7 +410,7 @@ export function VisitorProfileClient({
             </a>
           </Button>
           {permissions.canEraseVisitor && (
-            <Button type="button" variant="danger" size="md" onClick={() => setModal("erase")}>{t("actions.erasePersonalData")}</Button>
+            <Button type="button" variant="outline" size="md" onClick={() => setModal("erase")}>{t("actions.erasePersonalData")}</Button>
           )}
         </div>
       </Panel>
@@ -462,9 +472,9 @@ export function VisitorProfileClient({
                   {visitor.checkIns.slice(0, 4).map((visit) => (
                     <li key={visit.id} className="border-l-2 border-primary pl-3">
                       <p className="font-semibold text-foreground">{displayDate(visit.checkInTime, locale)}</p>
-                      <p className="mt-1 text-sm text-muted-foreground">{visit.hostName} · {visit.officeName || t("officeNotRecorded")}</p>
+                      <p className="mt-1 text-sm text-muted-foreground">{visit.hostName}{visit.officeName ? ` · ${visit.officeName}` : ""}</p>
                       <div className="mt-2 flex flex-wrap items-center gap-2">
-                        <VisitorStatusPill status={visit.status} label={formatStatus(visit.status)} />
+                        <VisitorStatusPill status={visit.status} label={localizedStatus(visit.status)} />
                         {visit.badgeNumber && <span className="text-xs text-muted-foreground">{t("badgeNumber", { number: visit.badgeNumber })}</span>}
                       </div>
                     </li>
@@ -493,7 +503,7 @@ export function VisitorProfileClient({
                         </SelectContent>
                       </Select>
                     </div>
-                    <Button type="button" variant="danger" size="md" disabled={!mergeTarget || busy} onClick={() => setModal("merge")}>
+                    <Button type="button" variant="outline" size="md" disabled={!mergeTarget || busy} onClick={() => setModal("merge")}>
                       {t("actions.mergeSelected")}
                     </Button>
                   </div>
@@ -506,7 +516,7 @@ export function VisitorProfileClient({
         {activeTab === "visits" && (
           <Panel>
             <h2 className="mb-4 text-base font-semibold text-foreground">{t("sections.visitTimeline")}</h2>
-            <DataTable rows={filteredVisitHistory} columns={visitColumns} getRowKey={(visit) => visit.id} renderMobileCard={(visit) => <div className="space-y-2"><time className="font-semibold" dateTime={visit.checkInTime}>{displayDate(visit.checkInTime, locale)}</time><p className="text-sm text-muted-foreground">{visit.hostName}</p><VisitorStatusPill status={visit.status} label={formatStatus(visit.status)} /></div>} searchValue={visitSearch} onSearchChange={setVisitSearch} caption={t("visitHistoryCaption")} emptyTitle={t("empty.noCheckIns")} emptyDescription={t("empty.noCheckIns")} noResultsTitle={t("empty.noVisitMatches")} noResultsDescription={t("empty.noVisitMatches")} urlState pageSize={10} />
+            <DataTable rows={filteredVisitHistory} columns={visitColumns} getRowKey={(visit) => visit.id} renderMobileCard={(visit) => <div className="space-y-2"><time className="font-semibold" dateTime={visit.checkInTime}>{displayDate(visit.checkInTime, locale)}</time><p className="text-sm text-muted-foreground">{visit.hostName}</p><VisitorStatusPill status={visit.status} label={localizedStatus(visit.status)} /></div>} searchValue={visitSearch} onSearchChange={setVisitSearch} onClearFilters={() => setVisitSearch("")} caption={t("visitHistoryCaption")} emptyTitle={t("empty.noCheckIns")} emptyDescription={t("empty.noCheckIns")} noResultsTitle={t("empty.noVisitMatches")} noResultsDescription={t("empty.noVisitMatches")} urlState pageSize={10} />
           </Panel>
         )}
 
@@ -521,14 +531,14 @@ export function VisitorProfileClient({
                       <div className="min-w-0">
                         <p className="font-semibold text-foreground">{displayDate(invitation.scheduledDate, locale)} · {invitation.startTime}–{invitation.endTime}</p>
                         <p className="mt-1 text-sm text-foreground">{invitation.purpose}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">{t("hostAndRoom", { host: invitation.hostName, room: invitation.meetingRoom || t("noRoomAssigned") })}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">{invitation.hostName}{invitation.meetingRoom ? ` · ${invitation.meetingRoom}` : ""}</p>
                         <div className="mt-2 flex flex-wrap items-center gap-2">
-                          <VisitorStatusPill status={invitation.status} label={formatStatus(invitation.status)} />
+                          <VisitorStatusPill status={invitation.status} label={localizedStatus(invitation.status)} />
                         </div>
                         {invitation.preRegistration && (
                           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                             <span>{t("preRegistration")}</span>
-                            <VisitorStatusPill status={invitation.preRegistration.status} label={formatStatus(invitation.preRegistration.status)} />
+                            <VisitorStatusPill status={invitation.preRegistration.status} label={localizedStatus(invitation.preRegistration.status)} />
                             <span>{t("completeness", { completeness: invitation.preRegistration.completeness })}</span>
                           </div>
                         )}
@@ -573,7 +583,7 @@ export function VisitorProfileClient({
                         </div>
                       </div>
                       <StatusPill tone={expiryState === "EXPIRED" ? "danger" : expiryState === "EXPIRING" ? "warning" : "success"}>
-                        {expiryState === "EXPIRED" ? t("states.expired") : expiryState === "EXPIRING" ? t("states.expiringSoon") : formatStatus(document.status)}
+                        {localizedStatus(expiryState === "VALID" ? document.status : expiryState)}
                       </StatusPill>
                     </li>
                   );
@@ -607,7 +617,7 @@ export function VisitorProfileClient({
             {visitor.checkIns.filter((visit) => visit.badgeNumber).length === 0 ? <EmptyState>{t("empty.noBadges")}</EmptyState> : (
               <ul className="space-y-3">{visitor.checkIns.filter((visit) => visit.badgeNumber).map((visit) => (
                 <li key={visit.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-4">
-                  <div><p className="font-mono font-semibold tabular-nums text-foreground">{visit.badgeNumber}</p><p className="mt-1 text-sm text-muted-foreground">{displayDate(visit.checkInTime, locale)}</p><VisitorStatusPill status={visit.status} label={formatStatus(visit.status)} /></div>
+                  <div><p className="font-mono font-semibold tabular-nums text-foreground">{visit.badgeNumber}</p><p className="mt-1 text-sm text-muted-foreground">{displayDate(visit.checkInTime, locale)}</p><VisitorStatusPill status={visit.status} label={localizedStatus(visit.status)} /></div>
                   <Button asChild variant="outline"><Link href={`/badge/${visit.id}`}><Download aria-hidden="true" />{t("actions.viewBadge")}</Link></Button>
                 </li>
               ))}</ul>
@@ -716,7 +726,7 @@ export function VisitorProfileClient({
             <Button type="button" variant="outline" onClick={closeModal}>{t("actions.cancel")}</Button>
             <Button
               type="button"
-              variant="danger"
+              variant="outline"
               disabled={busy || (modal === "blacklist" && !visitor.isBlacklisted && !reason.trim()) || (modal === "merge" && !mergeTarget)}
               onClick={modal === "blacklist" ? updateBlacklist : modal === "erase" ? eraseVisitor : mergeVisitor}
             >

@@ -27,6 +27,7 @@ R3 and later modules. It uses the shadcn `Table`, `Select`, `Checkbox`, and
 | `renderMobileCard` | Card presentation below the 768px `md` breakpoint. |
 | `searchValue`, `onSearchChange`, `searchPlaceholder` | Controlled, localized search field. The consumer owns filtering and can debounce remote searches. |
 | `filters`, `hasActiveFilters`, `onClearFilters` | Filter controls, no-results state, and a clear-filters action. |
+| `secondaryToolbar` | A second toolbar row for tabs or scoped view controls; the visitor list uses it for status/count tabs. |
 | `pageSize` | Initial client page size; choices are 10, 25, 50, and 100. |
 | `manualPagination`, `totalRows`, `onPageChange`, `onPageSizeChange` | Server pagination integration. Supply the current page in `rows` and the overall count in `totalRows`. |
 | `manualSorting`, `onSortChange` | Server sorting integration. `sortValue` defines sortable headers and `onSortChange` receives `{ key, direction }`. |
@@ -50,4 +51,25 @@ the table wrapper; mobile cards avoid page-level horizontal scrolling.
 
 The development-only `/styleguide` demonstrates populated, loading, error, and
 empty states. Keep translated state labels in all three locale message files.
+
+## Never use raw palette colors
+
+Use semantic theme tokens for page styling. `pnpm check:theme` enforces this
+rule outside the explicitly documented kiosk, printed-pass, and email-preview
+surfaces.
+
+| Legacy style | Replacement |
+| --- | --- |
+| `text-white` or pale slate text on a page/card | `text-foreground` |
+| Slate/gray secondary text | `text-muted-foreground` |
+| Text over a solid semantic fill | matching `*-foreground` token |
+| Dark page/card backgrounds | `bg-background` or `bg-card` |
+| Dark row and hover backgrounds | `bg-muted` / `hover:bg-muted` |
+| Dark-era white/slate borders | `border-border` |
+| Dark status chips | shared `Badge` / `StatusPill` semantic tones |
+| Dark-era actions | shared `Button` variants |
+| Chart/SVG colors | CSS variables from `--chart-1` through `--chart-5` |
+
+Do not add hex/RGB palette values, raw Tailwind palette colors, or `dark:`
+variants to ordinary page surfaces. Keep brand and kiosk exceptions isolated.
 

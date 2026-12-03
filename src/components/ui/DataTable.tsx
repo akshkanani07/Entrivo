@@ -54,6 +54,7 @@ export function DataTable<T>({
   onPageChange,
   onPageSizeChange,
   onSortChange,
+  secondaryToolbar,
 }: {
   rows: T[];
   columns: DataTableColumn<T>[];
@@ -85,6 +86,7 @@ export function DataTable<T>({
   onPageChange?: (page: number) => void;
   onPageSizeChange?: (pageSize: number) => void;
   onSortChange?: (sort: SortState) => void;
+  secondaryToolbar?: ReactNode;
 }) {
   const t = useTranslations("dataTable");
   const searchId = useId();
@@ -179,6 +181,7 @@ export function DataTable<T>({
           </DropdownMenu>
         </div>
       </div>
+      {secondaryToolbar && <div className="border-b border-border px-4 py-2">{secondaryToolbar}</div>}
 
       {selectable && selectedRows.length > 0 && renderBulkActions && <div className="flex items-center gap-3 border-b border-border bg-muted/40 p-3" role="toolbar" aria-label={t("selectedRows", { count: selectedRows.length })}><span className="text-sm">{t("selectedRows", { count: selectedRows.length })}</span>{renderBulkActions(selectedRows)}</div>}
       {loading ? <div role="status" aria-label={t("loading")}><div className="space-y-2 p-4 md:hidden">{Array.from({ length: 5 }, (_, row) => <div key={row} className="rounded-lg border border-border p-4"><Skeleton className="h-5 w-2/3"/><Skeleton className="mt-3 h-4 w-1/2"/><Skeleton className="mt-3 h-10 w-full"/></div>)}</div><div className="hidden space-y-3 p-4 md:block">{Array.from({ length: 5 }, (_, row) => <div key={row} className="grid gap-4" style={{ gridTemplateColumns: `repeat(${visibleColumns.length + (selectable ? 1 : 0)}, minmax(0, 1fr))` }}>{visibleColumns.map((column) => <Skeleton key={column.key} className="h-8 w-full"/>)}{selectable && <Skeleton className="h-8 w-8"/>}</div>)}</div></div>

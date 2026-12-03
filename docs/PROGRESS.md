@@ -1,3 +1,18 @@
+# Entrivo — R8-A Batch A Backend Hardening
+
+Status: Batch A implemented and awaiting Batch B UI review.
+
+- Added additive `Branch.isMain` column and backfilled the existing main branch per organization.
+- Added transaction-based main-branch switching and a partial unique index.
+- Added active department-code uniqueness validation and database index.
+- Added case-insensitive department-name application validation without a migration name index while existing duplicates remain.
+- Added organization profile shared Zod validation, domain handling, tenant-safe writes, rate limiting, and audit diffs.
+- Added rate limiting and audited mutation paths for organization sub-resources and meeting rooms.
+- Added meeting-room active-invitation delete protection.
+- Documented the policy precedence and enforcement state in `docs/SECURITY.md`.
+
+---
+
 # Entrivo � R2.5 Legacy dark-style sweep
 
 R2.5 migrated legacy dark-era text, surface, divider, and control classes to the
@@ -5,7 +20,7 @@ light theme's semantic tokens across app route modules and shared clients. The
 initial inventory was taken against a pre-existing dirty R2 workspace; the
 per-file inventory was emitted during the task. The enforceable after count is
 zero banned Step 0 utility patterns outside the purposeful dark-surface
-allow-list (392 source files checked by `pnpm check:theme`).
+allow-list (394 source files checked by `pnpm check:theme`).
 
 The exact before/after inventory below compares committed `HEAD` to the current
 working tree. The working tree already contained R2 edits when R2.5 began, so
@@ -59,14 +74,24 @@ screenshots.
 
 | Check | Result |
 | --- | --- |
-| `pnpm check:theme` | PASS, 392 source files; zero non-allow-listed Step 0 class violations |
+| `pnpm check:theme` | PASS, 394 source files; zero non-allow-listed Step 0 class violations |
 | `pnpm check:contrast` | PASS, all 29 configured pairs |
 | `pnpm exec tsc --noEmit` | PASS |
 | `pnpm lint -- --quiet` | BLOCKED, ESLint 8.57.1 crashes in existing `react/no-unescaped-entities` processing at `WalkinForm.tsx:774` |
 | `pnpm test -- --maxWorkers=4` | PASS, 50 files and 236 tests |
 | `pnpm i18n:check` | FAIL, 90 missing/unused keys in pre-existing visitor-flow source changes |
 | `pnpm build` | BLOCKED, Prisma query-engine DLL rename returns Windows `EPERM` |
-| Playwright axe and screenshots | NOT RUN; `E2E=1` and a guarded `E2E_DATABASE_URL` are unavailable |
+| Playwright public route audit | FAIL, axe found contrast errors on `/login`; isolated-server retry timed out during startup |
+| Guarded dashboard axe/screenshots | NOT RUN, `E2E=1` and a guarded `E2E_DATABASE_URL` are unavailable |
+
+Public route audit command attempted:
+
+```powershell
+pnpm exec playwright test --config=playwright.theme.config.ts tests/e2e/theme-audit.spec.ts -g 'public routes'
+```
+
+The run against the existing server stopped at `/login` on axe contrast errors;
+the isolated development server on port 3001 did not become ready within 60s.
 
 Browser command for the guarded audit:
 
@@ -76,8 +101,8 @@ $env:E2E_DATABASE_URL = 'postgresql://<user>:<password>@localhost:5432/entrivo_e
 pnpm exec playwright test tests/e2e/theme-audit.spec.ts
 ```
 
-Visual appearance remains unverified until the E2E audit runs and writes
-`test-results/theme-audit/*-1440.png` and `*-390.png`.
+Visual appearance remains unverified. The public-route run captured a failure
+screenshot at `test-results/theme-audit-public-routes--d927b-ast-and-text-surface-checks-chromium/test-failed-1.png`; it is not a passing R2.5 route screenshot. No required authenticated 1440px/390px screenshots were captured.
 
 ---
 # Entrivo — Phase 0 Implementation Progress
@@ -231,6 +256,7 @@ Status `PARTIAL` denotes implemented groundwork that does not cover the full pha
 | **P10-C** | Locale groundwork in organization/template/pre-registration/visitor records and multilingual notification templates. Full application locale routing and localized page coverage are not implemented. | PARTIAL | — | — |
 | **P10-D** | Recurring invitation series and RRULE calendar export, group invitations with per-visitor passes and reception check-in, tenant-scoped CSV preview/import and error reports, visitor deduplication, vendor registry, migration backfill, RBAC/policy/docs, and focused recurrence/CSV/calendar tests. | [x] | 2026-11-23 | — |
 | **P10-E** | Parking lots and typed slots, serializable reservation locking, vehicle plate validation/blacklist, check-in/checkout and gate state transitions, permits, availability/utilization reports, plate PII export/erase/retention, RBAC, tenant audit, migration, docs, and acceptance tests. | [x] | 2026-11-24 | — |
+| **P10-E UI** | Premium `/parking` operations workspace with overview KPIs, reservations and gate entry/exit, lot and slot management, contractor permits, responsive assignment table, loading/error/empty states, translations, and shadcn primitives. | [x] | 2026-12-03 | — |
 | **P10-F1** | Organization-scoped courier/delivery reception, hashed one-time pickup codes, collection/return/unclaimed lifecycle, 24h/72h reminders, lightweight delivery-person policy entry, notifications, CSV export, RBAC, audit, migration, docs, and acceptance tests. | [x] | 2026-11-23 | — |
 | **P10-F2** | Contractor company/worker profiles, reusable contractor documents, compliance requirements and status computation, expiry notifications, work-permit and induction enforcement, suspend/block controls, override audit, RBAC, migration, docs, and acceptance tests. | [x] | 2026-11-23 | — |
 | **P10-G1** | Visitor feedback and analytics foundation: feedback models/enums, visitor locale, host notification/meeting timestamps, manager relation, retention-ready response fields, supporting indexes, migration, typed settings, and RBAC permissions. | [x] | 2026-11-23 | — |
@@ -781,3 +807,173 @@ exit $captureExitCode
 No commit was created.
 
 
+---
+
+# R3 Visitors module and reusable DataTable
+
+Status: R3 UI implementation complete. R2.5 remains pending until after R3,
+as directed by the current task override. The earlier R2.5 section in this
+working tree is preserved as existing progress history; this R3 entry records
+the current sequencing decision.
+
+- Reworked `/visitors` around permission-gated contextual actions, a focused
+  filter toolbar, URL-persisted filters, localized range selection, and the
+  shared responsive DataTable.
+- Replaced the visitor delete surface with a portaled shadcn AlertDialog. The
+  old `ConfirmDialog` rendered children directly under its `Dialog` root, so
+  they were not placed inside the portaled `DialogContent`.
+- Added the visitor quick-view Sheet, profile history table/tabs, shared avatar
+  and status presentation, and walk-in host Combobox/unsaved-change confirmation.
+- No route, API contract, permission check, business rule, or Prisma schema was
+  changed for R3. Existing visitor/document endpoints continue to supply the UI.
+- Documented the DataTable props, URL state, and client/server integration in
+  `docs/design-system.md`; `/styleguide` now shows populated, loading, error,
+  and empty table states.
+
+## R3 validation
+
+| Check | Result |
+|---|---|
+| Touched-file ESLint | PASS, no warnings |
+| `pnpm lint` | PASS, 0 errors and 417 repository warnings |
+| `pnpm exec tsc --noEmit` | PASS |
+| `pnpm test --maxWorkers=4` | PASS, 51 files and 241 tests |
+| `pnpm i18n:check` | PASS, 3 locales and 1,753 message keys |
+| `pnpm check:contrast` | PASS, all configured pairs |
+| `pnpm check:theme` | PASS, 394 source files |
+| `pnpm build` | BLOCKED: first attempt compiled but failed collecting page data (`PageNotFoundError: /_document`); retry failed during Prisma client generation with Windows `EPERM` renaming `query_engine-windows.dll.node` |
+| Authenticated Playwright, delete/keyboard/responsive/axe | NOT RUN; `E2E` and `E2E_DATABASE_URL` are not configured |
+| Requested visitor screenshots | NOT CAPTURED; authenticated browser prerequisites are unavailable |
+
+Run guarded browser verification with:
+
+```powershell
+$env:E2E = '1'
+$env:E2E_DATABASE_URL = 'postgresql://<user>:<password>@localhost:5432/entrivo_e2e'
+pnpm exec playwright test tests/e2e/visitor-list-r3.spec.ts tests/e2e/visitor-profile.spec.ts tests/e2e/desk-workflows.spec.ts
+```
+
+Visual claims remain unverified; no R3 screenshots were captured.
+
+---
+
+# P10-E Parking assignment visit eligibility
+
+Status: Assignment-flow fix implemented; authenticated browser verification is
+pending a guarded E2E database.
+
+- Added shared active-visit and upcoming-invitation predicates for visitor
+  status, dashboard counts, parking visit options, and assignment validation.
+- Removed reservation-window filtering from visit-option eligibility. The
+  requested parking window now defaults to the next quarter-hour plus two
+  hours and shows localized field errors for invalid windows.
+- Hardened only the assignment form with searchable shadcn pickers, dependent
+  controls, visit details, assignment prerequisites, capacity setup guidance,
+  and assignment release visibility.
+- Added focused predicate/API tests and a guarded Playwright assignment flow
+  that captures desktop/mobile screenshots when run with a safe E2E database.
+- No schema or existing data-row changes were made.
+
+| Check | Result |
+|---|---|
+| Focused parking/dashboard/visitor unit tests | PASS, 8 files and 43 tests |
+| Touched-file ESLint | PASS, no warnings |
+| `pnpm exec tsc --noEmit` | PASS |
+| `pnpm i18n:check` | PASS, 3 locales and 1,920 message keys |
+| `pnpm check:contrast` | PASS, all configured pairs |
+| `pnpm check:theme` | PASS, 394 source files |
+| `pnpm exec next build` | PASS |
+| `pnpm build` | BLOCKED at Prisma generation by Windows `EPERM` renaming the query-engine DLL |
+| Guarded Playwright assignment flow | NOT RUN; `E2E_DATABASE_URL` is unavailable and the guard refused execution |
+| Authenticated browser console/hydration and screenshots | UNVERIFIED; E2E prerequisites unavailable |
+
+Run the browser flow with `E2E=1` and a PostgreSQL `E2E_DATABASE_URL` whose
+database name contains `test` or `e2e`:
+
+```powershell
+$env:E2E = '1'
+$env:E2E_DATABASE_URL = 'postgresql://<user>:<password>@localhost:5432/entrivo_e2e'
+pnpm exec playwright test tests/e2e/parking-assignment.spec.ts
+```
+
+---
+
+# Vehicle-at-check-in backend — Batch 1
+
+Status: backend/shared-code batch implemented; Batch 2 UI intentionally not
+started.
+
+- Centralized plate normalization, display, validation, and masking in
+  `src/lib/plate.ts`. Check-in, walk-in, self-check-in, pre-registration,
+  parking, blacklist, permits, and gate paths now use that module.
+- Added optional `CheckIn.vehicleId` linking. The shared check-in transaction
+  validates vehicle ownership/input, find-or-creates a visitor-owned Vehicle,
+  serializes organization/plate checks, rejects an active plate conflict with
+  a 409 and existing-visit link, and writes only a masked plate to the audit
+  entry. `CHECKED_IN`/`OVERSTAYED` visits without checkout are active.
+- Wired optional per-visitor vehicle data into desk/invitation check-in,
+  walk-in, group invitation check-in, and self-check-in. A self-check-in
+  awaiting host approval does not persist its submitted vehicle.
+- Added `GET /api/parking/vehicles?view=visits` as a tenant-scoped,
+  visit-centered source. It returns active check-ins and eligible upcoming
+  invitations, preferring the CheckIn vehicle and then a registered visitor
+  vehicle, plus any active assignment. The existing vehicle-centered response
+  remains unchanged.
+- Gate events now return the matching active Inside visit link for the
+  normalized plate. ParkingEvent persists its existing Vehicle relation; no
+  additional direct CheckIn relation was added.
+- Kiosk vehicle capture and new pre-registration capture were not implemented.
+  The kiosk can pass optional vehicle input to the shared check-in service
+  after a UI/payload change. Pre-registration already has vehicle data; a
+  future change must pass its selected vehicle into check-in to persist the
+  direct CheckIn link.
+
+Migration `20261203151500_add_checkin_vehicle_reference` was applied to the
+local `entrivo` database. `migrate dev --create-only` could not generate it
+because the existing shadow migration
+`20261126170000_dashboard_request_performance` encounters an already-existing
+`Invitation_organizationId_scheduledDate_status_idx` index; the approved
+additive SQL was authored and deployed without modifying that migration.
+
+```sql
+ALTER TABLE "CheckIn"
+ADD COLUMN "vehicleId" TEXT;
+
+CREATE INDEX "CheckIn_vehicleId_idx"
+ON "CheckIn"("vehicleId");
+
+ALTER TABLE "CheckIn"
+ADD CONSTRAINT "CheckIn_vehicleId_fkey"
+FOREIGN KEY ("vehicleId") REFERENCES "Vehicle"("id")
+ON DELETE SET NULL ON UPDATE CASCADE;
+```
+
+Rollback note: if rollback is approved, first drop
+`"CheckIn_vehicleId_fkey"`, then `"CheckIn_vehicleId_idx"`, then the nullable
+`"CheckIn"."vehicleId"` column. This would discard any links created after
+deployment. No backfill or existing-row update was performed.
+
+The read-only Vehicle registry scan found 0 duplicate normalized-plate groups;
+no Vehicle rows were changed.
+
+| Check | Result |
+|---|---|
+| `pnpm test` | PASS, 59 files / 266 tests |
+| `pnpm exec tsc --noEmit` | PASS |
+| `pnpm lint` | PASS; existing repository-wide warnings remain |
+| Touched-file ESLint | PASS, no warnings |
+| `pnpm i18n:check` | PASS |
+| `pnpm check:contrast` | PASS |
+| `pnpm check:theme` | PASS |
+| `pnpm exec prisma migrate status` | PASS, local schema up to date |
+| `pnpm build` | PASS once; final rerun was blocked by an active Next dev server sharing `.next` |
+| Playwright | NOT RUN; requires `E2E=1` and a test/e2e database |
+| Browser console, hydration, and screenshots | UNVERIFIED; no authenticated browser run |
+
+Exact guarded E2E command when a safe database is available:
+
+```powershell
+$env:E2E = '1'
+$env:E2E_DATABASE_URL = 'postgresql://<user>:<password>@localhost:5432/entrivo_e2e'
+pnpm exec playwright test tests/e2e/parking-assignment.spec.ts
+```

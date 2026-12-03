@@ -9,6 +9,7 @@ import { maskIdNumber } from "@/lib/preregistration";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/Button";
+import { isActiveVisit } from "@/lib/visit-predicates";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,7 @@ export default async function VisitorsPage() {
       checkIns: {
         orderBy: { checkInTime: "desc" },
       take: 5,
+        where: { deletedAt: null },
         include: {
           checkOut: true,
           hostEmployee: {
@@ -49,7 +51,7 @@ export default async function VisitorsPage() {
 
   const formattedVisitors = visitors.map((v) => {
     const latest = v.checkIns[0];
-    const isCheckedIn = latest?.status === "CHECKED_IN";
+    const isCheckedIn = latest ? isActiveVisit(latest.status, latest.checkOut?.checkOutTime) : false;
 
     return {
       id: v.id,
@@ -73,6 +75,7 @@ export default async function VisitorsPage() {
       blacklistReason: v.blacklistReason,
       typeName: v.visitorType?.name ?? null,
       isCheckedIn,
+      visitStatus: latest?.status ?? null,
       activeCheckInId: isCheckedIn && latest ? latest.id : null,
       activeBadgeNumber: isCheckedIn && latest ? latest.badgeNumber : null,
       checkInTime: latest ? formatTime(latest.checkInTime) : null,

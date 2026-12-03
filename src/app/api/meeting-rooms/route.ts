@@ -4,6 +4,8 @@ import { requirePermission } from "@/lib/rbac";
 import { requireOrg } from "@/lib/tenant";
 import { z } from "zod";
 import { requiredString, optionalString } from "@/lib/zod-helpers";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { audit } from "@/services/audit/audit.service";
 
 const createRoomSchema = z.object({
   action: optionalString(),
@@ -38,6 +40,8 @@ export async function GET() {
     const org = requireOrg(auth.user);
     if (org.response) return org.response;
     const organizationId = org.organizationId;
+    const limit = checkRateLimit(`meeting-room-create:${auth.user.id}`, { maxRequests: 30, windowMs: 60_000 });
+    if (!limit.allowed) return NextResponse.json({ success: false, error: "Too many meeting-room updates." }, { status: 429 });
 
     const rooms = await prisma.meetingRoom.findMany({
       where: {
@@ -90,7 +94,7 @@ export async function POST(request: Request) {
       let branch = await prisma.branch.findFirst({ where: { organizationId } });
       if (!branch) {
         branch = await prisma.branch.create({
-          data: { name: "Headquarters Campus", code: "HQ", organizationId },
+          data: { name: "Headquarters Campus", code: "HQ", organizationId, isMain: true },
         });
       }
 
@@ -140,6 +144,14 @@ export async function POST(request: Request) {
           },
         });
       }
+      await audit({
+        organizationId,
+        userId: auth.user.id,
+        action: "MEETING_ROOM_SEED",
+        entity: "MeetingRoom",
+        before: null,
+        after: { seededCount: sampleRooms.length },
+      });
 
       return NextResponse.json({
         success: true,
@@ -165,7 +177,7 @@ export async function POST(request: Request) {
       });
       if (!office) {
         let branch = await prisma.branch.create({
-          data: { name: "Main Campus", code: "MAIN", organizationId },
+          data: { name: "Main Campus", code: "MAIN", organizationId, isMain: true },
         });
         office = await prisma.office.create({
           data: { name: "Main Building - Floor 1", branchId: branch.id },
@@ -188,11 +200,12 @@ export async function POST(request: Request) {
         invitations: true,
       },
     });
+    await audit({ organizationId, userId: auth.user.id, action: "MEETING_ROOM_CREATED", entity: "MeetingRoom", entityId: room.id, before: null, after: { name: room.name, capacity: room.capacity, floor: room.floor, isAvailable: room.isAvailable } });
 
     return NextResponse.json({ success: true, data: room });
-  } catch (error: any) {
-    console.error("Meeting room create error:", error);
-    return NextResponse.json({ success: false, error: error.message || "Failed to create meeting room" }, { status: 500 });
+  } catch (error: unknown) {
+    console.error("Meeting room create failed:", error instanceof Error ? error.name : "UnknownError");
+    return NextResponse.json({ success: false, error: "Failed to create meeting room" }, { status: 500 });
   }
 }
 
@@ -204,6 +217,8 @@ export async function PUT(request: Request) {
     const org = requireOrg(auth.user);
     if (org.response) return org.response;
     const organizationId = org.organizationId;
+    const limit = checkRateLimit(`meeting-room-update:${auth.user.id}`, { maxRequests: 30, windowMs: 60_000 });
+    if (!limit.allowed) return NextResponse.json({ success: false, error: "Too many meeting-room updates." }, { status: 429 });
 
     const body = await request.json();
     const parsed = updateRoomSchema.safeParse(body);
@@ -232,11 +247,12 @@ export async function PUT(request: Request) {
       },
       include: { office: true, invitations: true },
     });
+    await audit({ organizationId, userId: auth.user.id, action: "MEETING_ROOM_UPDATED", entity: "MeetingRoom", entityId: existing.id, before: { name: existing.name, capacity: existing.capacity, floor: existing.floor, amenities: existing.amenities, isAvailable: existing.isAvailable }, after: { name: updated.name, capacity: updated.capacity, floor: updated.floor, amenities: updated.amenities, isAvailable: updated.isAvailable } });
 
     return NextResponse.json({ success: true, data: updated });
-  } catch (error: any) {
-    console.error("Meeting room update error:", error);
-    return NextResponse.json({ success: false, error: error.message || "Failed to update meeting room" }, { status: 500 });
+  } catch (error: unknown) {
+    console.error("Meeting room update failed:", error instanceof Error ? error.name : "UnknownError");
+    return NextResponse.json({ success: false, error: "Failed to update meeting room" }, { status: 500 });
   }
 }
 
@@ -248,6 +264,8 @@ export async function DELETE(request: Request) {
     const org = requireOrg(auth.user);
     if (org.response) return org.response;
     const organizationId = org.organizationId;
+    const limit = checkRateLimit(`meeting-room-delete:${auth.user.id}`, { maxRequests: 30, windowMs: 60_000 });
+    if (!limit.allowed) return NextResponse.json({ success: false, error: "Too many meeting-room updates." }, { status: 429 });
 
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");
@@ -264,13 +282,18 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ success: false, error: "Meeting room not found" }, { status: 404 });
     }
 
-    await prisma.meetingRoom.delete({
-      where: { id },
+    const activeInvitations = await prisma.invitation.count({
+      where: { meetingRoomId: existing.id, deletedAt: null, status: { in: ["PENDING", "APPROVED"] }, scheduledDate: { gte: new Date() } },
     });
+    if (activeInvitations > 0) {
+      return NextResponse.json({ success: false, error: `Cannot delete room '${existing.name}'. It has ${activeInvitations} active or upcoming invitation(s).`, counts: { activeInvitations } }, { status: 409 });
+    }
+    const updated = await prisma.meetingRoom.update({ where: { id }, data: { deletedAt: new Date(), isAvailable: false } });
+    await audit({ organizationId, userId: auth.user.id, action: "MEETING_ROOM_DELETED", entity: "MeetingRoom", entityId: existing.id, before: { name: existing.name, isAvailable: existing.isAvailable }, after: { deletedAt: updated.deletedAt, isAvailable: false } });
 
     return NextResponse.json({ success: true, message: "Meeting room deleted successfully" });
-  } catch (error: any) {
-    console.error("Meeting room delete error:", error);
-    return NextResponse.json({ success: false, error: error.message || "Failed to delete meeting room" }, { status: 500 });
+  } catch (error: unknown) {
+    console.error("Meeting room delete failed:", error instanceof Error ? error.name : "UnknownError");
+    return NextResponse.json({ success: false, error: "Failed to delete meeting room" }, { status: 500 });
   }
 }

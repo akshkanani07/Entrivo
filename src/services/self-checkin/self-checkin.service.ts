@@ -12,7 +12,6 @@ import {
   hashSelfCheckinIdentifier,
   hashSelfCheckinToken,
 } from "./self-checkin-core";
-import { normalizePlateNumber } from "@/lib/parking";
 
 export interface SelfCheckinSubmission {
   consentGiven: true;
@@ -34,6 +33,7 @@ export interface SelfCheckinSubmission {
     type: "CAR" | "BIKE" | "EV" | "OTHER";
     make?: string;
     color?: string;
+    foreignPlate?: boolean;
   };
 }
 
@@ -161,39 +161,6 @@ export async function createSessionCredentials() {
   return createSelfCheckinCredential();
 }
 
-async function saveSelfCheckinVehicle(
-  organizationId: string,
-  visitorId: string,
-  vehicle: SelfCheckinSubmission["vehicle"]
-): Promise<void> {
-  if (!vehicle?.plateDisplay) return;
-  const plateNumber = normalizePlateNumber(vehicle.plateDisplay);
-  await prisma.vehicle.upsert({
-    where: {
-      organizationId_plateNumber_visitorId: {
-        organizationId,
-        plateNumber,
-        visitorId,
-      },
-    },
-    create: {
-      organizationId,
-      visitorId,
-      plateNumber,
-      plateDisplay: vehicle.plateDisplay.trim(),
-      type: vehicle.type,
-      make: vehicle.make || null,
-      color: vehicle.color || null,
-    },
-    update: {
-      plateDisplay: vehicle.plateDisplay.trim(),
-      type: vehicle.type,
-      make: vehicle.make || null,
-      color: vehicle.color || null,
-    },
-  });
-}
-
 export async function completeSelfCheckin(
   sessionId: string,
   actor: { userId?: string; name: string; receptionist: boolean }
@@ -245,6 +212,13 @@ export async function completeSelfCheckin(
       signatureUrl: payload.signatureUrl,
       consentGiven: payload.consentGiven,
       consentVersion: payload.consentVersion,
+      vehicle: payload.vehicle ? {
+        plateNumber: payload.vehicle.plateDisplay,
+        type: payload.vehicle.type,
+        make: payload.vehicle.make,
+        color: payload.vehicle.color,
+        otherPlate: payload.vehicle.foreignPlate ?? false,
+      } : undefined,
     });
     if (!result.success) {
       await prisma.selfCheckinSession.updateMany({
@@ -254,7 +228,6 @@ export async function completeSelfCheckin(
       await writeSelfCheckinAudit(session.organizationId, "SELFCHECKIN_REJECTED", session.id, actor.userId);
       return { success: false, status: result.status, error: "Check-in could not be completed under current workplace policy." };
     }
-    await saveSelfCheckinVehicle(session.organizationId, result.checkIn.visitor.id, payload.vehicle);
     await prisma.selfCheckinSession.updateMany({
       where: { id: session.id, status: "CONFIRMED", checkInId: null },
       data: { status: "COMPLETED", checkInId: result.checkIn.id, payloadCiphertext: null, emailCiphertext: null },
@@ -288,6 +261,14 @@ export async function completeSelfCheckin(
     signatureUrl: payload.signatureUrl,
     consentGiven: payload.consentGiven,
     consentVersion: payload.consentVersion,
+    saveVehicleForPendingApproval: false,
+    vehicle: payload.vehicle ? {
+      plateNumber: payload.vehicle.plateDisplay,
+      type: payload.vehicle.type,
+      make: payload.vehicle.make,
+      color: payload.vehicle.color,
+      otherPlate: payload.vehicle.foreignPlate ?? false,
+    } : undefined,
   });
   if (!result.success) {
     await prisma.selfCheckinSession.updateMany({
@@ -306,7 +287,6 @@ export async function completeSelfCheckin(
     return { success: false, status: 409, error: "Host approval is required before check-in can be completed." };
   }
 
-  await saveSelfCheckinVehicle(session.organizationId, result.checkIn.visitor.id, payload.vehicle);
   await prisma.selfCheckinSession.updateMany({
     where: { id: session.id, status: "CONFIRMED", checkInId: null },
     data: { status: "COMPLETED", visitorId: result.checkIn.visitor.id, checkInId: result.checkIn.id, payloadCiphertext: null, emailCiphertext: null },

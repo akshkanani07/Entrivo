@@ -1,15 +1,11 @@
 import "server-only";
 import { NextResponse } from "next/server";
-import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/rbac";
 import { requireOrg } from "@/lib/tenant";
-import { optionalString } from "@/lib/zod-helpers";
-
-const updateDepartmentSchema = z.object({
-  name: optionalString(),
-  code: optionalString(),
-});
+import { checkRateLimit } from "@/lib/rate-limit";
+import { audit } from "@/services/audit/audit.service";
+import { departmentMutationSchema } from "@/lib/organization-schemas";
 
 export async function PUT(
   request: Request,
@@ -22,6 +18,8 @@ export async function PUT(
     if (orgCheck.response) return orgCheck.response;
 
     const orgId = orgCheck.organizationId;
+    const limit = checkRateLimit(`org-department-update:${auth.user.id}`, { maxRequests: 30, windowMs: 60_000 });
+    if (!limit.allowed) return NextResponse.json({ success: false, error: "Too many department updates." }, { status: 429 });
     const { id } = await params;
 
     const department = await prisma.department.findFirst({
@@ -32,7 +30,7 @@ export async function PUT(
     }
 
     const body = await request.json().catch(() => null);
-    const parsed = updateDepartmentSchema.safeParse(body);
+    const parsed = departmentMutationSchema.partial().safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
         { success: false, error: parsed.error.errors[0]?.message || "Invalid payload" },
@@ -41,25 +39,35 @@ export async function PUT(
     }
 
     const { name, code } = parsed.data;
+    const normalizedName = name?.trim();
+    const normalizedCode = code?.trim().toUpperCase();
+    const duplicate = await prisma.department.findFirst({
+      where: {
+        id: { not: department.id },
+        organizationId: orgId,
+        deletedAt: null,
+        OR: [
+          ...(normalizedName ? [{ name: { equals: normalizedName, mode: "insensitive" as const } }] : []),
+          ...(normalizedCode ? [{ code: { equals: normalizedCode, mode: "insensitive" as const } }] : []),
+        ],
+      },
+    });
+    if (duplicate) {
+      if (normalizedCode && duplicate.code.toUpperCase() === normalizedCode) {
+        return NextResponse.json({ success: false, error: "Department code already exists.", fieldErrors: { code: "Department code already exists." } }, { status: 409 });
+      }
+      return NextResponse.json({ success: false, error: "Department name already exists.", fieldErrors: { name: "Department name already exists." } }, { status: 409 });
+    }
 
     const updated = await prisma.department.update({
       where: { id: department.id },
       data: {
-        ...(name ? { name: name.trim() } : {}),
-        ...(code ? { code: code.trim().toUpperCase() } : {}),
+        ...(normalizedName ? { name: normalizedName } : {}),
+        ...(normalizedCode ? { code: normalizedCode } : {}),
       },
     });
 
-    await prisma.auditLog.create({
-      data: {
-        organizationId: orgId,
-        userId: auth.user.id,
-        action: "DEPARTMENT_UPDATED",
-        entity: "Department",
-        entityId: department.id,
-        details: JSON.stringify({ name: updated.name, code: updated.code }),
-      },
-    });
+    await audit({ organizationId: orgId, userId: auth.user.id, action: "DEPARTMENT_UPDATED", entity: "Department", entityId: department.id, before: { name: department.name, code: department.code }, after: { name: updated.name, code: updated.code } });
 
     return NextResponse.json({ success: true, data: updated });
   } catch (error) {
@@ -79,6 +87,8 @@ export async function DELETE(
     if (orgCheck.response) return orgCheck.response;
 
     const orgId = orgCheck.organizationId;
+    const limit = checkRateLimit(`org-department-delete:${auth.user.id}`, { maxRequests: 30, windowMs: 60_000 });
+    if (!limit.allowed) return NextResponse.json({ success: false, error: "Too many department updates." }, { status: 429 });
     const { id } = await params;
 
     const department = await prisma.department.findFirst({
@@ -109,16 +119,7 @@ export async function DELETE(
       data: { deletedAt: new Date() },
     });
 
-    await prisma.auditLog.create({
-      data: {
-        organizationId: orgId,
-        userId: auth.user.id,
-        action: "DEPARTMENT_DELETED",
-        entity: "Department",
-        entityId: department.id,
-        details: JSON.stringify({ name: department.name }),
-      },
-    });
+    await audit({ organizationId: orgId, userId: auth.user.id, action: "DEPARTMENT_DELETED", entity: "Department", entityId: department.id, before: { name: department.name, code: department.code }, after: { deletedAt: true } });
 
     return NextResponse.json({ success: true, message: "Department deleted successfully" });
   } catch (error) {

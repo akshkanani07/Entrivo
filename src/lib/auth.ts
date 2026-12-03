@@ -192,7 +192,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
 
     if (sessionAge > absoluteLifetimeMs || idleDuration > idleTimeoutMs) {
       // Session has expired due to idle timeout or absolute lifetime cap
-      prisma.session.delete({ where: { id: dbSession.id } }).catch(() => {});
+      prisma.session.deleteMany({ where: { id: dbSession.id } }).catch(() => {});
       return null;
     }
 
@@ -239,8 +239,8 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
 
 export async function revokeSession(sessionId: string): Promise<boolean> {
   try {
-    await prisma.session.delete({ where: { id: sessionId } });
-    return true;
+    const result = await prisma.session.deleteMany({ where: { id: sessionId } });
+    return result.count > 0;
   } catch {
     return false;
   }

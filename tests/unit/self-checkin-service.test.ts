@@ -54,6 +54,57 @@ beforeEach(() => {
 });
 
 describe("self-check-in completion", () => {
+  it("passes the submitted vehicle to the shared check-in transaction", async () => {
+    mocks.prisma.selfCheckinSession.findFirst.mockResolvedValueOnce({
+      id: "session-1",
+      organizationId: "org-1",
+      point: { office: { name: "Reception" } },
+      invitation: null,
+      invitationId: "invitation-1",
+      visitor: null,
+      visitorId: "visitor-1",
+      checkIn: null,
+      status: "CONFIRMED",
+      method: "PREREG_QR",
+      expiresAt: new Date(Date.now() + 60_000),
+      payloadCiphertext: JSON.stringify({
+        consentGiven: true,
+        consentVersion: "v1",
+        vehicle: {
+          plateDisplay: "gj 03-ab 1234",
+          type: "EV",
+          foreignPlate: false,
+        },
+      }),
+    });
+    mocks.performCheckin.mockResolvedValueOnce({
+      success: true,
+      checkIn: {
+        id: "checkin-1",
+        badgeNumber: "B-10",
+        visitor: { id: "visitor-1" },
+      },
+    });
+
+    const result = await completeSelfCheckin("session-1", {
+      name: "Reception",
+      receptionist: true,
+    });
+
+    expect(result).toEqual({ success: true, badgeNumber: "B-10", checkInId: "checkin-1" });
+    expect(mocks.performCheckin).toHaveBeenCalledWith(expect.objectContaining({
+      invitationId: "invitation-1",
+      visitorId: "visitor-1",
+      vehicle: {
+        plateNumber: "gj 03-ab 1234",
+        type: "EV",
+        otherPlate: false,
+        make: undefined,
+        color: undefined,
+      },
+    }));
+  });
+
   it("blocks a blacklisted walk-in through the shared walk-in engine", async () => {
     const result = await completeSelfCheckin("session-1", {
       name: "Reception",
@@ -68,6 +119,45 @@ describe("self-check-in completion", () => {
     expect(mocks.audit).toHaveBeenCalledWith(expect.objectContaining({
       action: "SELFCHECKIN_REJECTED",
       entityId: "session-1",
+    }));
+  });
+
+  it("does not persist self-check-in vehicle data when host approval is still pending", async () => {
+    mocks.prisma.selfCheckinSession.findFirst.mockResolvedValueOnce({
+      id: "session-1",
+      organizationId: "org-1",
+      point: { office: { name: "Reception" } },
+      invitation: null,
+      visitor: null,
+      checkIn: null,
+      status: "CONFIRMED",
+      method: "EMAIL_OTP",
+      expiresAt: new Date(Date.now() + 60_000),
+      payloadCiphertext: JSON.stringify({
+        consentGiven: true,
+        consentVersion: "v1",
+        name: "Visitor",
+        email: "visitor@example.com",
+        phone: "123456789",
+        hostEmployeeId: "host-1",
+        vehicle: { plateDisplay: "GJ03AB1234", type: "CAR" },
+      }),
+    });
+    mocks.performWalkIn.mockResolvedValueOnce({
+      success: true,
+      approvalRequired: true,
+      invitation: { id: "invitation-1" },
+    });
+
+    const result = await completeSelfCheckin("session-1", {
+      name: "Self Check-in",
+      receptionist: false,
+    });
+
+    expect(result).toMatchObject({ success: false, status: 409 });
+    expect(mocks.performWalkIn).toHaveBeenCalledWith(expect.objectContaining({
+      saveVehicleForPendingApproval: false,
+      vehicle: expect.objectContaining({ plateNumber: "GJ03AB1234" }),
     }));
   });
 });

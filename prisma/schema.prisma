@@ -81,6 +81,7 @@ model Branch {
   name            String
   code            String
   address         String?
+  isMain          Boolean          @default(false)
   workingHours    Json?
   organizationId  String
   deletedAt       DateTime?
@@ -449,6 +450,7 @@ model CheckIn {
   id                 String               @id @default(cuid())
   visitorId          String
   invitationId       String?
+  vehicleId          String?
   hostEmployeeId     String
   checkInTime        DateTime             @default(now())
   hostNotifiedAt     DateTime?
@@ -476,6 +478,7 @@ model CheckIn {
   visitor            Visitor              @relation(fields: [visitorId], references: [id], onDelete: Cascade)
   checkOut           CheckOut?
   parkingAssignments ParkingAssignment[]
+  vehicle            Vehicle?             @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
   floor              Floor?               @relation(fields: [floorId], references: [id], onDelete: SetNull)
   qrCodes            QRCode[]
   feedbackRequest    FeedbackRequest?
@@ -487,6 +490,7 @@ model CheckIn {
   @@index([status, floorId, zoneId])
   @@index([badgeNumber])
   @@index([checkInTime])
+  @@index([vehicleId])
   @@index([visitorId])
   @@index([visitorId, checkInTime, status])
   @@index([hostEmployeeId])
@@ -897,6 +901,7 @@ model Vehicle {
   parkingAssignments ParkingAssignment[]
   parkingEvents      ParkingEvent[]
   contractorPermits  ContractorPermit[]
+  checkIns           CheckIn[]
 
   @@unique([organizationId, plateNumber, visitorId])
   @@index([organizationId])

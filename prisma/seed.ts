@@ -61,6 +61,7 @@ async function main() {
     data: {
       name: "Main Campus - Innovation Hub",
       code: "HQ-01",
+      isMain: true,
       address: "Innovation Blvd, Cyber City",
       organizationId: org.id,
     },

@@ -1,7 +1,7 @@
 import "server-only";
 import { Prisma, VehicleType } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { displayPlateNumber, maskPlateNumber, normalizePlateNumber } from "@/lib/parking";
+import { displayPlateNumber, maskPlateNumber, normalizePlateNumber } from "@/lib/plate";
 import { getOrgPolicy } from "@/lib/settings-registry";
 import { hasVehicle, OptionalVehicleInput } from "@/lib/vehicle-input";
 import { notify } from "@/services/notifications/dispatcher";

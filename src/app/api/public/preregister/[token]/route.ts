@@ -31,7 +31,7 @@ import { notify } from "@/services/notifications/dispatcher";
 import { NotificationEvent } from "@/services/notifications/events";
 import { formatDate } from "@/lib/utils";
 import { getAppUrl } from "@/lib/app-url";
-import { isValidForeignPlateNumber, isValidIndianPlateNumber } from "@/lib/parking";
+import { isValidForeignPlateNumber, isValidIndianPlateNumber } from "@/lib/plate";
 
 export const runtime = "nodejs";
 

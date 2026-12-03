@@ -6,7 +6,8 @@ import {
   VehicleType,
 } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { normalizePlateNumber, preferredParkingSlotType } from "@/lib/parking";
+import { preferredParkingSlotType } from "@/lib/parking";
+import { normalizePlateNumber } from "@/lib/plate";
 import { getOrgPolicy } from "@/lib/settings-registry";
 import { notify } from "@/services/notifications/dispatcher";
 import { NotificationEvent } from "@/services/notifications/events";

@@ -23,20 +23,19 @@ import {
 } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { enUS, gu, hi } from "date-fns/locale";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
 import { UserAvatar } from "@/components/ui/UserAvatar";
+import { DateRangePicker } from "@/components/ui/DateRangePicker";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar as CalendarPicker } from "@/components/ui/calendar";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { EmptyState } from "@/components/ui/Feedback";
+import { EmptyState, Skeleton } from "@/components/ui/Feedback";
 import { getVisitorActionAvailability } from "@/lib/visitor-status";
 import { VisitorStatusPill } from "@/components/ui/VisitorStatusPill";
 import { parseVisitorListFilters, serializeVisitorListFilters } from "@/lib/visitor-list-state";
@@ -57,6 +56,7 @@ interface VisitorItem {
   blacklistReason?: string | null;
   typeName: string | null;
   isCheckedIn: boolean;
+  visitStatus: string | null;
   activeCheckInId?: string | null;
   activeBadgeNumber?: string | null;
   checkInTime?: string | null;
@@ -102,7 +102,6 @@ export function VisitorsClientList({
   const searchParams = useSearchParams();
   const urlQuery = searchParams.toString();
   const locale = useLocale();
-  const calendarLocale = locale === "gu" ? gu : locale === "hi" ? hi : enUS;
   const t = useTranslations("visitorList");
   const [visitors, setVisitors] = useState<VisitorItem[]>(initialVisitors);
   const [searchTerm, setSearchTerm] = useState(searchParams.get("q") ?? "");
@@ -225,7 +224,7 @@ export function VisitorsClientList({
       setVisitors((prev) =>
         prev.map((item) =>
           item.activeCheckInId === checkInId
-            ? { ...item, isCheckedIn: false, activeCheckInId: null, activeBadgeNumber: null }
+            ? { ...item, isCheckedIn: false, visitStatus: "CHECKED_OUT", activeCheckInId: null, activeBadgeNumber: null }
             : item
         )
       );
@@ -348,7 +347,7 @@ export function VisitorsClientList({
       sortValue: (visitor) => visitor.name,
       render: (visitor) => (
         <div className="flex items-center gap-3">
-          <UserAvatar name={visitor.name} src={visitor.avatarUrl ?? undefined} size="md" />
+          <UserAvatar name={visitor.name} src={visitor.avatarUrl ?? undefined} size="md" seed={visitor.id} />
           <div className="min-w-0">
             <button type="button" onClick={(event) => { event.stopPropagation(); handleOpenInspect(visitor); }} className="block max-w-52 truncate text-left font-semibold text-foreground hover:text-primary" title={visitor.name}>
               {visitor.name}
@@ -364,23 +363,23 @@ export function VisitorsClientList({
       label: t("type"),
       className: "min-w-32 whitespace-nowrap",
       sortValue: (visitor) => visitor.typeName ?? "",
-      render: (visitor) => visitor.typeName ? <StatusPill tone="info">{visitor.typeName}</StatusPill> : <span className="text-muted-foreground">—</span>,
+      render: (visitor) => visitor.typeName ? <StatusPill tone="info">{visitor.typeName}</StatusPill> : null,
     },
     {
       key: "host",
       label: t("host"),
       className: "min-w-40 whitespace-nowrap",
       sortValue: (visitor) => visitor.hostName ?? "",
-      render: (visitor) => (
+      render: (visitor) => visitor.hostName ? (
         <div>
-          {visitor.hostName && <span className="font-medium text-foreground">{visitor.hostName}</span>}
+          <span className="font-medium text-foreground">{visitor.hostName}</span>
           {visitor.checkInTime && (
             <p className="mt-1 text-xs text-muted-foreground">
               {t("arrivedAt", { time: visitor.checkInTime })}
             </p>
           )}
         </div>
-      ),
+      ) : null,
     },
     {
       key: "status",
@@ -388,7 +387,7 @@ export function VisitorsClientList({
       className: "min-w-36 whitespace-nowrap",
       render: (visitor) => (
         <div className="space-y-1">
-          <VisitorStatusPill status={visitor.isCheckedIn ? "INSIDE" : "CHECKED_OUT"} label={visitor.isCheckedIn ? t("inside") : t("checkedOut")} />
+          {visitor.visitStatus && <VisitorStatusPill status={visitor.visitStatus} label={visitor.visitStatus === "OVERSTAYED" ? t("overstay") : visitor.isCheckedIn ? t("inside") : t("checkedOut")} />}
           {visitor.isCheckedIn && visitor.activeBadgeNumber && (
             <p className="font-mono text-xs text-muted-foreground">{visitor.activeBadgeNumber}</p>
           )}
@@ -402,14 +401,14 @@ export function VisitorsClientList({
       className: "min-w-44 whitespace-nowrap",
       render: (visitor) => (
         <span className={`inline-flex items-center gap-1.5 text-xs ${visitor.idProofType ? "text-muted-foreground" : "text-warning"}`}>
-          <ShieldCheck aria-hidden="true" className="h-4 w-4 shrink-0" />
+          {visitor.idProofType ? <ShieldCheck aria-hidden="true" className="h-4 w-4 shrink-0" /> : <ShieldAlert aria-hidden="true" className="h-4 w-4 shrink-0" />}
           {visitor.idProofType
-            ? `${visitor.idProofType}: ${visitor.idProofNumber || t("verified")}`
+            ? `${visitor.idProofType}${visitor.idProofNumber ? `: ${visitor.idProofNumber}` : ""}`
             : t("notOnFile")}
         </span>
       ),
     },
-    { key: "last-visit", label: t("lastVisit"), className: "min-w-36 whitespace-nowrap tabular-nums", sortValue: (visitor) => visitor.lastVisitAt ?? "", render: (visitor) => visitor.lastVisitAt ? <time dateTime={visitor.lastVisitAt}>{new Date(visitor.lastVisitAt).toLocaleDateString(locale)}</time> : <span className="text-muted-foreground">—</span> },
+    { key: "last-visit", label: t("lastVisit"), className: "min-w-36 whitespace-nowrap tabular-nums", sortValue: (visitor) => visitor.lastVisitAt ?? "", render: (visitor) => visitor.lastVisitAt ? <time dateTime={visitor.lastVisitAt}>{new Date(visitor.lastVisitAt).toLocaleDateString(locale)}</time> : null },
     {
       key: "actions",
       label: t("actions"),
@@ -427,10 +426,6 @@ export function VisitorsClientList({
         </div>
       )}
 
-      <section className="space-y-3">
-      <div role="group" aria-label={t("filterStatus")} className="flex flex-wrap gap-1 rounded-xl border border-border bg-muted/40 p-1">
-        {([ ["ALL", t("allStatus", { count: visitors.length })], ["INSIDE", t("insideStatus", { count: insideCount })], ["BLACKLISTED", t("watchlistStatus", { count: watchlistCount })] ] as const).map(([tab, label]) => <Button key={tab} type="button" variant={activeTab === tab ? "secondary" : "ghost"} aria-pressed={activeTab === tab} onClick={() => setActiveTab(tab)} className="min-h-10 px-3">{label}</Button>)}
-      </div>
       <DataTable
         key={`${activeTab}:${selectedType}:${selectedHost}:${selectedFromDate?.toISOString() ?? ""}:${selectedToDate?.toISOString() ?? ""}`}
         rows={filteredVisitors}
@@ -439,7 +434,7 @@ export function VisitorsClientList({
         renderMobileCard={(visitor) => (
           <div className="space-y-4">
             <div className="flex min-w-0 items-start gap-3">
-              <UserAvatar name={visitor.name} src={visitor.avatarUrl ?? undefined} size="md" />
+              <UserAvatar name={visitor.name} src={visitor.avatarUrl ?? undefined} size="md" seed={visitor.id} />
               <div className="min-w-0 flex-1">
                 <button type="button" onClick={(event) => { event.stopPropagation(); handleOpenInspect(visitor); }} className="max-w-full truncate text-left font-semibold text-foreground hover:text-primary">
                   {visitor.name}
@@ -447,22 +442,22 @@ export function VisitorsClientList({
                 {visitor.company && <p className="truncate text-sm text-muted-foreground">{visitor.company}</p>}
                 <p className="truncate text-xs tabular-nums text-muted-foreground">{visitor.phone}</p>
               </div>
-              <VisitorStatusPill status={visitor.isCheckedIn ? "INSIDE" : "CHECKED_OUT"} label={visitor.isCheckedIn ? t("inside") : t("checkedOut")} />
+              {visitor.visitStatus && <VisitorStatusPill status={visitor.visitStatus} label={visitor.visitStatus === "OVERSTAYED" ? t("overstay") : visitor.isCheckedIn ? t("inside") : t("checkedOut")} />}
             </div>
             <dl className="grid grid-cols-2 gap-3 text-sm">
-              <div>
+              {visitor.hostName && <div>
                 <dt className="text-xs text-muted-foreground">{t("host")}</dt>
-                <dd className="mt-0.5 truncate text-foreground">{visitor.hostName ?? "—"}</dd>
-              </div>
-              <div>
+                <dd className="mt-0.5 truncate text-foreground">{visitor.hostName}</dd>
+              </div>}
+              {visitor.typeName && <div>
                 <dt className="text-xs text-muted-foreground">{t("type")}</dt>
-                <dd className="mt-0.5 truncate text-foreground">{visitor.typeName ?? "—"}</dd>
-              </div>
+                <dd className="mt-0.5 truncate text-foreground">{visitor.typeName}</dd>
+              </div>}
               {visitor.idProofType && (
                 <div className="col-span-2">
                   <dt className="text-xs text-muted-foreground">{t("idProof")}</dt>
                   <dd className="mt-0.5 break-words text-foreground">
-                    {visitor.idProofType}: {visitor.idProofNumber || t("verified")}
+                    {visitor.idProofType}{visitor.idProofNumber ? `: ${visitor.idProofNumber}` : ""}
                   </dd>
                 </div>
               )}
@@ -481,6 +476,7 @@ export function VisitorsClientList({
         noResultsTitle={t("noMatchesTitle")}
         noResultsDescription={t("noMatchesDescription")}
         onClearFilters={() => { setSearchTerm(""); setSelectedType("ALL"); setSelectedHost(""); setSelectedFromDate(undefined); setSelectedToDate(undefined); setActiveTab("ALL"); }}
+        secondaryToolbar={<div role="group" aria-label={t("filterStatus")} className="flex flex-wrap gap-1 rounded-xl bg-muted/40 p-1">{([ ["ALL", t("allStatus", { count: visitors.length })], ["INSIDE", t("insideStatus", { count: insideCount })], ["BLACKLISTED", t("watchlistStatus", { count: watchlistCount })] ] as const).map(([tab, label]) => <Button key={tab} type="button" variant={activeTab === tab ? "secondary" : "ghost"} aria-pressed={activeTab === tab} onClick={() => setActiveTab(tab)} className="min-h-10 px-3">{label}</Button>)}</div>}
         urlState
         searchValue={searchTerm}
         onSearchChange={setSearchTerm}
@@ -489,7 +485,7 @@ export function VisitorsClientList({
           <Popover><PopoverTrigger asChild><Button type="button" variant="outline" className="min-h-10"><SlidersHorizontal aria-hidden="true" className="h-4 w-4" />{t("filters")}</Button></PopoverTrigger><PopoverContent align="end" className="max-h-[80vh] w-[min(24rem,calc(100vw-2rem))] space-y-4 overflow-y-auto p-4">
             <div className="space-y-2"><h3 className="text-sm font-semibold">{t("typeFilter")}</h3><Select value={selectedType} onValueChange={setSelectedType}><SelectTrigger aria-label={t("typeFilter")}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ALL">{t("allTypes")}</SelectItem>{visitorTypes.map((type) => <SelectItem key={type.id} value={type.id}>{type.name}</SelectItem>)}</SelectContent></Select></div>
             <div className="space-y-2"><h3 className="text-sm font-semibold">{t("hostFilter")}</h3><Command><CommandInput aria-label={t("searchHosts")} placeholder={t("searchHosts")}/><CommandList><CommandEmpty>{t("noHostMatches")}</CommandEmpty><CommandItem value="all" onSelect={() => setSelectedHost("")}>{t("allHosts")}</CommandItem>{hosts.map((host) => <CommandItem key={host} value={host} onSelect={() => setSelectedHost(host)}>{host}</CommandItem>)}</CommandList></Command></div>
-            <div className="space-y-2"><h3 className="text-sm font-semibold">{t("lastVisitDateFilter")}</h3><div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => { const today = new Date(); setSelectedFromDate(today); setSelectedToDate(today); }}>{t("today")}</Button>{[7,30].map((days) => <Button key={days} size="sm" variant="outline" onClick={() => { const to = new Date(); const from = new Date(); from.setDate(from.getDate() - days + 1); setSelectedFromDate(from); setSelectedToDate(to); }}>{t("lastDays", { count: days })}</Button>)}</div><CalendarPicker mode="range" locale={calendarLocale} numberOfMonths={1} selected={{ from: selectedFromDate, to: selectedToDate }} onSelect={(range) => { setSelectedFromDate(range?.from); setSelectedToDate(range?.to); }}/>{(selectedFromDate || selectedToDate) && <Button size="sm" variant="ghost" onClick={() => { setSelectedFromDate(undefined); setSelectedToDate(undefined); }}>{t("clearDate")}</Button>}</div>
+            <div className="space-y-2"><h3 className="text-sm font-semibold">{t("lastVisitDateFilter")}</h3><DateRangePicker label={t("lastVisitDateFilter")} from={selectedFromDate} to={selectedToDate} locale={locale} onChange={(range) => { setSelectedFromDate(range?.from); setSelectedToDate(range?.to); }} labels={{ today: t("today"), lastDays: (count) => t("lastDays", { count }), custom: t("custom"), clear: t("clearDate") }} /></div>
           </PopoverContent></Popover>
           {hasActiveFilters && <div className="flex flex-wrap items-center gap-1.5">
             {searchTerm && <Button size="sm" variant="secondary" onClick={() => setSearchTerm("")}>{t("searchChip", { value: searchTerm })}<X aria-hidden="true" className="h-3.5 w-3.5" /></Button>}
@@ -503,8 +499,6 @@ export function VisitorsClientList({
         emptyTitle={visitors.length === 0 ? t("emptyTitle") : t("noMatchesTitle")}
         emptyDescription={visitors.length === 0 ? t("emptyDescription") : t("noMatchesDescription")}
       />
-      </section>
-
       <Sheet
         open={Boolean(inspectVisitor)}
         onOpenChange={(open) => {
@@ -515,14 +509,14 @@ export function VisitorsClientList({
           <SheetContent side="right" className="w-full overflow-y-auto border-border bg-card p-5 sm:max-w-xl sm:p-6">
             <SheetHeader className="pr-8 text-left">
               <div className="flex items-center gap-3">
-                <UserAvatar name={inspectVisitor.name} src={inspectVisitor.avatarUrl ?? undefined} size="lg" />
+                <UserAvatar name={inspectVisitor.name} src={inspectVisitor.avatarUrl ?? undefined} size="lg" seed={inspectVisitor.id} />
                 <div className="min-w-0">
                   <SheetTitle className="truncate text-foreground">{inspectVisitor.name}</SheetTitle>
                   {inspectVisitor.company && <SheetDescription className="truncate">{inspectVisitor.company}</SheetDescription>}
                 </div>
               </div>
               <div className="flex flex-wrap gap-2 pt-1">
-                <VisitorStatusPill status={inspectVisitor.isCheckedIn ? "INSIDE" : "CHECKED_OUT"} label={inspectVisitor.isCheckedIn ? t("inside") : t("checkedOut")} />
+                {inspectVisitor.visitStatus && <VisitorStatusPill status={inspectVisitor.visitStatus} label={inspectVisitor.visitStatus === "OVERSTAYED" ? t("overstay") : inspectVisitor.isCheckedIn ? t("inside") : t("checkedOut")} />}
                 {inspectVisitor.isVip && <VisitorStatusPill status="VIP" label={t("vip")} />}
                 {inspectVisitor.isBlacklisted && <VisitorStatusPill status="WATCHLISTED" label={t("watchlisted")} />}
                 {inspectVisitor.isRegularVendor && <VisitorStatusPill status="REGULAR_VENDOR" label={t("regularVendor")} />}
@@ -583,26 +577,26 @@ export function VisitorsClientList({
                   </span>
                   <span className="flex items-center gap-2"><span className="text-right text-sm font-medium tabular-nums text-foreground">{inspectVisitor.phone}</span><Button type="button" size="icon" variant="ghost" className="h-9 w-9 shrink-0" aria-label={t("copyPhone")} onClick={() => void navigator.clipboard.writeText(inspectVisitor.phone)}><Copy aria-hidden="true" className="h-4 w-4" /></Button></span>
                 </div>
-                <div className="flex items-center justify-between gap-4 border-b border-border py-2">
+                {inspectVisitor.typeName && <div className="flex items-center justify-between gap-4 border-b border-border py-2">
                   <span className="text-sm text-muted-foreground">{t("visitorClassification")}</span>
                   <StatusPill tone="info">{inspectVisitor.typeName}</StatusPill>
-                </div>
+                </div>}
                 <div className="flex items-center justify-between gap-4 border-b border-border py-2">
                   <span className="text-sm text-muted-foreground">{t("idProofVerification")}</span>
                   <span className="text-right text-sm text-foreground">
                     {inspectVisitor.idProofType
-                      ? `${inspectVisitor.idProofType}: ${inspectVisitor.idProofNumber || t("verified")}`
+                      ? `${inspectVisitor.idProofType}${inspectVisitor.idProofNumber ? `: ${inspectVisitor.idProofNumber}` : ""}`
                       : <span className="text-warning">{t("notOnFile")}</span>}
                   </span>
                 </div>
-                <div className="flex items-center justify-between gap-4 border-b border-border py-2">
+                {inspectVisitor.visitStatus && <div className="flex items-center justify-between gap-4 border-b border-border py-2">
                   <span className="text-sm text-muted-foreground">{t("campusStatus")}</span>
                   <span className="text-right text-sm text-foreground">
                     {inspectVisitor.isCheckedIn
-                      ? t("insideWithBadge", { badge: inspectVisitor.activeBadgeNumber || t("assigned") })
+                      ? <>{t("inside")}{inspectVisitor.activeBadgeNumber ? ` · ${inspectVisitor.activeBadgeNumber}` : ""}</>
                       : t("checkedOut")}
                   </span>
-                </div>
+                </div>}
                 <div className="flex items-center justify-between gap-4 py-2">
                   <span className="text-sm text-muted-foreground">{t("securityClearance")}</span>
                   {inspectVisitor.isBlacklisted ? (
@@ -615,7 +609,7 @@ export function VisitorsClientList({
                       })}
                     </StatusPill>
                   ) : (
-                    <StatusPill tone="success">{t("clearedApproved")}</StatusPill>
+                    <VisitorStatusPill status="NO_WATCHLIST_FLAG" label={t("notOnWatchlist")} />
                   )}
                 </div>
               </div>
@@ -628,13 +622,10 @@ export function VisitorsClientList({
                 className="space-y-3"
               >
                 {loadingDocs ? (
-                  <div
-                    role="status"
-                    aria-live="polite"
-                    className="flex items-center justify-center gap-3 rounded-xl bg-muted/40 px-4 py-10 text-sm text-muted-foreground"
-                  >
-                    <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin text-primary" />
-                    {t("documentsLoading")}
+                  <div role="status" aria-label={t("documentsLoading")} aria-live="polite" className="space-y-3 rounded-xl bg-muted/40 px-4 py-6">
+                    <Skeleton className="h-5 w-2/3" />
+                    <Skeleton className="h-4 w-1/2" />
+                    <Skeleton className="h-12 w-full" />
                   </div>
                 ) : visitorDocsError ? (
                   <div
@@ -669,12 +660,8 @@ export function VisitorsClientList({
                           <p className="truncate text-sm font-semibold text-foreground">{doc.title}</p>
                           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                             <span className="text-xs font-semibold text-primary">{doc.docType}</span>
-                            <span className="text-xs text-muted-foreground">
-                              {doc.expiryDate
-                                ? new Date(doc.expiryDate).toLocaleDateString()
-                                : t("permanent")}
-                            </span>
-                    <VisitorStatusPill status={doc.status || "VALID"} label={doc.status || t("valid")} />
+                            {doc.expiryDate && <time className="text-xs text-muted-foreground" dateTime={doc.expiryDate}>{new Date(doc.expiryDate).toLocaleDateString(locale)}</time>}
+                    {doc.status && <VisitorStatusPill status={doc.status} label={doc.status} />}
                           </div>
                         </div>
                         <Button
@@ -714,7 +701,7 @@ export function VisitorsClientList({
 
             <section aria-label={t("visitTimeline")} className="space-y-3 border-t border-border pt-4">
               <h3 className="text-sm font-semibold text-foreground">{t("visitTimeline")}</h3>
-              {(inspectVisitor.lastVisits ?? []).length === 0 ? <p className="text-sm text-muted-foreground">{t("noVisitHistory")}</p> : <ol className="space-y-2">{inspectVisitor.lastVisits?.slice(0, 5).map((visit) => <li key={visit.id} className="flex items-start gap-3 text-sm"><span className="mt-1 h-2 w-2 rounded-full bg-primary" aria-hidden="true"/><div><p className="font-medium text-foreground">{visit.status === "CHECKED_IN" ? t("checkedInEvent") : visit.checkOutTime ? t("checkedOut") : t("arrivedEvent")}</p><time className="text-xs text-muted-foreground" dateTime={visit.checkInTime}>{new Date(visit.checkInTime).toLocaleString(locale)}</time>{visit.hostName && <p className="text-xs text-muted-foreground">{t("host")}: {visit.hostName}</p>}</div></li>)}</ol>}
+              {(inspectVisitor.lastVisits ?? []).length === 0 ? <p className="text-sm text-muted-foreground">{t("noVisitHistory")}</p> : <ol className="space-y-2">{inspectVisitor.lastVisits?.slice(0, 5).map((visit) => <li key={visit.id} className="flex items-start gap-3 text-sm"><span className="mt-1 h-2 w-2 rounded-full bg-primary" aria-hidden="true"/><div><p className="font-medium text-foreground">{visit.status === "OVERSTAYED" ? t("overstay") : visit.status === "CHECKED_IN" ? t("checkedInEvent") : visit.checkOutTime ? t("checkedOut") : t("arrivedEvent")}</p><time className="text-xs text-muted-foreground" dateTime={visit.checkInTime}>{new Date(visit.checkInTime).toLocaleString(locale)}</time>{visit.hostName && <p className="text-xs text-muted-foreground">{t("host")}: {visit.hostName}</p>}</div></li>)}</ol>}
             </section>
             <div className="border-t border-border pt-4">{renderActions(inspectVisitor)}</div>
 

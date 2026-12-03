@@ -14,6 +14,7 @@ export interface UserAvatarProps extends HTMLAttributes<HTMLSpanElement> {
   name: string;
   src?: string;
   size?: UserAvatarSize;
+  seed?: string;
 }
 
 function initialsFor(name: string) {
@@ -30,10 +31,11 @@ export function UserAvatar({
   name,
   src,
   size = "md",
+  seed,
   className,
   ...props
 }: UserAvatarProps) {
-  const tintIndex = Array.from(name).reduce((hash, character) => (hash * 31 + character.charCodeAt(0)) >>> 0, 0) % 5;
+  const tintIndex = Array.from(seed ?? name).reduce((hash, character) => (hash * 31 + character.charCodeAt(0)) >>> 0, 0) % 5;
   const tintClasses = ["bg-primary/10 text-foreground", "bg-info/10 text-foreground", "bg-success/10 text-foreground", "bg-warning/10 text-foreground", "bg-muted text-foreground"];
   return (
     <span

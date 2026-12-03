@@ -1,5 +1,7 @@
 import crypto from "crypto";
 
+export { displayPlateNumber, normalizePlateNumber } from "@/lib/plate";
+
 export type PreRegistrationStatus =
   | "NOT_STARTED"
   | "IN_PROGRESS"
@@ -41,14 +43,6 @@ export function isPreRegistrationTokenUsable(
     record.status !== "EXPIRED" &&
     tokenHashMatches(token, record.tokenHash)
   );
-}
-
-export function normalizePlateNumber(value: string): string {
-  return value.toUpperCase().replace(/[\s-]/g, "");
-}
-
-export function displayPlateNumber(value: string): string {
-  return value.trim().replace(/\s+/g, " ").toUpperCase();
 }
 
 export function isAadhaarLikeIdType(value: string): boolean {

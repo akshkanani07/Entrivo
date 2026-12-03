@@ -5,11 +5,12 @@ import { requirePermission } from "@/lib/rbac";
 import { requireOrg } from "@/lib/tenant";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { audit } from "@/services/audit/audit.service";
-import { displayPlateNumber, isValidForeignPlateNumber, isValidIndianPlateNumber, normalizePlateNumber } from "@/lib/parking";
+import { isValidForeignPlateNumber, isValidIndianPlateNumber, normalizePlateNumber } from "@/lib/plate";
 import { findBlacklistedVehicle, reserveParkingAssignment } from "@/services/parking/parking.service";
 import { getOrgPolicy } from "@/lib/settings-registry";
 import { notify } from "@/services/notifications/dispatcher";
 import { NotificationEvent } from "@/services/notifications/events";
+import { activeVisitWhere, upcomingInvitationWhere } from "@/lib/visit-predicates";
 
 const assignmentSchema = z.object({
   vehicleId: z.string().min(1).max(100),
@@ -35,7 +36,7 @@ export async function GET() {
     include: {
       slot: { include: { lot: { select: { id: true, name: true, officeId: true } } } },
       vehicle: { select: { id: true, plateDisplay: true, type: true, visitor: { select: { name: true } } } },
-      checkIn: { select: { visitor: { select: { name: true } }, hostEmployee: { include: { user: { select: { name: true } } } } } },
+      checkIn: { select: { id: true, visitor: { select: { id: true, name: true } }, hostEmployee: { include: { user: { select: { name: true } } } } } },
     },
     orderBy: { reservedFrom: "desc" },
     take: 200,
@@ -63,6 +64,11 @@ export async function POST(request: Request) {
   if (!parsed.data.checkInId && !parsed.data.invitationId) {
     return NextResponse.json({ success: false, error: "An active check-in or invitation is required." }, { status: 400 });
   }
+  const start = new Date(parsed.data.reservedFrom);
+  const end = new Date(parsed.data.reservedUntil);
+  if (end <= start) {
+    return NextResponse.json({ success: false, error: "Parking reservation end must be after its start." }, { status: 400 });
+  }
   const plate = await prisma.vehicle.findFirst({
     where: { id: parsed.data.vehicleId, organizationId },
     select: { plateNumber: true, type: true, visitorId: true },
@@ -86,7 +92,7 @@ export async function POST(request: Request) {
     checkIn = await prisma.checkIn.findFirst({
       where: {
         id: parsed.data.checkInId,
-        status: "CHECKED_IN",
+        ...activeVisitWhere(),
         visitor: { organizationId },
         hostEmployee: { organizationId },
       },
@@ -130,7 +136,7 @@ export async function POST(request: Request) {
   } | null = null;
   if (parsed.data.invitationId) {
     invitation = await prisma.invitation.findFirst({
-      where: { id: parsed.data.invitationId, organizationId, status: { in: ["PENDING", "APPROVED"] } },
+      where: { id: parsed.data.invitationId, organizationId, ...upcomingInvitationWhere(new Date()) },
       select: {
         id: true,
         scheduledDate: true,
@@ -173,13 +179,11 @@ export async function POST(request: Request) {
   }
 
   const scheduledDate = invitation?.scheduledDate;
-  const start = new Date(parsed.data.reservedFrom);
-  const end = new Date(parsed.data.reservedUntil);
   const resolvedInvitationId = invitation?.id ?? checkIn?.invitationId ?? undefined;
   if (checkIn?.invitationId && invitation?.id && checkIn.invitationId !== invitation.id) {
     return NextResponse.json({ success: false, error: "Check-in and invitation do not match." }, { status: 400 });
   }
-  if (invitation && (!scheduledDate || end <= start)) {
+  if (invitation && !scheduledDate) {
     return NextResponse.json({ success: false, error: "Invalid parking reservation window." }, { status: 400 });
   }
 

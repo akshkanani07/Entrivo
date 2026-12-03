@@ -5,6 +5,8 @@ import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/rbac";
 import { requireOrg } from "@/lib/tenant";
 import { optionalString } from "@/lib/zod-helpers";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { audit } from "@/services/audit/audit.service";
 
 const updateZoneSchema = z.object({
   name: optionalString(),
@@ -22,6 +24,8 @@ export async function PUT(
     if (orgCheck.response) return orgCheck.response;
 
     const orgId = orgCheck.organizationId;
+    const limit = checkRateLimit(`org-zone-update:${auth.user.id}`, { maxRequests: 30, windowMs: 60_000 });
+    if (!limit.allowed) return NextResponse.json({ success: false, error: "Too many zone updates." }, { status: 429 });
     const { id } = await params;
 
     const zone = await prisma.zone.findFirst({
@@ -50,16 +54,7 @@ export async function PUT(
       },
     });
 
-    await prisma.auditLog.create({
-      data: {
-        organizationId: orgId,
-        userId: auth.user.id,
-        action: "ZONE_UPDATED",
-        entity: "Zone",
-        entityId: zone.id,
-        details: JSON.stringify({ name: updated.name }),
-      },
-    });
+    await audit({ organizationId: orgId, userId: auth.user.id, action: "ZONE_UPDATED", entity: "Zone", entityId: zone.id, before: { name: zone.name, code: zone.code }, after: { name: updated.name, code: updated.code } });
 
     return NextResponse.json({ success: true, data: updated });
   } catch (error) {
@@ -79,6 +74,8 @@ export async function DELETE(
     if (orgCheck.response) return orgCheck.response;
 
     const orgId = orgCheck.organizationId;
+    const limit = checkRateLimit(`org-zone-delete:${auth.user.id}`, { maxRequests: 30, windowMs: 60_000 });
+    if (!limit.allowed) return NextResponse.json({ success: false, error: "Too many zone updates." }, { status: 429 });
     const { id } = await params;
 
     const zone = await prisma.zone.findFirst({
@@ -89,16 +86,17 @@ export async function DELETE(
     }
 
     // Check references
-    const activeRooms = await prisma.meetingRoom.count({
-      where: { zoneId: zone.id, deletedAt: null },
-    });
+    const [activeRooms, activeCheckIns] = await Promise.all([
+      prisma.meetingRoom.count({ where: { zoneId: zone.id, deletedAt: null } }),
+      prisma.checkIn.count({ where: { zoneId: zone.id, status: { in: ["CHECKED_IN", "OVERSTAYED"] }, deletedAt: null } }),
+    ]);
 
-    if (activeRooms > 0) {
+    if (activeRooms > 0 || activeCheckIns > 0) {
       return NextResponse.json(
         {
           success: false,
           error: `Cannot delete zone '${zone.name}'. It is currently referenced by ${activeRooms} active room(s).`,
-          counts: { meetingRooms: activeRooms },
+          counts: { meetingRooms: activeRooms, activeCheckIns },
         },
         { status: 409 }
       );
@@ -109,16 +107,7 @@ export async function DELETE(
       data: { deletedAt: new Date() },
     });
 
-    await prisma.auditLog.create({
-      data: {
-        organizationId: orgId,
-        userId: auth.user.id,
-        action: "ZONE_DELETED",
-        entity: "Zone",
-        entityId: zone.id,
-        details: JSON.stringify({ name: zone.name }),
-      },
-    });
+    await audit({ organizationId: orgId, userId: auth.user.id, action: "ZONE_DELETED", entity: "Zone", entityId: zone.id, before: { name: zone.name, code: zone.code }, after: { deletedAt: true } });
 
     return NextResponse.json({ success: true, message: "Zone deleted successfully" });
   } catch (error) {

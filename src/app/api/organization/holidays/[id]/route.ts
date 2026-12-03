@@ -5,6 +5,8 @@ import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/rbac";
 import { requireOrg } from "@/lib/tenant";
 import { optionalString } from "@/lib/zod-helpers";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { audit } from "@/services/audit/audit.service";
 
 const updateHolidaySchema = z.object({
   name: optionalString(),
@@ -26,6 +28,8 @@ export async function PUT(
     if (orgCheck.response) return orgCheck.response;
 
     const orgId = orgCheck.organizationId;
+    const limit = checkRateLimit(`org-holiday-update:${auth.user.id}`, { maxRequests: 30, windowMs: 60_000 });
+    if (!limit.allowed) return NextResponse.json({ success: false, error: "Too many holiday updates." }, { status: 429 });
     const { id } = await params;
 
     const holiday = await prisma.holiday.findFirst({
@@ -62,16 +66,7 @@ export async function PUT(
       },
     });
 
-    await prisma.auditLog.create({
-      data: {
-        organizationId: orgId,
-        userId: auth.user.id,
-        action: "HOLIDAY_UPDATED",
-        entity: "Holiday",
-        entityId: holiday.id,
-        details: JSON.stringify({ name: updated.name, date: updated.date }),
-      },
-    });
+    await audit({ organizationId: orgId, userId: auth.user.id, action: "HOLIDAY_UPDATED", entity: "Holiday", entityId: holiday.id, before: { name: holiday.name, date: holiday.date, endDate: holiday.endDate, isRecurring: holiday.isRecurring, branchId: holiday.branchId }, after: { name: updated.name, date: updated.date, endDate: updated.endDate, isRecurring: updated.isRecurring, branchId: updated.branchId } });
 
     return NextResponse.json({ success: true, data: updated });
   } catch (error) {
@@ -91,6 +86,8 @@ export async function DELETE(
     if (orgCheck.response) return orgCheck.response;
 
     const orgId = orgCheck.organizationId;
+    const limit = checkRateLimit(`org-holiday-delete:${auth.user.id}`, { maxRequests: 30, windowMs: 60_000 });
+    if (!limit.allowed) return NextResponse.json({ success: false, error: "Too many holiday updates." }, { status: 429 });
     const { id } = await params;
 
     const holiday = await prisma.holiday.findFirst({
@@ -104,16 +101,7 @@ export async function DELETE(
       where: { id: holiday.id },
     });
 
-    await prisma.auditLog.create({
-      data: {
-        organizationId: orgId,
-        userId: auth.user.id,
-        action: "HOLIDAY_DELETED",
-        entity: "Holiday",
-        entityId: holiday.id,
-        details: JSON.stringify({ name: holiday.name }),
-      },
-    });
+    await audit({ organizationId: orgId, userId: auth.user.id, action: "HOLIDAY_DELETED", entity: "Holiday", entityId: holiday.id, before: { name: holiday.name, date: holiday.date, isRecurring: holiday.isRecurring }, after: { deleted: true } });
 
     return NextResponse.json({ success: true, message: "Holiday deleted successfully" });
   } catch (error) {

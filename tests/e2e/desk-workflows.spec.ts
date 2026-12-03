@@ -11,14 +11,14 @@ test.describe("Desk workflows", () => {
 
     const search = page.getByRole("searchbox");
     await search.fill("E2E Sample Visitor");
-    const visitorLink = page.getByRole("link", { name: "E2E Sample Visitor" });
-    await expect(visitorLink).toHaveAttribute("href", `/visitors/${visitorId}`);
+    const visitorName = page.getByRole("button", { name: "E2E Sample Visitor" });
+    await expect(visitorName).toBeVisible();
+    await expect(page).toHaveURL(/q=E2E\+Sample\+Visitor/);
 
-    await page.locator("#visitor-last-visit-filter").fill("2020-01-01");
-    await expect(visitorLink).toHaveCount(0);
-
-    await page.getByRole("button", { name: /clear filters/i }).click();
-    await expect(visitorLink).toBeVisible();
+    await page.goto("/visitors?from=2020-01-01&to=2020-01-01");
+    await expect(page.getByText("No visitors match these filters")).toBeVisible();
+    await page.getByRole("button", { name: /clear all/i }).click();
+    await expect(visitorName).toBeVisible();
   });
 
   test("checks in a scheduled visitor and checks them out", async ({ page }) => {

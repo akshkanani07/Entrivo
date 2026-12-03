@@ -5,6 +5,8 @@ import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/rbac";
 import { requireOrg } from "@/lib/tenant";
 import { requiredString, optionalString } from "@/lib/zod-helpers";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { audit } from "@/services/audit/audit.service";
 
 const branchSchema = z.object({
   name: requiredString("Branch name is required"),
@@ -50,6 +52,8 @@ export async function POST(request: Request) {
     if (orgCheck.response) return orgCheck.response;
 
     const orgId = orgCheck.organizationId;
+    const limit = checkRateLimit(`org-branch-create:${auth.user.id}`, { maxRequests: 30, windowMs: 60_000 });
+    if (!limit.allowed) return NextResponse.json({ success: false, error: "Too many branch updates." }, { status: 429 });
     const body = await request.json().catch(() => null);
     const parsed = branchSchema.safeParse(body);
     if (!parsed.success) {
@@ -61,26 +65,23 @@ export async function POST(request: Request) {
 
     const { name, code, address, workingHours } = parsed.data;
 
-    const branch = await prisma.branch.create({
-      data: {
-        organizationId: orgId,
-        name: name.trim(),
-        code: code.trim().toUpperCase(),
-        address: address?.trim() || null,
-        workingHours: workingHours || undefined,
-      },
+    const branch = await prisma.$transaction(async (tx) => {
+      const activeCount = await tx.branch.count({ where: { organizationId: orgId, deletedAt: null } });
+      const isMain = activeCount === 0;
+      const created = await tx.branch.create({
+        data: {
+          organizationId: orgId,
+          name: name.trim(),
+          code: code.trim().toUpperCase(),
+          address: address?.trim() || null,
+          workingHours: workingHours || undefined,
+          isMain,
+        },
+      });
+      return created;
     });
 
-    await prisma.auditLog.create({
-      data: {
-        organizationId: orgId,
-        userId: auth.user.id,
-        action: "BRANCH_CREATED",
-        entity: "Branch",
-        entityId: branch.id,
-        details: JSON.stringify({ name: branch.name, code: branch.code }),
-      },
-    });
+    await audit({ organizationId: orgId, userId: auth.user.id, action: "BRANCH_CREATED", entity: "Branch", entityId: branch.id, before: null, after: { name: branch.name, code: branch.code, isMain: branch.isMain } });
 
     return NextResponse.json({ success: true, data: branch }, { status: 201 });
   } catch (error) {

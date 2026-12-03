@@ -3,7 +3,7 @@ export type VisitorStatusTone = "success" | "neutral" | "info" | "warning" | "da
 export function getVisitorStatusTone(value: string): VisitorStatusTone {
   const status = value.trim().toUpperCase().replaceAll(" ", "_");
   if (["INSIDE", "ACTIVE", "APPROVED", "CHECKED_IN", "COMPLETED", "CONFIRMED"].includes(status)) return "success";
-  if (["WATCHLIST", "WATCHLISTED", "BLOCKED", "BLACKLISTED", "REJECTED", "CANCELLED", "EXPIRED", "OVERSTAY"].includes(status)) return "danger";
+  if (["WATCHLIST", "WATCHLISTED", "BLOCKED", "BLACKLISTED", "REJECTED", "CANCELLED", "EXPIRED", "OVERSTAY", "OVERSTAYED"].includes(status)) return "danger";
   if (["EXPECTED", "INVITED", "SCHEDULED", "VENDOR", "REGULAR_VENDOR"].includes(status)) return "info";
   if (["PENDING", "WAITING", "IN_PROGRESS", "OVERDUE", "VIP"].includes(status)) return "warning";
   return "neutral";

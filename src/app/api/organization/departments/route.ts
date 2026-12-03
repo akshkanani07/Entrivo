@@ -1,15 +1,11 @@
 import "server-only";
 import { NextResponse } from "next/server";
-import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/rbac";
 import { requireOrg } from "@/lib/tenant";
-import { requiredString } from "@/lib/zod-helpers";
-
-const departmentSchema = z.object({
-  name: requiredString("Department name is required"),
-  code: requiredString("Department code is required").pipe(z.string().max(10)),
-});
+import { checkRateLimit } from "@/lib/rate-limit";
+import { audit } from "@/services/audit/audit.service";
+import { departmentMutationSchema } from "@/lib/organization-schemas";
 
 export async function GET() {
   try {
@@ -48,8 +44,10 @@ export async function POST(request: Request) {
     if (orgCheck.response) return orgCheck.response;
 
     const orgId = orgCheck.organizationId;
+    const limit = checkRateLimit(`org-department-create:${auth.user.id}`, { maxRequests: 30, windowMs: 60_000 });
+    if (!limit.allowed) return NextResponse.json({ success: false, error: "Too many department updates." }, { status: 429 });
     const body = await request.json().catch(() => null);
-    const parsed = departmentSchema.safeParse(body);
+    const parsed = departmentMutationSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
         { success: false, error: parsed.error.errors[0]?.message || "Invalid payload" },
@@ -58,25 +56,34 @@ export async function POST(request: Request) {
     }
 
     const { name, code } = parsed.data;
+    const normalizedName = name.trim();
+    const normalizedCode = code.trim().toUpperCase();
+    const duplicate = await prisma.department.findFirst({
+      where: {
+        organizationId: orgId,
+        deletedAt: null,
+        OR: [
+          { name: { equals: normalizedName, mode: "insensitive" } },
+          { code: { equals: normalizedCode, mode: "insensitive" } },
+        ],
+      },
+    });
+    if (duplicate) {
+      if (duplicate.code.toLowerCase() === normalizedCode.toLowerCase()) {
+        return NextResponse.json({ success: false, error: "Department code already exists.", fieldErrors: { code: "Department code already exists." } }, { status: 409 });
+      }
+      return NextResponse.json({ success: false, error: "Department name already exists.", fieldErrors: { name: "Department name already exists." } }, { status: 409 });
+    }
 
     const department = await prisma.department.create({
       data: {
         organizationId: orgId,
-        name: name.trim(),
-        code: code.trim().toUpperCase(),
+        name: normalizedName,
+        code: normalizedCode,
       },
     });
 
-    await prisma.auditLog.create({
-      data: {
-        organizationId: orgId,
-        userId: auth.user.id,
-        action: "DEPARTMENT_CREATED",
-        entity: "Department",
-        entityId: department.id,
-        details: JSON.stringify({ name: department.name, code: department.code }),
-      },
-    });
+    await audit({ organizationId: orgId, userId: auth.user.id, action: "DEPARTMENT_CREATED", entity: "Department", entityId: department.id, before: null, after: { name: department.name, code: department.code } });
 
     return NextResponse.json({ success: true, data: department }, { status: 201 });
   } catch (error) {

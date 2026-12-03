@@ -17,7 +17,7 @@ import { z } from "zod";
 import { QRScannerModal } from "@/components/visitor/QRScannerModal";
 import { formatDateTime } from "@/lib/utils";
 import { optionalEmail, optionalString, requiredString } from "@/lib/zod-helpers";
-import { isValidForeignPlateNumber, isValidIndianPlateNumber } from "@/lib/parking";
+import { isValidForeignPlateNumber, isValidIndianPlateNumber } from "@/lib/plate";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";

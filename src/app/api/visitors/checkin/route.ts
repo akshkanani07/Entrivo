@@ -7,6 +7,7 @@ import { requiredString, optionalString } from "@/lib/zod-helpers";
 import { getIdempotencyResult, saveIdempotencyResult } from "@/lib/idempotency";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { can } from "@/lib/rbac-base";
+import { checkInVehicleSchema } from "@/lib/vehicle-input";
 
 const checkinSchema = z.object({
   invitationId: requiredString("Invitation ID is required"),
@@ -19,6 +20,7 @@ const checkinSchema = z.object({
   parkingSlotId: optionalString(),
   complianceOverride: z.boolean().optional(),
   complianceOverrideReason: optionalString(),
+  vehicle: checkInVehicleSchema.optional(),
 });
 
 export async function POST(request: Request) {
@@ -68,13 +70,14 @@ export async function POST(request: Request) {
       parkingSlotId: parsed.data.parkingSlotId,
       complianceOverride: parsed.data.complianceOverride,
       complianceOverrideReason: parsed.data.complianceOverrideReason,
+      vehicle: parsed.data.vehicle,
       complianceOverrideAuthorized: can(auth.user, "compliance.override"),
       complianceOverrideActorId: auth.user.id,
     });
 
     if (!result.success) {
       return NextResponse.json(
-        { success: false, error: result.error },
+        { success: false, error: result.error, ...(result.conflict ? { conflict: result.conflict } : {}) },
         { status: result.status }
       );
     }
@@ -92,10 +95,10 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json(responsePayload);
-  } catch (error: any) {
-    console.error("Check-in error:", error);
+  } catch {
+    console.error("Check-in request failed.");
     return NextResponse.json(
-      { success: false, error: error.message || "Failed to complete check-in." },
+      { success: false, error: "Failed to complete check-in." },
       { status: 500 }
     );
   }

@@ -5,6 +5,8 @@ import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/rbac";
 import { requireOrg } from "@/lib/tenant";
 import { optionalString } from "@/lib/zod-helpers";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { audit } from "@/services/audit/audit.service";
 
 const updateFloorSchema = z.object({
   name: optionalString(),
@@ -22,6 +24,8 @@ export async function PUT(
     if (orgCheck.response) return orgCheck.response;
 
     const orgId = orgCheck.organizationId;
+    const limit = checkRateLimit(`org-floor-update:${auth.user.id}`, { maxRequests: 30, windowMs: 60_000 });
+    if (!limit.allowed) return NextResponse.json({ success: false, error: "Too many floor updates." }, { status: 429 });
     const { id } = await params;
 
     const floor = await prisma.floor.findFirst({
@@ -50,16 +54,7 @@ export async function PUT(
       },
     });
 
-    await prisma.auditLog.create({
-      data: {
-        organizationId: orgId,
-        userId: auth.user.id,
-        action: "FLOOR_UPDATED",
-        entity: "Floor",
-        entityId: floor.id,
-        details: JSON.stringify({ name: updated.name, number: updated.number }),
-      },
-    });
+    await audit({ organizationId: orgId, userId: auth.user.id, action: "FLOOR_UPDATED", entity: "Floor", entityId: floor.id, before: { name: floor.name, number: floor.number }, after: { name: updated.name, number: updated.number } });
 
     return NextResponse.json({ success: true, data: updated });
   } catch (error) {
@@ -79,6 +74,8 @@ export async function DELETE(
     if (orgCheck.response) return orgCheck.response;
 
     const orgId = orgCheck.organizationId;
+    const limit = checkRateLimit(`org-floor-delete:${auth.user.id}`, { maxRequests: 30, windowMs: 60_000 });
+    if (!limit.allowed) return NextResponse.json({ success: false, error: "Too many floor updates." }, { status: 429 });
     const { id } = await params;
 
     const floor = await prisma.floor.findFirst({
@@ -89,12 +86,26 @@ export async function DELETE(
     }
 
     // Check references
-    const [activeZones, activeRooms] = await Promise.all([
+    const [activeZones, activeRooms, activeCheckIns, activeBookings] = await Promise.all([
       prisma.zone.count({ where: { floorId: floor.id, deletedAt: null } }),
       prisma.meetingRoom.count({ where: { floorId: floor.id, deletedAt: null } }),
+      prisma.checkIn.count({ where: { floorId: floor.id, status: { in: ["CHECKED_IN", "OVERSTAYED"] }, deletedAt: null } }),
+      prisma.meetingRoom.count({
+        where: {
+          floorId: floor.id,
+          deletedAt: null,
+          invitations: {
+            some: {
+              status: { in: ["PENDING", "APPROVED"] },
+              scheduledDate: { gte: new Date() },
+              deletedAt: null,
+            },
+          },
+        },
+      }),
     ]);
 
-    if (activeZones > 0 || activeRooms > 0) {
+    if (activeZones > 0 || activeRooms > 0 || activeCheckIns > 0 || activeBookings > 0) {
       return NextResponse.json(
         {
           success: false,
@@ -102,6 +113,8 @@ export async function DELETE(
           counts: {
             zones: activeZones,
             meetingRooms: activeRooms,
+            activeCheckIns,
+            activeBookings,
           },
         },
         { status: 409 }
@@ -113,16 +126,7 @@ export async function DELETE(
       data: { deletedAt: new Date() },
     });
 
-    await prisma.auditLog.create({
-      data: {
-        organizationId: orgId,
-        userId: auth.user.id,
-        action: "FLOOR_DELETED",
-        entity: "Floor",
-        entityId: floor.id,
-        details: JSON.stringify({ name: floor.name }),
-      },
-    });
+    await audit({ organizationId: orgId, userId: auth.user.id, action: "FLOOR_DELETED", entity: "Floor", entityId: floor.id, before: { name: floor.name, number: floor.number }, after: { deletedAt: true } });
 
     return NextResponse.json({ success: true, message: "Floor deleted successfully" });
   } catch (error) {

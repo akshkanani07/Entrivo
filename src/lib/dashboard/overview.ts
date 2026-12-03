@@ -6,6 +6,7 @@ import { buildSetupChecklist } from "@/lib/setup-checklist";
 import { getRedisConnectionIfReady } from "@/lib/queue";
 import { debugTiming, timeDebug } from "@/lib/debug-timing";
 import { getRangeBounds, resolveSafeTimezone } from "./timezone";
+import { activeVisitWhere } from "@/lib/visit-predicates";
 import {
   ActivityItem,
   AttentionItem,
@@ -98,7 +99,7 @@ async function fetchOnSiteWidget(
     db.checkIn.findMany({
       where: {
         visitor: { organizationId: ctx.organizationId, deletedAt: null },
-        status: { in: ["CHECKED_IN", "OVERSTAYED"] },
+        ...activeVisitWhere(),
         ...branchFilter,
         ...employeeFilter,
       },

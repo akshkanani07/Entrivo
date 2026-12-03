@@ -6,6 +6,7 @@ import { requireOrg } from "@/lib/tenant";
 import { requiredString, optionalString, requiredEmail } from "@/lib/zod-helpers";
 import { audit } from "@/services/audit/audit.service";
 import { maskIdNumber } from "@/lib/preregistration";
+import { isActiveVisit } from "@/lib/visit-predicates";
 
 const createVisitorSchema = z.object({
   name: requiredString("Name is required"),
@@ -62,9 +63,11 @@ export async function GET(request: Request) {
       include: {
         visitorType: true,
         checkIns: {
+          where: { deletedAt: null },
           orderBy: { checkInTime: "desc" },
           take: 1,
           include: {
+            checkOut: true,
             hostEmployee: {
               include: { user: { select: { name: true } } },
             },
@@ -77,7 +80,9 @@ export async function GET(request: Request) {
 
     const formatted = visitors.map((v) => {
       const latestCheckIn = v.checkIns[0];
-      const isCurrentlyCheckedIn = latestCheckIn && latestCheckIn.status === "CHECKED_IN";
+      const isCurrentlyCheckedIn = latestCheckIn
+        ? isActiveVisit(latestCheckIn.status, latestCheckIn.checkOut?.checkOutTime)
+        : false;
 
       return {
         id: v.id,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasVehicle, optionalVehicleSchema } from "@/lib/vehicle-input";
+import { checkInVehicleSchema, hasVehicle, optionalVehicleSchema } from "@/lib/vehicle-input";
 
 describe("optionalVehicleSchema and hasVehicle", () => {
   it("treats empty or whitespace plateNumber as no vehicle", () => {
@@ -40,5 +40,33 @@ describe("optionalVehicleSchema and hasVehicle", () => {
     expect(optionalVehicleSchema.safeParse({ plateNumber: "<script>" }).success).toBe(false);
     expect(optionalVehicleSchema.safeParse({ plateNumber: "GJ03AB1234", make: "Toyota<1>" }).success).toBe(false);
     expect(optionalVehicleSchema.safeParse({ plateNumber: "GJ03AB1234", color: "Red>" }).success).toBe(false);
+  });
+
+  it("normalizes new check-in vehicles and validates foreign plates only when explicitly selected", () => {
+    const local = checkInVehicleSchema.safeParse({
+      plateNumber: " gj 03-ab 1234 ",
+      type: "EV",
+    });
+    expect(local.success).toBe(true);
+    if (local.success) {
+      expect(local.data).toMatchObject({
+        plateNumber: "GJ03AB1234",
+        plateDisplay: "GJ 03-AB 1234",
+        type: "EV",
+        otherPlate: false,
+      });
+    }
+
+    expect(checkInVehicleSchema.safeParse({ plateNumber: "CA 7-XYZ" }).success).toBe(false);
+    const foreign = checkInVehicleSchema.safeParse({
+      plateNumber: "CA 7-XYZ",
+      otherPlate: true,
+    });
+    expect(foreign.success).toBe(true);
+    expect(checkInVehicleSchema.safeParse({
+      plateNumber: "A",
+      otherPlate: true,
+    }).success).toBe(false);
+    expect(checkInVehicleSchema.safeParse({ vehicleId: "vehicle-1" }).success).toBe(true);
   });
 });

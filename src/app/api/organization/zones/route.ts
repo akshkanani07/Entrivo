@@ -5,6 +5,8 @@ import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/rbac";
 import { requireOrg } from "@/lib/tenant";
 import { requiredString, optionalString } from "@/lib/zod-helpers";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { audit } from "@/services/audit/audit.service";
 
 const zoneSchema = z.object({
   name: requiredString("Zone name is required"),
@@ -20,6 +22,8 @@ export async function GET(request: Request) {
     if (orgCheck.response) return orgCheck.response;
 
     const orgId = orgCheck.organizationId;
+    const limit = checkRateLimit(`org-zone-create:${auth.user.id}`, { maxRequests: 30, windowMs: 60_000 });
+    if (!limit.allowed) return NextResponse.json({ success: false, error: "Too many zone updates." }, { status: 429 });
     const { searchParams } = new URL(request.url);
     const floorId = searchParams.get("floorId");
 
@@ -91,16 +95,7 @@ export async function POST(request: Request) {
       include: { floor: true },
     });
 
-    await prisma.auditLog.create({
-      data: {
-        organizationId: orgId,
-        userId: auth.user.id,
-        action: "ZONE_CREATED",
-        entity: "Zone",
-        entityId: zone.id,
-        details: JSON.stringify({ name: zone.name, floor: floor.name }),
-      },
-    });
+    await audit({ organizationId: orgId, userId: auth.user.id, action: "ZONE_CREATED", entity: "Zone", entityId: zone.id, before: null, after: { name: zone.name, code: zone.code, floorId: zone.floorId } });
 
     return NextResponse.json({ success: true, data: zone }, { status: 201 });
   } catch (error) {
