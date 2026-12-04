@@ -1,5 +1,17 @@
 # Entrivo — R8-A Batch A Backend Hardening
 
+## Combined: migration fix, E2E, R8-A Batch B
+
+### Phase 1 checkpoint — migration-chain fix
+
+- Fresh scratch `entrivo_e2e`: all 19 migrations deployed successfully with `pnpm exec prisma migrate deploy`.
+- `pnpm exec prisma migrate status` is clean on `entrivo_e2e`.
+- `pnpm exec prisma migrate dev --create-only --name phase1_verification` completed without the P3018/42P07 duplicate-index failure and generated a schema-drift migration containing non-duplicate index changes; it was deleted.
+- Main `entrivo` is unchanged and read-only status checks report: database schema up to date.
+- Duplicate index names existed only in `20261123202500_p10_g_feedback_foundation` and `20261126170000_dashboard_request_performance`; both statements were removed from the later migration. The edited migration's checksum changed.
+- A template copy `entrivo_migration_copy` was used to test checksum reconciliation. No checksum update was needed for `entrivo` because its read-only status remained clean; do not modify the main database unless explicitly approved after a fresh backup.
+- Setup/reset commands for both cmd.exe and PowerShell are documented in `docs/DATABASE_MIGRATIONS.md`.
+
 Status: Batch A implemented and awaiting Batch B UI review.
 
 - Added additive `Branch.isMain` column and backfilled the existing main branch per organization.
