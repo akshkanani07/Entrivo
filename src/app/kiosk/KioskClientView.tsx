@@ -8,20 +8,12 @@ import {
   CheckCircle2,
   ArrowRight,
   ArrowLeft,
-  Camera,
   RotateCcw,
-  Sparkles,
-  Building2,
-  Clock,
-  Printer,
   Loader2,
-  Tablet,
-  Key,
-  Lock,
-  LogOut,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { z } from "zod";
 import { CameraCapture } from "@/components/visitor/CameraCapture";
 import { SignatureCanvas } from "@/components/visitor/SignatureCanvas";
 import { BadgeCard, BadgeData } from "@/components/visitor/BadgeCard";
@@ -32,6 +24,21 @@ import { OrgPolicy } from "@/lib/settings-schema";
 import { addToOfflineQueue, findExpectedVisitorByQr } from "@/lib/offline-db";
 import { notifyQueueChanged, syncOfflineQueue } from "@/lib/offline-sync";
 import { Wifi, WifiOff } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Card } from "@/components/ui/Card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { DEFAULT_LOCALE, normalizeLocale } from "@/i18n/locale";
+import { persistLocalePreference } from "@/i18n/client";
 
 interface EmployeeOption {
   id: string;
@@ -44,6 +51,7 @@ interface VisitorTypeOption {
   id: string;
   name: string;
   badgeColor: string;
+  requiresNDA?: boolean;
 }
 
 export function KioskClientView({
@@ -60,7 +68,15 @@ export function KioskClientView({
   policy?: OrgPolicy;
 }) {
   const router = useRouter();
+  const requestLocale = useLocale();
+  const locale = normalizeLocale(requestLocale) ?? DEFAULT_LOCALE;
   const t = useTranslations("kiosk");
+  const requireEmail = policy?.requireEmail ?? true;
+  const requireCompany = policy?.requireCompany ?? true;
+  const requirePurpose = policy?.requirePurpose ?? true;
+  const requireIdProof = policy?.requireIdProof ?? true;
+  const requireIdNumber = policy?.requireIdNumber ?? false;
+  const requirePhoto = policy?.requirePhoto ?? true;
   const [step, setStep] = useState<"WELCOME" | "QR_CHECKIN" | "WALKIN_INFO" | "WALKIN_PHOTO" | "WALKIN_NDA" | "SUCCESS">("WELCOME");
   const [qrInput, setQrInput] = useState("");
   const [qrLoading, setQrLoading] = useState(false);
@@ -69,9 +85,15 @@ export function KioskClientView({
   // Walk-in form state
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [company, setCompany] = useState("");
+  const [purpose, setPurpose] = useState("");
+  const [idProofType, setIdProofType] = useState("");
+  const [idProofNumber, setIdProofNumber] = useState("");
   const [hostId, setHostId] = useState(employees[0]?.id || "");
   const [typeId, setTypeId] = useState(visitorTypes[0]?.id || "");
+  const requireNda = (policy?.requireNda ?? true)
+    || Boolean(visitorTypes.find((visitorType) => visitorType.id === typeId)?.requiresNDA);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [signatureUrl, setSignatureUrl] = useState<string | null>(null);
   const [consentChecked, setConsentChecked] = useState(false);
@@ -79,6 +101,21 @@ export function KioskClientView({
   const [issuedBadge, setIssuedBadge] = useState<BadgeData | null>(null);
 
   const [isOnline, setIsOnline] = useState(true);
+
+  const changeLocale = async (value: string) => {
+    const nextLocale = normalizeLocale(value);
+    if (!nextLocale) {
+      toast.error(t("localeSaveFailed"));
+      return;
+    }
+
+    try {
+      await persistLocalePreference(nextLocale);
+      router.refresh();
+    } catch {
+      toast.error(t("localeSaveFailed"));
+    }
+  };
 
   useEffect(() => {
     setIsOnline(navigator.onLine);
@@ -112,12 +149,58 @@ export function KioskClientView({
     setQrInput("");
     setName("");
     setPhone("");
+    setEmail("");
     setCompany("");
+    setPurpose("");
+    setIdProofType("");
+    setIdProofNumber("");
     setPhotoUrl(null);
     setSignatureUrl(null);
     setConsentChecked(false);
     setIssuedBadge(null);
     setQrError(null);
+  };
+
+  const validateWalkinDetails = () => {
+    const requiredText = (required: boolean, message: string) =>
+      z.string().trim().superRefine((value, context) => {
+        if (required && !value) {
+          context.addIssue({ code: z.ZodIssueCode.custom, message });
+        }
+      });
+    const emailSchema = z.string().trim().superRefine((value, context) => {
+      if (requireEmail && !value) {
+        context.addIssue({ code: z.ZodIssueCode.custom, message: t("emailRequired") });
+      } else if (value && !z.string().email().safeParse(value).success) {
+        context.addIssue({ code: z.ZodIssueCode.custom, message: t("emailInvalid") });
+      }
+    });
+    const result = z.object({
+      name: requiredText(true, t("namePhoneRequired")),
+      phone: z.string().trim().min(5, t("phoneInvalid")),
+      email: emailSchema,
+      company: requiredText(requireCompany, t("companyRequired")),
+      purpose: requiredText(requirePurpose, t("purposeRequired")),
+      idProofType: requiredText(requireIdProof, t("idProofTypeRequired")),
+      idProofNumber: requiredText(requireIdNumber, t("idProofNumberRequired")),
+      hostEmployeeId: z.string().min(1, t("selectHostRequired")),
+    }).safeParse({
+      name,
+      phone,
+      email,
+      company,
+      purpose,
+      idProofType,
+      idProofNumber,
+      hostEmployeeId: hostId,
+    });
+
+    if (!result.success) {
+      toast.error(result.error.issues[0]?.message ?? t("namePhoneRequired"));
+      return false;
+    }
+
+    return true;
   };
 
   const handleQRVerify = async (codeToUse?: string) => {
@@ -148,7 +231,7 @@ export function KioskClientView({
             visitorName: localVisitor.visitorName,
             visitorCompany: localVisitor.company || t("guest"),
             visitorTypeName: t("visitor"),
-            badgeColor: "#6366f1",
+            badgeColor: "hsl(var(--primary))",
             hostName: localVisitor.hostName,
             issueDate: formatDateTime(new Date()),
             token: localVisitor.qrToken,
@@ -215,7 +298,7 @@ export function KioskClientView({
       if (checkinData.warnings?.length) toast.warning(checkinData.warnings.join(" "));
 
       try {
-        void confetti({ particleCount: 70, spread: 60, colors: ["#6366f1", "#10b981"] });
+        void confetti({ particleCount: 70, spread: 60, disableForReducedMotion: true });
       } catch {}
 
       const item = checkinData?.data || checkinData?.checkIn;
@@ -227,7 +310,7 @@ export function KioskClientView({
         visitorName: item?.visitorName || item?.visitor?.name || t("guest"),
         visitorCompany: item?.visitorCompany || item?.visitor?.company || t("visitor"),
         visitorTypeName: t("visitor"),
-        badgeColor: "#6366f1",
+        badgeColor: "hsl(var(--primary))",
         hostName: item?.hostName || item?.hostEmployee?.user?.name || t("host"),
         hostOffice: item?.hostOffice || t("mainOffice"),
         photoUrl: item?.photoUrl || null,
@@ -255,7 +338,7 @@ export function KioskClientView({
             visitorName: localVisitor.visitorName,
             visitorCompany: localVisitor.company || t("guest"),
             visitorTypeName: t("visitor"),
-            badgeColor: "#6366f1",
+            badgeColor: "hsl(var(--primary))",
             hostName: localVisitor.hostName,
             issueDate: formatDateTime(new Date()),
             token: localVisitor.qrToken,
@@ -272,6 +355,19 @@ export function KioskClientView({
   };
 
   const handleWalkinComplete = async () => {
+    if (!validateWalkinDetails()) {
+      setStep("WALKIN_INFO");
+      return;
+    }
+    if (requirePhoto && !photoUrl) {
+      toast.error(t("photoRequired"));
+      setStep("WALKIN_PHOTO");
+      return;
+    }
+    if (requireNda && !signatureUrl) {
+      toast.error(t("signatureRequired"));
+      return;
+    }
     if (!consentChecked) {
       toast.error(t("consentRequired"));
       return;
@@ -287,20 +383,23 @@ export function KioskClientView({
           payload: {
             name: name.trim(),
             phone: phone.trim(),
+            email: email.trim() || undefined,
             company: company.trim() || undefined,
+            purpose: purpose.trim() || "Self-Checkin Workplace Visit",
+            idProofType: idProofType.trim() || undefined,
+            idProofNumber: idProofNumber.trim() || undefined,
             hostEmployeeId: hostId,
             visitorTypeId: typeId || null,
             photoUrl,
             signatureUrl,
             consentGiven: true,
             consentVersion: policy?.privacyPolicyNoticeVersion || "v1.0",
-            purpose: "Self-Checkin Workplace Visit",
           },
         });
         notifyQueueChanged();
 
         try {
-          void confetti({ particleCount: 70, spread: 60, colors: ["#6366f1", "#10b981"] });
+          void confetti({ particleCount: 70, spread: 60, disableForReducedMotion: true });
         } catch {}
 
         const selectedHost = employees.find((e) => e.id === hostId);
@@ -309,7 +408,7 @@ export function KioskClientView({
           visitorName: name.trim(),
           visitorCompany: company.trim() || t("guest"),
           visitorTypeName: t("visitor"),
-          badgeColor: "#6366f1",
+          badgeColor: "hsl(var(--primary))",
           hostName: selectedHost?.user?.name || t("host"),
           hostOffice: selectedHost?.office?.name || t("mainReception"),
           photoUrl: photoUrl || null,
@@ -335,14 +434,17 @@ export function KioskClientView({
         body: JSON.stringify({
           name: name.trim(),
           phone: phone.trim(),
+          email: email.trim() || undefined,
           company: company.trim() || undefined,
+          purpose: purpose.trim() || "Self-Checkin Workplace Visit",
+          idProofType: idProofType.trim() || undefined,
+          idProofNumber: idProofNumber.trim() || undefined,
           hostEmployeeId: hostId,
           visitorTypeId: typeId || null,
           photoUrl,
           signatureUrl,
           consentGiven: true,
           consentVersion: policy?.privacyPolicyNoticeVersion || "v1.0",
-          purpose: "Self-Checkin Workplace Visit",
         }),
       });
 
@@ -358,7 +460,7 @@ export function KioskClientView({
       }
 
       try {
-        void confetti({ particleCount: 80, spread: 70, colors: ["#6366f1", "#10b981", "#06b6d4"] });
+        void confetti({ particleCount: 80, spread: 70, disableForReducedMotion: true });
       } catch {}
 
       const item = data?.data || data?.checkIn;
@@ -370,7 +472,7 @@ export function KioskClientView({
         visitorName: item?.visitorName || item?.visitor?.name || t("guest"),
         visitorCompany: item?.visitorCompany || item?.visitor?.company || t("visitor"),
         visitorTypeName: t("visitor"),
-        badgeColor: "#6366f1",
+        badgeColor: "hsl(var(--primary))",
         hostName: item?.hostName || item?.hostEmployee?.user?.name || t("host"),
         hostOffice: item?.hostOffice || t("mainOffice"),
         photoUrl: item?.photoUrl || null,
@@ -387,14 +489,17 @@ export function KioskClientView({
           payload: {
             name: name.trim(),
             phone: phone.trim(),
+            email: email.trim() || undefined,
             company: company.trim() || undefined,
+            purpose: purpose.trim() || "Self-Checkin Workplace Visit",
+            idProofType: idProofType.trim() || undefined,
+            idProofNumber: idProofNumber.trim() || undefined,
             hostEmployeeId: hostId,
             visitorTypeId: typeId || null,
             photoUrl,
             signatureUrl,
             consentGiven: true,
             consentVersion: policy?.privacyPolicyNoticeVersion || "v1.0",
-            purpose: "Self-Checkin Workplace Visit",
           },
         });
         notifyQueueChanged();
@@ -404,7 +509,7 @@ export function KioskClientView({
           visitorName: name.trim(),
           visitorCompany: company.trim() || t("guest"),
           visitorTypeName: t("visitor"),
-          badgeColor: "#6366f1",
+          badgeColor: "hsl(var(--primary))",
           hostName: selectedHost?.user?.name || t("host"),
           hostOffice: selectedHost?.office?.name || t("mainReception"),
           photoUrl: photoUrl || null,
@@ -415,410 +520,487 @@ export function KioskClientView({
         toast.info(t("networkDroppedWalkin"));
         return;
       }
-      toast.error(err.message || "Check-in failed");
+      toast.error(err.message || t("checkinFailed"));
     } finally {
       setSubmitting(false);
     }
   };
 
+  const walkinStep = step === "WALKIN_INFO" ? 1 : step === "WALKIN_PHOTO" ? 2 : step === "WALKIN_NDA" ? 3 : 0;
+
   return (
-    <div className="relative z-10 max-w-4xl w-full mx-auto flex-1 flex flex-col justify-between">
-      {/* Top Brand Bar */}
-      <div className="flex items-center justify-between pb-6 border-b border-indigo-950/60">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-indigo-600 flex items-center justify-center font-bold text-white shadow-glow">
-            <ShieldCheck className="w-7 h-7" />
+    <div className="mx-auto flex min-h-dvh w-full max-w-7xl flex-col px-4 text-foreground sm:px-8">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border/70 py-4 sm:py-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <ShieldCheck aria-hidden="true" className="size-6" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-black text-white tracking-tight">{orgName}</h1>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="truncate text-lg font-semibold tracking-tight text-foreground sm:text-xl">{orgName}</h1>
               {kioskName && (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
                   {kioskName}
                 </span>
               )}
             </div>
-            <p className="text-xs text-indigo-300 font-medium">{t("welcomeTagline")}</p>
+            <p className="text-sm text-muted-foreground">{t("welcomeTagline")}</p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          {!isOnline ? (
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 font-mono text-[11px]">
-              <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-              <span>{t("offlineStatus")}</span>
-            </div>
-          ) : (
-            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-mono text-[11px]">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>{t("onlineStatus")}</span>
-            </div>
-          )}
-
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className={`inline-flex min-h-10 items-center gap-2 rounded-full px-3 text-xs font-medium ${isOnline ? "bg-success/10 text-success" : "bg-warning/10 text-warning"}`}>
+            {isOnline
+              ? <Wifi aria-hidden="true" className="size-4" />
+              : <WifiOff aria-hidden="true" className="size-4" />}
+            <span>{isOnline ? t("onlineStatus") : t("offlineStatus")}</span>
+          </div>
+          <Select value={locale} onValueChange={(value) => void changeLocale(value)}>
+            <SelectTrigger aria-label={t("language")} className="h-12 w-auto min-w-32 bg-card">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="en">{t("languageEnglish")}</SelectItem>
+              <SelectItem value="hi">{t("languageHindi")}</SelectItem>
+              <SelectItem value="gu">{t("languageGujarati")}</SelectItem>
+            </SelectContent>
+          </Select>
           {step !== "WELCOME" && (
-            <button
-              onClick={resetKiosk}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white text-xs font-semibold"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
+            <Button type="button" variant="secondary" size="touch" className="h-12" onClick={resetKiosk}>
+              <RotateCcw aria-hidden="true" className="size-4" />
               {t("startOver")}
-            </button>
+            </Button>
           )}
         </div>
-      </div>
+      </header>
+
+      {walkinStep > 0 && (
+        <div className="mx-auto flex w-full max-w-xl items-center gap-3 pt-6" role="progressbar" aria-valuemin={1} aria-valuemax={3} aria-valuenow={walkinStep} aria-label={t("stepOf", { step: walkinStep, total: 3 })}>
+          {[1, 2, 3].map((currentStep) => (
+            <span
+              key={currentStep}
+              className={`h-2 flex-1 rounded-full ${currentStep <= walkinStep ? "bg-primary" : "bg-muted"}`}
+            />
+          ))}
+          <span className="sr-only">{t("stepOf", { step: walkinStep, total: 3 })}</span>
+        </div>
+      )}
 
       {/* Screen 1: Welcome Options */}
       {step === "WELCOME" && (
-        <div className="py-12 space-y-10 text-center">
-          <div>
-            <span className="text-xs font-bold text-indigo-400 bg-indigo-950/80 px-3 py-1 rounded-full border border-indigo-800/40 uppercase tracking-widest">
+        <section className="flex flex-1 flex-col justify-center py-8 text-center sm:py-12">
+          <div className="mx-auto max-w-3xl space-y-4">
+            <span className="inline-flex rounded-full bg-primary/10 px-4 py-2 text-sm font-medium text-primary">
               {t("lobbyKiosk")}
             </span>
-            <h2 className="text-3xl md:text-5xl font-black text-white mt-4 tracking-tight">
+            <h2 className="text-3xl font-semibold tracking-tight text-foreground sm:text-5xl">
               {t("selectCheckinOption")}
             </h2>
-            <p className="text-slate-400 text-sm mt-2 max-w-lg mx-auto">
+            <p className="mx-auto max-w-2xl text-base leading-7 text-muted-foreground">
               {t("welcomeDescription")}
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl mx-auto">
-            {/* Option A: Have QR Pass */}
-            <button
+          <div className="mx-auto mt-8 grid w-full max-w-4xl grid-cols-1 gap-4 sm:mt-10 sm:grid-cols-2 sm:gap-6">
+            <Button
+              type="button"
+              variant="outline"
+              size="touch"
               onClick={() => setStep("QR_CHECKIN")}
-              className="glass-card-interactive p-8 rounded-3xl text-left border-2 border-indigo-500/30 hover:border-indigo-400 flex flex-col justify-between group transition-all"
+              className="h-auto min-h-56 w-full flex-col items-start justify-between whitespace-normal rounded-2xl border-border bg-card p-6 text-left text-foreground shadow-sm transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-accent hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring sm:min-h-64 sm:p-8"
             >
-              <div className="w-14 h-14 rounded-2xl bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                <QrCode className="w-8 h-8" />
+              <div className="mb-6 flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                <QrCode aria-hidden="true" className="size-7" />
               </div>
-              <div>
-                <h3 className="text-xl font-bold text-white group-hover:text-indigo-300 transition-colors">
+              <div className="w-full">
+                <h3 className="text-xl font-semibold text-foreground">
                   {t("haveQrPass")}
                 </h3>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">
                   {t("qrPassDescription")}
                 </p>
               </div>
-              <div className="mt-6 flex items-center gap-2 text-xs font-bold text-indigo-400">
+              <span className="mt-6 flex w-full items-center justify-between text-sm font-semibold text-primary">
                 <span>{t("scanPrintBadge")}</span>
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </div>
-            </button>
+                <ArrowRight aria-hidden="true" className="size-5" />
+              </span>
+            </Button>
 
-            {/* Option B: Walk-in Visitor */}
             {policy?.allowWalkIn === false ? (
-              <div className="glass-card p-8 rounded-3xl text-left border border-slate-800 opacity-60 flex flex-col justify-between">
-                <div className="w-14 h-14 rounded-2xl bg-slate-800 text-slate-500 border border-slate-700 flex items-center justify-center mb-6">
-                  <UserPlus className="w-8 h-8" />
+              <div aria-disabled="true" className="flex min-h-56 flex-col justify-between rounded-2xl border border-border bg-card p-6 opacity-70 sm:min-h-64 sm:p-8">
+                <div className="mb-6 flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
+                  <UserPlus aria-hidden="true" className="size-7" />
                 </div>
                 <div>
-                  <h3 className="text-xl font-bold text-slate-400">{t("walkinsDisabled")}</h3>
-                  <p className="text-xs text-slate-500 mt-1">
+                  <h3 className="text-xl font-semibold text-foreground">{t("walkinsDisabled")}</h3>
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
                     {t("walkinsDisabledDescription")}
                   </p>
                 </div>
               </div>
             ) : (
-              <button
+              <Button
+                type="button"
+                variant="outline"
+                size="touch"
                 onClick={() => setStep("WALKIN_INFO")}
-                className="glass-card-interactive p-8 rounded-3xl text-left border-2 border-cyan-500/30 hover:border-cyan-400 flex flex-col justify-between group transition-all"
+                className="h-auto min-h-56 w-full flex-col items-start justify-between whitespace-normal rounded-2xl border-border bg-card p-6 text-left text-foreground shadow-sm transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-accent hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring sm:min-h-64 sm:p-8"
               >
-                <div className="w-14 h-14 rounded-2xl bg-cyan-600/20 text-cyan-400 border border-cyan-500/30 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                  <UserPlus className="w-8 h-8" />
+                <div className="mb-6 flex size-14 items-center justify-center rounded-2xl bg-info/10 text-info">
+                  <UserPlus aria-hidden="true" className="size-7" />
                 </div>
-                <div>
-                  <h3 className="text-xl font-bold text-white group-hover:text-cyan-300 transition-colors">
+                <div className="w-full">
+                  <h3 className="text-xl font-semibold text-foreground">
                     {t("walkinVisitor")}
                   </h3>
-                  <p className="text-xs text-slate-400 mt-1">
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
                     {t("walkinDescription")}
                   </p>
                 </div>
-                <div className="mt-6 flex items-center gap-2 text-xs font-bold text-cyan-400">
+                <span className="mt-6 flex w-full items-center justify-between text-sm font-semibold text-info">
                   <span>{t("registerEntry")}</span>
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                </div>
-              </button>
+                  <ArrowRight aria-hidden="true" className="size-5" />
+                </span>
+              </Button>
             )}
           </div>
-        </div>
+        </section>
       )}
 
       {/* Screen 2: QR Pass Scan / Enter Token */}
       {step === "QR_CHECKIN" && (
-        <div className="max-w-md mx-auto py-8 space-y-6">
-          <div className="text-center space-y-2">
-            <h2 className="text-2xl font-bold text-white">{t("presentQrPass")}</h2>
-            <p className="text-xs text-slate-400">
-              {t("qrPassInstructions")}
-            </p>
+        <section className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-6 py-6 sm:py-10">
+          <div className="space-y-2 text-center">
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{t("presentQrPass")}</h2>
+            <p className="text-base leading-7 text-muted-foreground">{t("qrPassInstructions")}</p>
           </div>
 
-          <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
-            <div className="w-full h-36 rounded-xl bg-slate-950 border border-indigo-500/40 flex flex-col items-center justify-center">
-              <QrCode className="w-12 h-12 text-indigo-400 animate-pulse mb-2" />
-              <span className="text-xs font-mono text-slate-400">{t("touchscreenReady")}</span>
+          <Card className="space-y-5 rounded-2xl border-border p-4 shadow-sm sm:p-6">
+            <div className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-xl bg-primary/5 text-center">
+              <QrCode aria-hidden="true" className="size-12 text-primary motion-safe:animate-pulse" />
+              <span className="text-sm font-medium text-muted-foreground">{t("touchscreenReady")}</span>
             </div>
 
-            <div>
-              <span className="text-[11px] font-semibold text-slate-400 block mb-1.5">
-                {t("quickTestToken")}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setQrInput("ENTRIVO-INV-APEX-101");
-                  void handleQRVerify("ENTRIVO-INV-APEX-101");
-                }}
-                className="w-full text-left px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 hover:border-indigo-500 text-xs text-indigo-300 transition-colors"
-              >
-                {t("sampleToken")}
-              </button>
-            </div>
-
-            <div className="flex gap-2">
-              <input
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Input
                 type="text"
+                aria-label={t("tokenPlaceholder")}
                 placeholder={t("tokenPlaceholder")}
                 value={qrInput}
-                onChange={(e) => setQrInput(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleQRVerify()}
-                className="flex-1 px-4 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-indigo-500"
+                onChange={(event) => setQrInput(event.target.value)}
+                onKeyDown={(event) => event.key === "Enter" && void handleQRVerify()}
+                className="h-14 min-w-0 flex-1 text-base"
               />
-              <button
-                onClick={() => handleQRVerify()}
+              <Button
+                type="button"
+                size="touch"
+                className="h-14 min-w-44 text-base"
+                onClick={() => void handleQRVerify()}
                 disabled={qrLoading || !qrInput}
-                className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-colors disabled:opacity-50"
               >
-                {qrLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : t("verifyCheckin")}
-              </button>
+                {qrLoading
+                  ? <Loader2 aria-hidden="true" className="size-5 animate-spin motion-reduce:animate-none" />
+                  : t("verifyCheckin")}
+              </Button>
             </div>
 
             {qrError && (
-              <div className="p-3 rounded-xl bg-rose-950/80 border border-rose-800 text-rose-300 text-xs">
-                {qrError}
-              </div>
+              <Alert variant="destructive">
+                <AlertDescription>{qrError}</AlertDescription>
+              </Alert>
             )}
-          </div>
+          </Card>
 
           <div className="text-center">
-            <button
-              onClick={() => setStep("WELCOME")}
-              className="text-xs text-slate-400 hover:text-white inline-flex items-center gap-1"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
+            <Button type="button" variant="ghost" size="touch" className="h-14 text-base" onClick={() => setStep("WELCOME")}>
+              <ArrowLeft aria-hidden="true" className="size-5" />
               {t("backToOptions")}
-            </button>
+            </Button>
           </div>
-        </div>
+        </section>
       )}
 
       {/* Screen 3: Walk-in Step 1 - Visitor Info */}
       {step === "WALKIN_INFO" && (
-        <div className="max-w-lg mx-auto py-6 space-y-5">
+        <section className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center space-y-5 py-6 sm:py-8">
           <div className="text-center">
-            <span className="text-[10px] font-bold text-cyan-400 uppercase tracking-wider">
+            <span className="text-sm font-semibold text-primary">
               {t("stepOf", { step: 1, total: 3 })}
             </span>
-            <h2 className="text-2xl font-bold text-white mt-1">{t("visitorDetails")}</h2>
+            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{t("visitorDetails")}</h2>
           </div>
 
-          <div className="glass-card rounded-2xl border border-slate-800 p-6 space-y-4">
+          <Card className="space-y-5 rounded-2xl border-border p-5 shadow-sm sm:p-7">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">{t("fullNameRequired")}</label>
-              <input
+              <Label htmlFor="kiosk-visitor-name" className="mb-2 block">{t("fullNameRequired")}</Label>
+              <Input
+                id="kiosk-visitor-name"
                 type="text"
                 required
                 placeholder={t("namePlaceholder")}
                 value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full px-4 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-indigo-500"
+                onChange={(event) => setName(event.target.value)}
+                className="h-14 text-base"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">{t("mobilePhoneRequired")}</label>
-              <input
+              <Label htmlFor="kiosk-visitor-phone" className="mb-2 block">{t("mobilePhoneRequired")}</Label>
+              <Input
+                id="kiosk-visitor-phone"
                 type="tel"
                 required
                 placeholder={t("phonePlaceholder")}
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="w-full px-4 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-indigo-500"
+                onChange={(event) => setPhone(event.target.value)}
+                className="h-14 text-base"
               />
             </div>
 
+            {requireEmail && (
+              <div>
+                <Label htmlFor="kiosk-visitor-email" className="mb-2 block">{t("emailAddress")} *</Label>
+                <Input
+                  id="kiosk-visitor-email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  placeholder={t("emailPlaceholder")}
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  className="h-14 text-base"
+                />
+              </div>
+            )}
+
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
-                {t("companyName")}{policy?.requireCompany ? " *" : ""}
-              </label>
-              <input
+              <Label htmlFor="kiosk-visitor-company" className="mb-2 block">
+                {t("companyName")}{requireCompany ? " *" : ""}
+              </Label>
+              <Input
+                id="kiosk-visitor-company"
                 type="text"
                 placeholder={t("companyPlaceholder")}
                 value={company}
-                onChange={(e) => setCompany(e.target.value)}
-                className="w-full px-4 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-indigo-500"
+                onChange={(event) => setCompany(event.target.value)}
+                className="h-14 text-base"
               />
             </div>
 
+            {requirePurpose && (
+              <div>
+                <Label htmlFor="kiosk-visitor-purpose" className="mb-2 block">{t("purpose")} *</Label>
+                <Input
+                  id="kiosk-visitor-purpose"
+                  type="text"
+                  required
+                  placeholder={t("purposePlaceholder")}
+                  value={purpose}
+                  onChange={(event) => setPurpose(event.target.value)}
+                  className="h-14 text-base"
+                />
+              </div>
+            )}
+
+            {requireIdProof && (
+              <div>
+                <Label htmlFor="kiosk-visitor-id-type" className="mb-2 block">{t("idProofType")} *</Label>
+                <Input
+                  id="kiosk-visitor-id-type"
+                  type="text"
+                  required
+                  placeholder={t("idProofTypePlaceholder")}
+                  value={idProofType}
+                  onChange={(event) => setIdProofType(event.target.value)}
+                  className="h-14 text-base"
+                />
+              </div>
+            )}
+
+            {requireIdNumber && (
+              <div>
+                <Label htmlFor="kiosk-visitor-id-number" className="mb-2 block">{t("idProofNumber")} *</Label>
+                <Input
+                  id="kiosk-visitor-id-number"
+                  type="text"
+                  required
+                  placeholder={t("idProofNumberPlaceholder")}
+                  value={idProofNumber}
+                  onChange={(event) => setIdProofNumber(event.target.value)}
+                  className="h-14 text-base"
+                />
+              </div>
+            )}
+
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
+              <Label htmlFor="kiosk-host" className="mb-2 block">
                 {t("selectHostRequired")}
-              </label>
-              <select
-                value={hostId}
-                onChange={(e) => setHostId(e.target.value)}
-                className="w-full px-3 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-indigo-500"
-              >
-                {employees.map((emp) => (
-                  <option key={emp.id} value={emp.id}>
-                    {emp.user.name} ({emp.department?.name || t("general")})
-                  </option>
-                ))}
-              </select>
+              </Label>
+              <Select value={hostId} onValueChange={setHostId}>
+                <SelectTrigger id="kiosk-host" className="h-14 text-base">
+                  <SelectValue placeholder={t("selectHostRequired")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {employees.map((employee) => (
+                    <SelectItem key={employee.id} value={employee.id}>
+                      {employee.user.name} ({employee.department?.name || t("general")})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
-            <button
+            <Button
+              type="button"
+              size="touch"
+              className="h-14 w-full text-base"
               onClick={() => {
-                if (!name || !phone) {
-                  toast.error(t("namePhoneRequired"));
-                  return;
-                }
-                if (policy?.requireCompany && !company.trim()) {
-                  toast.error(t("companyRequired"));
-                  return;
-                }
+                if (!validateWalkinDetails()) return;
                 setStep("WALKIN_PHOTO");
               }}
-              className="w-full mt-2 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors shadow-glow-sm"
             >
               {t("nextPhoto")}
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
+              <ArrowRight aria-hidden="true" className="size-5" />
+            </Button>
+          </Card>
+        </section>
       )}
 
       {/* Screen 4: Walk-in Step 2 - Photo */}
       {step === "WALKIN_PHOTO" && (
-        <div className="max-w-md mx-auto py-6 space-y-5 text-center">
+        <section className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center space-y-5 py-6 sm:py-8">
           <div>
-            <span className="text-[10px] font-bold text-cyan-400 uppercase tracking-wider">
+            <span className="text-sm font-semibold text-primary">
               {t("stepOf", { step: 2, total: 3 })}
             </span>
-            <h2 className="text-2xl font-bold text-white mt-1">{t("visitorPhoto")}</h2>
-            <p className="text-xs text-slate-400">{t("photoUsage")}</p>
+            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{t("visitorPhoto")}</h2>
+            <p className="mt-2 text-base leading-7 text-muted-foreground">{t("photoUsage")}</p>
           </div>
 
-          <div className="glass-card rounded-2xl border border-slate-800 p-6 flex flex-col items-center">
+          <Card className="flex flex-col items-center gap-6 rounded-2xl border-border p-5 shadow-sm sm:p-7">
             <CameraCapture
               onCapture={(url) => setPhotoUrl(url)}
               onClear={() => setPhotoUrl(null)}
               initialImage={photoUrl}
             />
 
-            <div className="flex gap-3 w-full mt-6">
-              <button
+            <div className="flex w-full flex-col gap-3 sm:flex-row">
+              <Button
+                type="button"
+                variant="secondary"
+                size="touch"
+                className="h-14 flex-1 text-base"
                 onClick={() => setStep("WALKIN_INFO")}
-                className="flex-1 py-2.5 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded-xl text-xs font-semibold transition-colors"
               >
                 {t("back")}
-              </button>
-              <button
-                onClick={() => setStep("WALKIN_NDA")}
-                className="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl shadow-glow-sm transition-all flex items-center justify-center gap-1.5"
+              </Button>
+              <Button
+                type="button"
+                size="touch"
+                className="h-14 flex-1 text-base"
+                onClick={() => {
+                  if (requirePhoto && !photoUrl) {
+                    toast.error(t("photoRequired"));
+                    return;
+                  }
+                  setStep("WALKIN_NDA");
+                }}
               >
-                <span>{t("nextAgreement")}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+                {t("nextAgreement")}
+                <ArrowRight aria-hidden="true" className="size-5" />
+              </Button>
             </div>
-          </div>
-        </div>
+          </Card>
+        </section>
       )}
 
       {/* Screen 5: Walk-in Step 3 - Digital Agreement */}
       {step === "WALKIN_NDA" && (
-        <div className="max-w-lg mx-auto py-6 space-y-5">
+        <section className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center space-y-5 py-6 sm:py-8">
           <div className="text-center">
-            <span className="text-[10px] font-bold text-cyan-400 uppercase tracking-wider">
+            <span className="text-sm font-semibold text-primary">
               {t("stepOf", { step: 3, total: 3 })}
             </span>
-            <h2 className="text-2xl font-bold text-white mt-1">{t("policySignature")}</h2>
-            <p className="text-xs text-slate-400">{t("reviewPolicy")}</p>
+            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{t("policySignature")}</h2>
+            <p className="mt-2 text-base leading-7 text-muted-foreground">{t("reviewPolicy")}</p>
           </div>
 
-          <div className="glass-card rounded-2xl border border-slate-800 p-6 space-y-4">
-            <div className="p-3 rounded-xl bg-slate-950 text-slate-300 text-[11px] leading-relaxed max-h-28 overflow-y-auto border border-slate-800">
+          <Card className="space-y-5 rounded-2xl border-border p-5 shadow-sm sm:p-7">
+            <div className="max-h-40 overflow-y-auto rounded-xl bg-muted p-4 text-sm leading-6 text-muted-foreground">
               {t("badgePolicy")}
             </div>
 
             <SignatureCanvas onSave={(url) => setSignatureUrl(url)} />
 
-            {/* Privacy & Security Consent Checkbox */}
-            <label className="flex items-start gap-2.5 p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-xs text-slate-300 cursor-pointer hover:border-indigo-500/50 transition-colors">
-              <input
-                type="checkbox"
+            <div className="flex items-start gap-4 rounded-xl bg-muted/70 p-4">
+              <Checkbox
+                id="kiosk-consent"
                 checked={consentChecked}
-                onChange={(e) => setConsentChecked(e.target.checked)}
-                className="mt-0.5 rounded border-slate-700 text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer"
+                onCheckedChange={(checked) => setConsentChecked(checked === true)}
+                className="mt-1 size-6"
               />
-              <span className="text-[11px] leading-relaxed text-slate-400">
+              <Label htmlFor="kiosk-consent" className="cursor-pointer text-sm font-normal leading-6 text-muted-foreground">
                 {t("consentText", { photoDays: policy?.retentionPhotosDays ?? 90, signatureDays: policy?.retentionSignaturesDays ?? 180 })}{" "}
-                <a href="/privacy" target="_blank" className="text-indigo-400 underline hover:text-indigo-300 font-medium">
+                <a href="/privacy" target="_blank" rel="noreferrer" className="font-medium text-link underline underline-offset-2">
                   {t("privacyPolicyVersion", { version: policy?.privacyPolicyNoticeVersion ?? "v1.0" })}
                 </a>{" "}
                 {t("andAccept")}{" "}
-                <a href="/terms" target="_blank" className="text-indigo-400 underline hover:text-indigo-300 font-medium">
+                <a href="/terms" target="_blank" rel="noreferrer" className="font-medium text-link underline underline-offset-2">
                   {t("termsOfService")}
                 </a>.
-              </span>
-            </label>
+              </Label>
+            </div>
 
-            <div className="flex gap-3 pt-2">
-              <button
+            <div className="flex flex-col gap-3 pt-2 sm:flex-row">
+              <Button
+                type="button"
+                variant="secondary"
+                size="touch"
+                className="h-14 flex-1 text-base"
                 onClick={() => setStep("WALKIN_PHOTO")}
-                className="flex-1 py-2.5 bg-slate-900 text-slate-300 rounded-xl text-xs font-semibold"
               >
                 {t("back")}
-              </button>
-              <button
+              </Button>
+              <Button
+                type="button"
+                size="touch"
+                className="h-14 flex-1 text-base"
                 onClick={handleWalkinComplete}
                 disabled={submitting}
-                className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-glow-emerald flex items-center justify-center gap-1.5"
               >
-                {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : t("completePrint")}
-              </button>
+                {submitting
+                  ? <Loader2 aria-hidden="true" className="size-5 animate-spin motion-reduce:animate-none" />
+                  : t("completePrint")}
+              </Button>
             </div>
-          </div>
-        </div>
+          </Card>
+        </section>
       )}
 
       {/* Screen 6: Success & Badge Screen */}
       {step === "SUCCESS" && issuedBadge && (
-        <div className="py-6 space-y-6 text-center max-w-xl mx-auto">
-          <div className="w-14 h-14 rounded-2xl bg-emerald-950 text-emerald-400 border border-emerald-500/40 mx-auto flex items-center justify-center">
-            <CheckCircle2 className="w-8 h-8" />
+        <section className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center space-y-5 py-6 text-center sm:py-8">
+          <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-success/10 text-success">
+            <CheckCircle2 aria-hidden="true" className="size-8" />
           </div>
           <div>
-            <h2 className="text-2xl font-black text-white">{t("checkinComplete")}</h2>
-            <p className="text-xs text-slate-400 mt-1">
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{t("checkinComplete")}</h2>
+            <p className="mt-2 text-base leading-7 text-muted-foreground">
               {t("badgeIssued", { name: issuedBadge.visitorName })}
             </p>
           </div>
 
           <BadgeCard data={issuedBadge} />
 
-          <p className="text-xs text-slate-500">
+          <p className="text-sm text-muted-foreground">
             {t("kioskResetNotice")}
           </p>
-        </div>
+        </section>
       )}
-
-      {/* Bottom Footer */}
-      <div className="pt-6 border-t border-indigo-950/60 text-center text-xs text-slate-500 flex items-center justify-between">
+      <footer className="flex items-center justify-between gap-4 border-t border-border/70 py-4 text-xs text-muted-foreground">
         <span>{t("helpDesk")}</span>
-        <span className="font-mono text-[11px] text-indigo-400">{t("brand")}</span>
-      </div>
+        <span className="font-medium text-primary">{t("brand")}</span>
+      </footer>
     </div>
   );
 }

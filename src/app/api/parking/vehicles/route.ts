@@ -4,6 +4,11 @@ import { requirePermission } from "@/lib/rbac";
 import { requireOrg } from "@/lib/tenant";
 import { normalizePlateNumber } from "@/lib/plate";
 import { activeVisitWhere, upcomingInvitationWhere } from "@/lib/visit-predicates";
+import { z } from "zod";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { audit } from "@/services/audit/audit.service";
+import { displayPlateNumber, isValidForeignPlateNumber, isValidIndianPlateNumber } from "@/lib/plate";
+import { findActiveVisitByPlate } from "@/services/parking/active-vehicle-visit.service";
 
 const activeAssignmentStatuses = ["RESERVED", "OCCUPIED", "OVERSTAY"] as const;
 
@@ -279,4 +284,120 @@ export async function GET(request: Request) {
     take: 100,
   });
   return NextResponse.json({ success: true, data: vehicles });
+}
+
+const registerVehicleSchema = z.object({
+  visitorId: z.string().trim().min(1).max(100),
+  plateNumber: z.string().trim().min(2).max(24),
+  type: z.enum(["CAR", "BIKE", "EV", "OTHER"]),
+  otherPlate: z.boolean().default(false),
+  make: z.string().trim().max(80).optional(),
+  color: z.string().trim().max(40).optional(),
+});
+
+export async function POST(request: Request) {
+  const auth = await requirePermission("parking.assign");
+  if (auth.response) return auth.response;
+  const tenant = requireOrg(auth.user);
+  if (tenant.response) return tenant.response;
+  const organizationId = tenant.organizationId;
+  const limit = checkRateLimit(`parking-vehicle:${auth.user.id}`, {
+    maxRequests: 60,
+    windowMs: 60 * 60 * 1000,
+  });
+  if (!limit.allowed) {
+    return NextResponse.json({ success: false, error: "Too many vehicle requests." }, { status: 429 });
+  }
+  const parsed = registerVehicleSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ success: false, error: parsed.error.issues[0]?.message ?? "Invalid vehicle." }, { status: 400 });
+  }
+  const plateNumber = normalizePlateNumber(parsed.data.plateNumber);
+  const valid = parsed.data.otherPlate
+    ? isValidForeignPlateNumber(parsed.data.plateNumber)
+    : isValidIndianPlateNumber(parsed.data.plateNumber);
+  if (!valid) {
+    return NextResponse.json({ success: false, error: "Vehicle plate number is invalid." }, { status: 400 });
+  }
+
+  try {
+    const vehicle = await prisma.$transaction(async (tx) => {
+      const visitor = await tx.visitor.findFirst({
+        where: { id: parsed.data.visitorId, organizationId },
+        select: { id: true },
+      });
+      if (!visitor) throw Object.assign(new Error("VISITOR_NOT_FOUND"), { status: 404 });
+
+      await tx.$queryRaw<Array<{ locked: boolean }>>`
+        SELECT pg_advisory_xact_lock(hashtext(${organizationId}), hashtext(${plateNumber})) IS NULL AS locked
+      `;
+      const activeVisit = await findActiveVisitByPlate(tx, organizationId, plateNumber);
+      if (activeVisit && activeVisit.visitorId !== parsed.data.visitorId) {
+        throw Object.assign(new Error("ACTIVE_VEHICLE_CONFLICT"), {
+          status: 409,
+          checkInId: activeVisit.id,
+          visitorId: activeVisit.visitorId,
+        });
+      }
+      const existing = await tx.vehicle.findFirst({
+        where: { organizationId, visitorId: parsed.data.visitorId, plateNumber },
+        select: { id: true, plateDisplay: true, type: true },
+      });
+      if (existing) return existing;
+      const created = await tx.vehicle.create({
+        data: {
+          organizationId,
+          visitorId: parsed.data.visitorId,
+          plateNumber,
+          plateDisplay: displayPlateNumber(parsed.data.plateNumber),
+          type: parsed.data.type,
+          make: parsed.data.make || null,
+          color: parsed.data.color || null,
+        },
+        select: { id: true, plateDisplay: true, type: true },
+      });
+      await tx.auditLog.create({
+        data: {
+          organizationId,
+          userId: auth.user.id,
+          action: "VEHICLE_ADDED_FROM_PARKING",
+          entity: "VEHICLE",
+          entityId: created.id,
+          details: JSON.stringify({
+            visitorId: parsed.data.visitorId,
+            maskedPlate: `***${plateNumber.slice(-2)}`,
+            type: created.type,
+          }),
+        },
+      });
+      return created;
+    });
+    await audit({
+      organizationId,
+      userId: auth.user.id,
+      action: "VEHICLE_ADDED_FROM_PARKING",
+      entity: "VEHICLE",
+      entityId: vehicle.id,
+      details: { visitorId: parsed.data.visitorId, maskedPlate: `***${plateNumber.slice(-2)}`, type: vehicle.type },
+    }).catch(() => undefined);
+    return NextResponse.json({ success: true, data: vehicle }, { status: 201 });
+  } catch (error) {
+    const status = typeof error === "object" && error !== null && "status" in error
+      ? Number((error as { status: number }).status)
+      : 500;
+    if (status === 404) return NextResponse.json({ success: false, error: "Visitor not found in organization." }, { status: 404 });
+    if (status === 409) {
+      const conflict = error as { checkInId?: string; visitorId?: string };
+      return NextResponse.json({
+        success: false,
+        error: "This vehicle is already linked to an active visitor check-in.",
+        conflict: {
+          checkInId: conflict.checkInId,
+          visitorId: conflict.visitorId,
+          href: conflict.visitorId ? `/visitors/${conflict.visitorId}` : "/visitors",
+        },
+      }, { status: 409 });
+    }
+    return NextResponse.json({ success: false, error: "Unable to register vehicle." }, { status: 500 });
+  }
 }

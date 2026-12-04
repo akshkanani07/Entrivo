@@ -107,8 +107,8 @@ async function assertPlateIsAvailable(
   organizationId: string,
   plateNumber: string
 ): Promise<void> {
-  await tx.$queryRaw`
-    SELECT pg_advisory_xact_lock(hashtext(${organizationId}), hashtext(${plateNumber}))
+  await tx.$queryRaw<Array<{ locked: boolean }>>`
+    SELECT pg_advisory_xact_lock(hashtext(${organizationId}), hashtext(${plateNumber})) IS NULL AS locked
   `;
   const existing = await findActiveVisitByPlate(tx, organizationId, plateNumber);
   if (existing) {

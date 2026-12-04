@@ -2,19 +2,31 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   prisma: {
-    vehicle: { findMany: vi.fn() },
     checkIn: { findMany: vi.fn() },
     invitation: { findMany: vi.fn() },
+    visitor: { findFirst: vi.fn(), update: vi.fn() },
+    vehicle: { findMany: vi.fn(), findFirst: vi.fn(), create: vi.fn() },
+    auditLog: { create: vi.fn() },
+    $queryRaw: vi.fn(),
+    $transaction: vi.fn(),
   },
   requirePermission: vi.fn(),
   requireOrg: vi.fn(),
+  checkRateLimit: vi.fn(),
+  audit: vi.fn(),
+  findActiveVisitByPlate: vi.fn(),
 }));
 
 vi.mock("@/lib/db", () => ({ prisma: mocks.prisma }));
 vi.mock("@/lib/rbac", () => ({ requirePermission: mocks.requirePermission }));
 vi.mock("@/lib/tenant", () => ({ requireOrg: mocks.requireOrg }));
+vi.mock("@/lib/rate-limit", () => ({ checkRateLimit: mocks.checkRateLimit }));
+vi.mock("@/services/audit/audit.service", () => ({ audit: mocks.audit }));
+vi.mock("@/services/parking/active-vehicle-visit.service", () => ({
+  findActiveVisitByPlate: mocks.findActiveVisitByPlate,
+}));
 
-import { GET } from "@/app/api/parking/vehicles/route";
+import { GET, POST } from "@/app/api/parking/vehicles/route";
 
 describe("GET /api/parking/vehicles visit options", () => {
   beforeEach(() => {
@@ -24,6 +36,8 @@ describe("GET /api/parking/vehicles visit options", () => {
     mocks.prisma.vehicle.findMany.mockResolvedValue([]);
     mocks.prisma.checkIn.findMany.mockResolvedValue([]);
     mocks.prisma.invitation.findMany.mockResolvedValue([]);
+    mocks.checkRateLimit.mockReturnValue({ allowed: true });
+    mocks.audit.mockResolvedValue(undefined);
   });
 
   it("returns tenant-scoped vehicles with active, unassigned visits independent of reservation start time", async () => {

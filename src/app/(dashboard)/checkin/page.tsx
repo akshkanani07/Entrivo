@@ -18,7 +18,7 @@ async function getDeskData(orgId: string, startOfToday: Date, endOfToday: Date) 
       organizationId: orgId,
     },
     include: {
-      visitor: { include: { visitorType: true, vehicles: { orderBy: { createdAt: "desc" }, take: 1 } } },
+      visitor: { include: { visitorType: true, vehicles: { orderBy: { createdAt: "desc" } } } },
       hostEmployee: { include: { user: true, office: true } },
       meetingRoom: true,
     },
@@ -185,6 +185,12 @@ async function CheckinDeskContent({
     blacklistReason: inv.visitor.blacklistReason,
     vehicleId: inv.visitor.vehicles[0]?.id ?? null,
     vehicleType: inv.visitor.vehicles[0]?.type ?? null,
+    visitorId: inv.visitor.id,
+    vehicles: inv.visitor.vehicles.map((vehicle) => ({
+      id: vehicle.id,
+      plateDisplay: vehicle.plateDisplay,
+      type: vehicle.type,
+    })),
   }));
   const formattedActive = activeCheckIns.map((checkIn) => ({
     id: checkIn.id,

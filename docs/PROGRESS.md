@@ -896,6 +896,86 @@ $env:E2E_DATABASE_URL = 'postgresql://<user>:<password>@localhost:5432/entrivo_e
 pnpm exec playwright test tests/e2e/parking-assignment.spec.ts
 ```
 
+# P4 Kiosk — Pairing and Lobby Terminal
+
+Status: pairing and active lobby terminal UI pass implemented. The public
+self-check-in UI and admin kiosk setup/settings remain for subsequent phases.
+
+- Redesigned the kiosk pairing page with the touch-first layout, localized
+  language selector, accessible code entry, inline errors, and success state.
+- Refreshed the active lobby terminal welcome, QR, walk-in, consent, and
+  completion screens using semantic tokens and shadcn controls; preserved the
+  existing check-in and offline queue behavior.
+- Added policy-driven kiosk walk-in details for email, purpose, ID proof type,
+  and ID number; validated required details, photo, and NDA before submission;
+  and included visitor details in online and offline submissions.
+- Updated the closed-hours terminal state and added kiosk copy in English,
+  Gujarati, and Hindi.
+- Added `tests/e2e/kiosk-visual.spec.ts` to capture the pairing view at 1440,
+  820, and 360 pixels when run with `CAPTURE=1`.
+
+| Check | Result |
+|---|---|
+| Touched-file ESLint | PASS, no errors; existing warnings remain in `KioskClientView.tsx` |
+| `pnpm exec tsc --noEmit` | PASS |
+| `pnpm test` | PASS, 59 files / 266 tests |
+| Walk-in policy unit tests | PASS, 5 tests |
+| `pnpm i18n:check` | PASS |
+| `pnpm check:contrast` | PASS, all 29 configured pairs |
+| Pairing visual screenshots | NOT CAPTURED; the local dev server timed out during navigation after source edits |
+| Playwright E2E | NOT RUN; configured global setup requires a guarded E2E database and runs migrations |
+| `pnpm build` | NOT RUN; an existing Next dev server is using `.next` |
+
+---
+
+# Vehicle-at-check-in — Batch 2 UI
+
+Status: shared vehicle capture and the parking/gate UI integration implemented;
+Batch 2 complete. Full parking redesign remains R6.
+
+- Added the shared shadcn vehicle capture section in
+  `src/components/visitor/VehicleCaptureFields.tsx`. It provides the optional
+  vehicle switch, existing-vehicle Combobox, add-new flow, VehicleType Select,
+  normalized plate preview, foreign-plate checkbox, and inline validation.
+- Wired vehicle capture into `/visitors/new` and the scheduled invitation
+  check-in cards on `/checkin`. Returning visitors receive saved-vehicle
+  suggestions; new plates are sent through the existing check-in/walk-in APIs.
+- Replaced the parking vehicle/visit dependency with one visit-centered
+  `/parking` Combobox. Options are grouped as Inside and Expected, with visitor,
+  company, badge, host, arrival, vehicle, status, and existing assignment
+  details. Existing vehicles without a visit remain reported by the legacy
+  source, while legacy Aksh-like visits appear under “No vehicle” and can add
+  a vehicle inline.
+- Inline vehicle registration uses the existing Vehicle registry through
+  `POST /api/parking/vehicles`; it remains tenant-scoped and carries the same
+  plate normalization/conflict behavior.
+- Preserved the shadcn date and 15-minute time picker, window validation,
+  compatibility filtering, disabled reasons, release action, capacity setup
+  callout, and success/error handling.
+- Added gate plate Combobox suggestions for Inside visits and registered
+  vehicles. Plate normalization and the gate’s existing plate validation are
+  reused unchanged.
+- Updated the guarded parking Playwright flow to use the one visit Combobox
+  and the new visit-centered source.
+
+| Check | Result |
+|---|---|
+| `pnpm exec tsc --noEmit` | PASS |
+| Touched-file ESLint | PASS, no warnings |
+| `pnpm test` | PASS, 59 files / 266 tests |
+| `pnpm i18n:check` | PASS, 3 locales / 1,938 keys |
+| `pnpm check:contrast` | PASS |
+| `pnpm check:theme` | PASS, 395 source files |
+| `pnpm build` | PASS |
+| Playwright E2E | NOT RUN; guarded E2E database is unavailable |
+| 1440 and 390 screenshots | UNVERIFIED; not captured |
+| Browser console/hydration verification | UNVERIFIED; authenticated browser unavailable |
+
+Component-level vehicle capture states are implemented in the shared
+component and covered by the updated TypeScript, i18n, theme, contrast, and
+guarded Playwright selectors. There was no existing React component test
+library in this test suite, so no additional component framework was added.
+
 ---
 
 # Vehicle-at-check-in backend — Batch 1

@@ -34,6 +34,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CapturedVehicle, VehicleCaptureFields } from "@/components/visitor/VehicleCaptureFields";
+import { isValidForeignPlateNumber, isValidIndianPlateNumber } from "@/lib/plate";
 import {
   Select,
   SelectContent,
@@ -71,6 +73,7 @@ export function WalkinForm({
   policy,
   requireNda = false,
   initialVisitor,
+  savedVehicles = [],
 }: {
   employees: EmployeeOption[];
   visitorTypes: VisitorTypeOption[];
@@ -83,6 +86,7 @@ export function WalkinForm({
     company: string | null;
     visitorTypeId: string | null;
   } | null;
+  savedVehicles?: Array<{ id: string; plateDisplay: string; type: string }>;
 }) {
   const router = useRouter();
   const t = useTranslations("walkinDesk");
@@ -99,6 +103,8 @@ export function WalkinForm({
     idProofNumber: "",
   };
   const [formData, setFormData] = useState(initialFormData);
+  const [vehicleEnabled, setVehicleEnabled] = useState(false);
+  const [capturedVehicle, setCapturedVehicle] = useState<CapturedVehicle | null>(null);
 
   const selectedType = visitorTypes.find((type) => type.id === formData.visitorTypeId);
   const isNdaRequired = (policy?.requireNda ?? requireNda) || (selectedType?.requiresNDA ?? false);
@@ -235,6 +241,19 @@ export function WalkinForm({
       setError(t("errors.signatureRequired"));
       return;
     }
+    if (vehicleEnabled && capturedVehicle && !capturedVehicle.vehicleId) {
+      const isValid = capturedVehicle.otherPlate
+        ? isValidForeignPlateNumber(capturedVehicle.plateNumber)
+        : isValidIndianPlateNumber(capturedVehicle.plateNumber);
+      if (!capturedVehicle.plateNumber || !isValid) {
+        setError(capturedVehicle.otherPlate ? t("vehicle.invalidForeignPlate") : t("vehicle.invalidIndianPlate"));
+        return;
+      }
+    }
+    if (vehicleEnabled && !capturedVehicle) {
+      setError(t("vehicle.plateRequired"));
+      return;
+    }
 
     setLoading(true);
     setError(null);
@@ -255,6 +274,15 @@ export function WalkinForm({
           signatureUrl: signatureUrl || null,
           consentGiven: true,
           consentVersion: "v1.0",
+          vehicle: vehicleEnabled && capturedVehicle
+            ? capturedVehicle.vehicleId
+              ? { vehicleId: capturedVehicle.vehicleId }
+              : {
+                  type: capturedVehicle.type,
+                  plateNumber: capturedVehicle.plateNumber,
+                  otherPlate: capturedVehicle.otherPlate,
+                }
+            : undefined,
         }),
       });
 
@@ -594,6 +622,24 @@ export function WalkinForm({
               </Select>
             </div>
           </div>
+          <VehicleCaptureFields
+            enabled={vehicleEnabled}
+            onEnabledChange={setVehicleEnabled}
+            value={capturedVehicle}
+            onChange={setCapturedVehicle}
+            savedVehicles={savedVehicles}
+            copy={{
+              arrivingByVehicle: t("vehicle.arrivingByVehicle"),
+              vehicleType: t("vehicle.vehicleType"),
+              plateNumber: t("vehicle.plateNumber"),
+              otherPlate: t("vehicle.otherPlate"),
+              savedVehicle: t("vehicle.savedVehicle"),
+              addNewVehicle: t("vehicle.addNewVehicle"),
+              normalizationPreview: t("vehicle.normalizationPreview"),
+              invalidIndianPlate: t("vehicle.invalidIndianPlate"),
+              invalidForeignPlate: t("vehicle.invalidForeignPlate"),
+            }}
+          />
         </Card>
       )}
 

@@ -59,7 +59,18 @@ export default async function NewWalkinPage({
     parsedParams.data.visitorId
       ? prisma.visitor.findFirst({
           where: { id: parsedParams.data.visitorId, organizationId: orgId, deletedAt: null },
-          select: { name: true, email: true, phone: true, company: true, visitorTypeId: true },
+          select: {
+            name: true,
+            email: true,
+            phone: true,
+            company: true,
+            visitorTypeId: true,
+            vehicles: {
+              where: { organizationId: orgId },
+              orderBy: { createdAt: "desc" },
+              select: { id: true, plateDisplay: true, type: true },
+            },
+          },
         })
       : Promise.resolve(null),
   ]);
@@ -86,6 +97,7 @@ export default async function NewWalkinPage({
           company: visitor?.company ?? parsedParams.data.company ?? "",
           visitorTypeId: visitor?.visitorTypeId ?? null,
         }}
+        savedVehicles={visitor?.vehicles ?? []}
       />
     </div>
   );

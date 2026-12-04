@@ -35,6 +35,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { StatusPill } from "@/components/ui/StatusPill";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { CapturedVehicle, VehicleCaptureFields } from "@/components/visitor/VehicleCaptureFields";
 import {
   defaultParkingWindow,
   getParkingAssignmentDisabledReasonKeys,
@@ -107,6 +108,37 @@ type Availability = {
   totals: Array<{ lotId: string; lotName: string; officeName: string; type: string; total: number; available: number; occupied: number; occupancyPercent: number }>;
   occupiedSlots: Array<{ slotId: string; slotCode: string; lotName: string; type: string; plateDisplay: string; visitorName: string | null; hostName: string | null; status: string }>;
 };
+type VisitSource = {
+  inside: Array<{
+    selectionId: string;
+    checkInId: string;
+    invitationId: string | null;
+    visitorId: string;
+    visitorName: string;
+    company: string | null;
+    badgeNumber: string | null;
+    status: "CHECKED_IN" | "OVERSTAYED";
+    host: string;
+    arrivalTime: string;
+    vehicle: { id: string; plateDisplay: string; type: string } | null;
+    assignment: { id: string; slotCode: string; lotName: string } | null;
+  }>;
+  expected: Array<{
+    selectionId: string;
+    checkInId: null;
+    invitationId: string;
+    visitorId: string;
+    visitorName: string;
+    company: string | null;
+    badgeNumber: null;
+    status: "EXPECTED";
+    host: string;
+    arrivalTime: string;
+    arrivalTimeLabel?: string;
+    vehicle: { id: string; plateDisplay: string; type: string } | null;
+    assignment: { id: string; slotCode: string; lotName: string } | null;
+  }>;
+};
 
 function localDateTime(hoursFromNow: number): string {
   const date = new Date(Date.now() + hoursFromNow * 60 * 60 * 1000);
@@ -132,16 +164,6 @@ function withDateAndTime(date: Date, time: string): Date {
   return next;
 }
 
-function formatVisitTime(value: Date, locale: string): string {
-  return new Intl.DateTimeFormat(locale, {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(value);
-}
-
 export function ParkingManagementClient({
   offices,
   canManage,
@@ -160,6 +182,7 @@ export function ParkingManagementClient({
   const [availability, setAvailability] = useState<Availability>({ totals: [], occupiedSlots: [] });
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [visitSource, setVisitSource] = useState<VisitSource>({ inside: [], expected: [] });
   const [permits, setPermits] = useState<Permit[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -175,16 +198,19 @@ export function ParkingManagementClient({
   const [slotPadding, setSlotPadding] = useState("2");
   const [slotType, setSlotType] = useState("CAR");
   const [assignmentVehicleId, setAssignmentVehicleId] = useState("");
+  const [assignmentVisitId, setAssignmentVisitId] = useState("");
   const [assignmentTarget, setAssignmentTarget] = useState("");
   const [assignmentSlotId, setAssignmentSlotId] = useState("");
   const [reservationWindow, setReservationWindow] = useState<{ from: Date; until: Date } | null>(null);
-  const [vehiclePickerOpen, setVehiclePickerOpen] = useState(false);
   const [visitPickerOpen, setVisitPickerOpen] = useState(false);
   const [fromCalendarOpen, setFromCalendarOpen] = useState(false);
   const [untilCalendarOpen, setUntilCalendarOpen] = useState(false);
   const [gatePlate, setGatePlate] = useState("");
   const [gateType, setGateType] = useState<"ENTRY" | "EXIT">("ENTRY");
   const [gateName, setGateName] = useState("");
+  const [gatePlateOpen, setGatePlateOpen] = useState(false);
+  const [parkingInlineVehicleEnabled, setParkingInlineVehicleEnabled] = useState(false);
+  const [parkingInlineVehicle, setParkingInlineVehicle] = useState<CapturedVehicle | null>(null);
   const [foreignPlate, setForeignPlate] = useState(false);
   const [permitVehicleId, setPermitVehicleId] = useState("");
   const [permitFrom, setPermitFrom] = useState(localDateTime(0));
@@ -199,6 +225,7 @@ export function ParkingManagementClient({
         fetch("/api/parking/availability", { cache: "no-store" }),
         fetch("/api/parking/assignments", { cache: "no-store" }),
         fetch("/api/parking/vehicles", { cache: "no-store" }),
+        fetch("/api/parking/vehicles?view=visits", { cache: "no-store" }),
         fetch("/api/parking/permits", { cache: "no-store" }),
       ]);
       const results = await Promise.all(responses.map(async (response) => {
@@ -210,7 +237,8 @@ export function ParkingManagementClient({
       setAvailability(results[1]);
       setAssignments(results[2]);
       setVehicles(results[3]);
-      setPermits(results[4]);
+      setVisitSource(results[4] as VisitSource);
+      setPermits(results[5]);
       setSelectedLotId((current) => current || results[0][0]?.id || "");
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : t("loadFailed");
@@ -225,6 +253,11 @@ export function ParkingManagementClient({
   useEffect(() => { void load(); }, [load]);
 
   const selectedVehicle = vehicles.find((vehicle) => vehicle.id === assignmentVehicleId);
+  const visitOptions = useMemo(
+    () => [...visitSource.inside, ...visitSource.expected],
+    [visitSource]
+  );
+  const selectedVisitOption = visitOptions.find((visit) => visit.selectionId === assignmentVisitId);
   const vehicleTargets = useMemo(() => {
     const visitor = selectedVehicle?.visitor;
     if (!visitor) return [];
@@ -254,7 +287,20 @@ export function ParkingManagementClient({
     );
   }, [selectedVehicle]);
 
-  const selectedVisit = vehicleTargets.find((target) => target.id === assignmentTarget);
+  const selectedVisit = useMemo(() => {
+    if (selectedVisitOption) {
+      return {
+        id: selectedVisitOption.selectionId,
+        visitorName: selectedVisitOption.visitorName,
+        badgeNumber: selectedVisitOption.badgeNumber,
+        status: selectedVisitOption.status === "EXPECTED" ? "EXPECTED" as const : "INSIDE" as const,
+        hostName: selectedVisitOption.host,
+        arrivalAt: new Date(selectedVisitOption.arrivalTime),
+        expectedDepartureAt: null,
+      };
+    }
+    return vehicleTargets.find((target) => target.id === assignmentTarget);
+  }, [assignmentTarget, selectedVisitOption, vehicleTargets]);
   const reservationErrors = useMemo(() => {
     if (!reservationWindow) return { from: null, until: null };
     return validateParkingWindow(
@@ -274,10 +320,13 @@ export function ParkingManagementClient({
   }, [reservationWindow, selectedVisit, t]);
 
   const occupiedIds = new Set(availability.occupiedSlots.map((slot) => slot.slotId));
-  const compatibleSlotType = selectedVehicle?.type === "BIKE" ? "BIKE" : selectedVehicle?.type === "EV" ? "EV" : "CAR";
+  const assignmentVehicleType = selectedVisitOption?.vehicle?.type
+    ?? parkingInlineVehicle?.type
+    ?? selectedVehicle?.type;
+  const compatibleSlotType = assignmentVehicleType === "BIKE" ? "BIKE" : assignmentVehicleType === "EV" ? "EV" : "CAR";
   const availableSlots = lots.flatMap((lot) => lot.slots
     .filter((slot) => slot.isActive && lot.isActive && !occupiedIds.has(slot.id) &&
-      (!selectedVehicle || slot.type === compatibleSlotType || slot.type === "RESERVED" || slot.type === "VIP"))
+      (slot.type === compatibleSlotType || slot.type === "RESERVED" || slot.type === "VIP"))
     .map((slot) => ({ ...slot, lotName: lot.name })));
   const activeAssignments = assignments.filter((assignment) => {
     const query = assignmentSearch.trim().toLowerCase();
@@ -301,7 +350,7 @@ export function ParkingManagementClient({
   const disabledReasons = getParkingAssignmentDisabledReasonKeys({
     loading,
     hasWindow: Boolean(reservationWindow),
-    hasVehicle: Boolean(assignmentVehicleId),
+    hasVehicle: Boolean(assignmentVehicleId || parkingInlineVehicle),
     hasVisit: Boolean(assignmentTarget),
     fromError: reservationErrors.from,
     untilError: reservationErrors.until,
@@ -381,8 +430,20 @@ export function ParkingManagementClient({
     }
     const [targetType, targetId] = assignmentTarget.split(":");
     try {
+      let vehicleId = assignmentVehicleId;
+      if (!vehicleId && selectedVisitOption && parkingInlineVehicle) {
+        const registered = await send("/api/parking/vehicles", "POST", {
+          visitorId: selectedVisitOption.visitorId,
+          plateNumber: parkingInlineVehicle.plateNumber,
+          type: parkingInlineVehicle.type,
+          otherPlate: parkingInlineVehicle.otherPlate,
+        });
+        vehicleId = registered.id;
+        setAssignmentVehicleId(vehicleId);
+      }
+      if (!vehicleId) throw new Error(t("chooseVehicleReason"));
       const result = await send("/api/parking/assignments", "POST", {
-        vehicleId: assignmentVehicleId,
+        vehicleId,
         slotId: assignmentSlotId || undefined,
         checkInId: targetType === "checkin" ? targetId : undefined,
         invitationId: targetType === "invitation" ? targetId : undefined,
@@ -552,55 +613,16 @@ export function ParkingManagementClient({
               <form onSubmit={submitAssignment} className="space-y-4">
                 <div><h2 className="text-sm font-semibold">{t("reserveTitle")}</h2><p className="mt-1 text-xs text-muted-foreground">{t("reserveDescription")}</p></div>
                 {error && <div role="alert" className="flex items-center justify-between gap-3 rounded-xl bg-destructive/10 p-3 text-sm text-destructive"><span>{error}</span><Button type="button" variant="outline" size="sm" onClick={() => void load()}>{t("retry")}</Button></div>}
-                {loading ? <Skeleton label={t("loadingVehicles")} className="h-11 w-full" /> : (
-                  <Popover open={vehiclePickerOpen} onOpenChange={setVehiclePickerOpen}>
-                    <PopoverTrigger asChild>
-                      <Button type="button" variant="outline" role="combobox" aria-expanded={vehiclePickerOpen} aria-label={t("vehicleForAssignment")} className="h-11 w-full justify-between px-3 font-normal">
-                        <span className="truncate">{selectedVehicle ? `${selectedVehicle.plateDisplay} · ${selectedVehicle.visitor?.name ?? t("contractor")} · ${selectedVehicle.type}` : t("chooseVehicle")}</span><ChevronDown className="ml-2 h-4 w-4 shrink-0 text-muted-foreground" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent align="start" className="w-[--radix-popover-trigger-width] p-0">
-                      <Command>
-                        <CommandInput placeholder={t("searchVehicleVisitor")} />
-                        <CommandList>
-                          <CommandEmpty>
-                            {!vehicles.length ? <div className="space-y-2 px-4">
-                              <p className="font-medium text-foreground">{t("noRegisteredVehicle")}</p>
-                              <p className="text-xs text-muted-foreground">{t("registerVehicleFromVisitor")}</p>
-                              <Button asChild size="sm" variant="outline"><Link href="/visitors">{t("openVisitors")}</Link></Button>
-                            </div> : t("noVehicleMatches")}
-                          </CommandEmpty>
-                          <CommandGroup>
-                            {vehicles.map((vehicle) => (
-                              <CommandItem
-                                key={vehicle.id}
-                                value={`${vehicle.plateDisplay} ${vehicle.visitor?.name ?? ""} ${vehicle.visitor?.company ?? ""} ${vehicle.type}`}
-                                onSelect={() => { setAssignmentVehicleId(vehicle.id); setAssignmentTarget(""); setAssignmentSlotId(""); setVehiclePickerOpen(false); }}
-                                className="items-start py-3"
-                              >
-                                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted"><CarFront className="h-4 w-4" /></span>
-                                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{vehicle.plateDisplay} · {vehicle.visitor?.name ?? t("contractor")}</span><span className="mt-0.5 block truncate text-xs text-muted-foreground">{vehicle.visitor?.company ?? vehicle.make ?? t("noCompanyDetails")} · {vehicle.type}</span></span>
-                                {assignmentVehicleId === vehicle.id && <Check className="mt-1 h-4 w-4 text-primary" />}
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </CommandList>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
-                )}
-                {selectedVehicle?.visitor && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                    <span>{t("selectedVehicleVisitor", { name: selectedVehicle.visitor.name })}</span>
-                    <Button asChild type="button" variant="link" size="sm" className="h-auto p-0"><Link href={`/visitors/${selectedVehicle.visitor.id}`}>{t("openVisitorProfile")}</Link></Button>
-                  </div>
-                )}
-                {!assignmentVehicleId && <p className="text-xs text-muted-foreground">{t("chooseVehicleHelper")}</p>}
                 {loading ? <Skeleton label={t("loadingVisits")} className="h-11 w-full" /> : (
                   <Popover open={visitPickerOpen} onOpenChange={setVisitPickerOpen}>
                     <PopoverTrigger asChild>
-                      <Button type="button" variant="outline" role="combobox" aria-expanded={visitPickerOpen} aria-label={t("visitForAssignment")} disabled={!assignmentVehicleId} className="h-11 w-full justify-between px-3 font-normal disabled:opacity-60">
-                        <span className="truncate">{selectedVisit ? `${selectedVisit.visitorName} · ${selectedVisit.status === "INSIDE" ? t("inside") : t("expected")}` : t("chooseVisit")}</span><ChevronDown className="ml-2 h-4 w-4 shrink-0 text-muted-foreground" />
+                      <Button type="button" variant="outline" role="combobox" aria-expanded={visitPickerOpen} aria-label={t("visitForAssignment")} className="h-11 w-full justify-between px-3 font-normal">
+                        <span className="truncate">
+                          {selectedVisitOption
+                            ? `${selectedVisitOption.visitorName} · ${selectedVisitOption.status === "EXPECTED" ? t("expected") : t("inside")}${selectedVisitOption.vehicle ? ` · ${selectedVisitOption.vehicle.plateDisplay}` : ""}`
+                            : t("chooseVisit")}
+                        </span>
+                        <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-muted-foreground" />
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent align="start" className="w-[--radix-popover-trigger-width] p-0">
@@ -608,26 +630,59 @@ export function ParkingManagementClient({
                         <CommandInput placeholder={t("searchVisit")} />
                         <CommandList>
                           <CommandEmpty>
-                            {!vehicleTargets.length ? <div className="space-y-2 px-4">
-                              <p className="font-medium text-foreground">{t("noActiveVisitsForVehicle")}</p>
-                              <p className="text-xs text-muted-foreground">{t("checkVisitorInForParking")}</p>
-                              <Button asChild size="sm" variant="outline"><Link href={selectedVehicle?.visitor ? `/visitors/${selectedVehicle.visitor.id}` : "/visitors"}>{t("openVisitorProfile")}</Link></Button>
-                            </div> : t("noVisitMatches")}
+                            <div className="space-y-2 px-4">
+                              <p className="font-medium text-foreground">{t("noActiveVisitOptions")}</p>
+                              <Button asChild size="sm" variant="outline"><Link href="/checkin">{t("openCheckinDesk")}</Link></Button>
+                            </div>
                           </CommandEmpty>
-                          <CommandGroup>
-                            {vehicleTargets.map((target) => (
+                          <CommandGroup heading={t("inside")}>
+                            {visitSource.inside.map((visit) => (
                               <CommandItem
-                                key={target.id}
-                                value={`${target.visitorName} ${target.badgeNumber ?? ""} ${target.hostName} ${target.status} ${formatVisitTime(target.arrivalAt, locale)}`}
-                                onSelect={() => { setAssignmentTarget(target.id); setAssignmentSlotId(""); setVisitPickerOpen(false); }}
+                                key={visit.selectionId}
+                                value={`${visit.visitorName} ${visit.badgeNumber ?? ""} ${visit.host} ${visit.status} ${visit.vehicle?.plateDisplay ?? ""} ${visit.company ?? ""}`}
+                                onSelect={() => {
+                                  setAssignmentVisitId(visit.selectionId);
+                                  setAssignmentVehicleId(visit.vehicle?.id ?? "");
+                                  setAssignmentTarget(visit.checkInId ? `checkin:${visit.checkInId}` : `invitation:${visit.invitationId}`);
+                                  setAssignmentSlotId("");
+                                  setParkingInlineVehicleEnabled(false);
+                                  setParkingInlineVehicle(null);
+                                  setVisitPickerOpen(false);
+                                }}
                                 className="items-start py-3"
                               >
                                 <span className="min-w-0 flex-1">
-                                  <span className="flex flex-wrap items-center gap-2 text-sm font-medium">{target.visitorName}<StatusPill tone={target.status === "INSIDE" ? "success" : "info"}>{target.status === "INSIDE" ? t("inside") : t("expected")}</StatusPill></span>
-                                  <span className="mt-1 block text-xs text-muted-foreground">{target.badgeNumber ? `${t("badge")} ${target.badgeNumber} · ` : ""}{t("hostLabel", { name: target.hostName })}</span>
-                                  <span className="mt-0.5 block text-xs text-muted-foreground">{t("arrivalLabel", { time: formatVisitTime(target.arrivalAt, locale) })}</span>
+                                  <span className="flex flex-wrap items-center gap-2 text-sm font-medium">{visit.visitorName}<StatusPill tone="success">{t("inside")}</StatusPill></span>
+                                  <span className="mt-1 block text-xs text-muted-foreground">{visit.badgeNumber ? `${t("badge")} ${visit.badgeNumber} · ` : ""}{t("hostLabel", { name: visit.host })}</span>
+                                  <span className="mt-0.5 block text-xs text-muted-foreground">{visit.vehicle ? `${visit.vehicle.type} · ${visit.vehicle.plateDisplay}` : t("noVehicleGroup")}</span>
+                                  {visit.assignment && <span className="mt-1 block text-xs font-medium text-info">{t("alreadyAssignedSlot", { slot: visit.assignment.slotCode })}</span>}
                                 </span>
-                                {assignmentTarget === target.id && <Check className="mt-1 h-4 w-4 text-primary" />}
+                                {assignmentVisitId === visit.selectionId && <Check className="mt-1 h-4 w-4 text-primary" />}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                          <CommandGroup heading={t("expected")}>
+                            {visitSource.expected.map((visit) => (
+                              <CommandItem
+                                key={visit.selectionId}
+                                value={`${visit.visitorName} ${visit.host} EXPECTED ${visit.vehicle?.plateDisplay ?? ""} ${visit.company ?? ""}`}
+                                onSelect={() => {
+                                  setAssignmentVisitId(visit.selectionId);
+                                  setAssignmentVehicleId(visit.vehicle?.id ?? "");
+                                  setAssignmentTarget(`invitation:${visit.invitationId}`);
+                                  setAssignmentSlotId("");
+                                  setParkingInlineVehicleEnabled(false);
+                                  setParkingInlineVehicle(null);
+                                  setVisitPickerOpen(false);
+                                }}
+                                className="items-start py-3"
+                              >
+                                <span className="min-w-0 flex-1">
+                                  <span className="flex flex-wrap items-center gap-2 text-sm font-medium">{visit.visitorName}<StatusPill tone="info">{t("expected")}</StatusPill></span>
+                                  <span className="mt-1 block text-xs text-muted-foreground">{t("hostLabel", { name: visit.host })}</span>
+                                  <span className="mt-0.5 block text-xs text-muted-foreground">{visit.vehicle ? `${visit.vehicle.type} · ${visit.vehicle.plateDisplay}` : t("noVehicleGroup")}</span>
+                                </span>
+                                {assignmentVisitId === visit.selectionId && <Check className="mt-1 h-4 w-4 text-primary" />}
                               </CommandItem>
                             ))}
                           </CommandGroup>
@@ -636,8 +691,34 @@ export function ParkingManagementClient({
                     </PopoverContent>
                   </Popover>
                 )}
-                {!assignmentVehicleId && <p className="text-xs text-muted-foreground">{t("chooseVehicleBeforeVisit")}</p>}
-                {assignmentVehicleId && !vehicleTargets.length && !loading && <p className="text-xs text-muted-foreground">{t("noActiveVisitsForVehicle")}</p>}
+                {selectedVisitOption && !selectedVisitOption.vehicle && (
+                  <div className="space-y-3 rounded-xl border border-border bg-muted/30 p-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-medium text-foreground">{t("noVehicleGroup")}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">{t("registerVehicleFromVisitor")}</p>
+                      </div>
+                      <Button asChild type="button" variant="link" size="sm" className="h-auto shrink-0 p-0"><Link href={`/visitors/${selectedVisitOption.visitorId}`}>{t("openVisitorProfile")}</Link></Button>
+                    </div>
+                    <VehicleCaptureFields
+                      enabled={parkingInlineVehicleEnabled}
+                      onEnabledChange={setParkingInlineVehicleEnabled}
+                      value={parkingInlineVehicle}
+                      onChange={setParkingInlineVehicle}
+                      copy={{
+                        arrivingByVehicle: t("vehicleCapture.arrivingByVehicle"),
+                        vehicleType: t("vehicleCapture.vehicleType"),
+                        plateNumber: t("vehicleCapture.plateNumber"),
+                        otherPlate: t("vehicleCapture.otherPlate"),
+                        savedVehicle: t("vehicleCapture.savedVehicle"),
+                        addNewVehicle: t("vehicleCapture.addNewVehicle"),
+                        normalizationPreview: t("vehicleCapture.normalizationPreview"),
+                        invalidIndianPlate: t("vehicleCapture.invalidIndianPlate"),
+                        invalidForeignPlate: t("vehicleCapture.invalidForeignPlate"),
+                      }}
+                    />
+                  </div>
+                )}
                 {relatedAssignments.length > 0 && (
                   <div className="space-y-2 rounded-xl border border-info/30 bg-info/10 p-3">
                     <p className="text-xs font-semibold text-info">{t("alreadyAssignedTitle")}</p>
@@ -697,7 +778,48 @@ export function ParkingManagementClient({
                 <div className="inline-flex rounded-xl bg-muted p-1">
                   {(["ENTRY", "EXIT"] as const).map((type) => <Button type="button" key={type} size="sm" variant={gateType === type ? "primary" : "ghost"} onClick={() => setGateType(type)}>{type === "ENTRY" ? t("entry") : t("exit")}</Button>)}
                 </div>
-                <Input required maxLength={24} autoComplete="off" value={gatePlate} onChange={(event) => setGatePlate(event.target.value)} aria-label={t("vehiclePlate")} placeholder={t("vehiclePlate")} />
+                <Popover open={gatePlateOpen} onOpenChange={setGatePlateOpen}>
+                  <PopoverTrigger asChild>
+                    <Button type="button" variant="outline" role="combobox" aria-expanded={gatePlateOpen} className="h-10 w-full justify-between font-normal">
+                      <span className="truncate">{gatePlate || t("vehiclePlate")}</span>
+                      <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent align="start" className="w-[--radix-popover-trigger-width] p-0">
+                    <Command>
+                      <CommandInput value={gatePlate} onValueChange={setGatePlate} placeholder={t("vehiclePlate")} />
+                      <CommandList>
+                        <CommandEmpty>
+                          <div className="px-3 py-2 text-xs text-muted-foreground">{t("noPlateSuggestions")}</div>
+                        </CommandEmpty>
+                        <CommandGroup heading={t("inside")}>
+                          {visitSource.inside.filter((visit) => visit.vehicle).map((visit) => (
+                            <CommandItem
+                              key={`inside-${visit.selectionId}`}
+                              value={`${visit.vehicle?.plateDisplay ?? ""} ${visit.visitorName} ${visit.badgeNumber ?? ""}`}
+                              onSelect={() => { setGatePlate(visit.vehicle?.plateDisplay ?? ""); setGatePlateOpen(false); }}
+                            >
+                              <span className="min-w-0 flex-1"><span className="block font-mono text-sm">{visit.vehicle?.plateDisplay}</span><span className="text-xs text-muted-foreground">{visit.visitorName} · {visit.badgeNumber ?? t("inside")}</span></span>
+                              {gatePlate === visit.vehicle?.plateDisplay && <Check className="h-4 w-4 text-primary" />}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                        <CommandGroup heading={t("registeredVehicles")}>
+                          {vehicles.filter((vehicle) => vehicle.visitor).map((vehicle) => (
+                            <CommandItem
+                              key={`vehicle-${vehicle.id}`}
+                              value={`${vehicle.plateDisplay} ${vehicle.visitor?.name ?? ""}`}
+                              onSelect={() => { setGatePlate(vehicle.plateDisplay); setGatePlateOpen(false); }}
+                            >
+                              <span className="min-w-0 flex-1"><span className="block font-mono text-sm">{vehicle.plateDisplay}</span><span className="text-xs text-muted-foreground">{vehicle.visitor?.name ?? t("contractor")} · {vehicle.type}</span></span>
+                              {gatePlate === vehicle.plateDisplay && <Check className="h-4 w-4 text-primary" />}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
                 <label className="flex items-center gap-2 text-sm text-muted-foreground"><Checkbox checked={foreignPlate} onCheckedChange={(checked) => setForeignPlate(checked === true)} />{t("foreignPlate")}</label>
                 <Input maxLength={80} value={gateName} onChange={(event) => setGateName(event.target.value)} aria-label={t("gateOptional")} placeholder={t("gateOptional")} />
                 <Button type="submit">{gateType === "ENTRY" ? t("recordEntry") : t("recordExit")}</Button>

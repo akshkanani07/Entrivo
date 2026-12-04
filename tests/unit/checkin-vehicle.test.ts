@@ -38,6 +38,7 @@ describe("check-in vehicle resolution", () => {
     );
 
     expect(vehicle).toEqual({ id: "vehicle-1", type: "CAR" });
+    expect(tx.$queryRaw.mock.calls[0][0].join("")).toContain("IS NULL AS locked");
     expect(tx.vehicle.create).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({
         organizationId: "org-a",

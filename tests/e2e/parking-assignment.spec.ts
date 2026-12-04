@@ -21,15 +21,10 @@ test("checks in a visitor with a vehicle and assigns a parking slot", async ({ p
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/parking");
   await page.getByRole("tab", { name: "Arrivals & assignments" }).click();
-  await expect(page.getByRole("button", { name: "Vehicle for parking assignment" })).toBeVisible();
   await expect(page.getByText("No parking capacity configured", { exact: true })).toBeVisible();
   const visitPicker = page.getByRole("button", { name: "Visit for parking assignment" });
-  await expect(visitPicker).toBeDisabled();
-  await expect(page.getByText("Choose a vehicle first to see its active or upcoming visits.")).toBeVisible();
+  await expect(visitPicker).toBeEnabled();
   await expect(page.getByText("Choose a registered vehicle.", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Vehicle for parking assignment" }).click();
-  await expect(page.getByText("No registered vehicle found.")).toBeVisible();
-  await page.keyboard.press("Escape");
 
   const now = new Date();
   const vehicleResponse = await page.request.post("/api/parking/permits", {
@@ -68,12 +63,6 @@ test("checks in a visitor with a vehicle and assigns a parking slot", async ({ p
 
   await page.goto("/parking");
   await page.getByRole("tab", { name: "Arrivals & assignments" }).click();
-  await expect(page.getByRole("button", { name: "Vehicle for parking assignment" })).toBeVisible();
-  await expect(visitPicker).toBeDisabled();
-  await page.getByRole("button", { name: "Vehicle for parking assignment" }).click();
-  await page.getByRole("option", { name: /GJ01QA7829.*E2E Sample Visitor/ }).click();
-
-  await expect(visitPicker).toBeEnabled();
   await visitPicker.click();
   await page.getByRole("option").filter({ hasText: "E2E Sample Visitor" }).click();
 

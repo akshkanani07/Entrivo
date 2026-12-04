@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { CapturedVehicle, VehicleCaptureFields } from "@/components/visitor/VehicleCaptureFields";
 
 interface ScheduledItem {
   id: string;
@@ -43,6 +44,8 @@ interface ScheduledItem {
   blacklistReason?: string | null;
   vehicleId?: string | null;
   vehicleType?: string | null;
+  visitorId?: string | null;
+  vehicles?: Array<{ id: string; plateDisplay: string; type: string }>;
 }
 
 interface ParkingSlotOption {
@@ -125,6 +128,8 @@ export function CheckinTerminalClient({
   const [checkoutSuccess, setCheckoutSuccess] = useState<string | null>(null);
   const [issuedBadge, setIssuedBadge] = useState<BadgeData | null>(null);
   const [parkingSlotByInvitation, setParkingSlotByInvitation] = useState<Record<string, string>>({});
+  const [vehicleEnabledByInvitation, setVehicleEnabledByInvitation] = useState<Record<string, boolean>>({});
+  const [vehicleByInvitation, setVehicleByInvitation] = useState<Record<string, CapturedVehicle | null>>({});
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [gateResult, setGateResult] = useState<{
     status: "PASS" | "WARN" | "BLOCK";
@@ -151,6 +156,17 @@ export function CheckinTerminalClient({
   const handleCheckIn = async (invitationId: string, complianceOverrideReason?: string) => {
     setLoadingId(invitationId);
     try {
+      const capturedVehicle = vehicleByInvitation[invitationId];
+      const vehiclePayload = vehicleEnabledByInvitation[invitationId] && capturedVehicle
+        ? capturedVehicle.vehicleId
+          ? { vehicleId: capturedVehicle.vehicleId }
+          : {
+              type: capturedVehicle.type,
+              plateNumber: capturedVehicle.plateNumber,
+              plateDisplay: capturedVehicle.plateDisplay,
+              otherPlate: capturedVehicle.otherPlate,
+            }
+        : undefined;
       const res = await fetch("/api/visitors/checkin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -159,6 +175,7 @@ export function CheckinTerminalClient({
           consentGiven: true,
           consentVersion: "v1.0",
           parkingSlotId: parkingSlotByInvitation[invitationId] || undefined,
+          vehicle: vehiclePayload,
           ...(complianceOverrideReason
             ? { complianceOverride: true, complianceOverrideReason }
             : {}),
@@ -661,6 +678,25 @@ export function CheckinTerminalClient({
                         <dd className="break-words font-medium text-foreground">{item.purpose}</dd>
                       </div>
                     </dl>
+
+                    <VehicleCaptureFields
+                      enabled={Boolean(vehicleEnabledByInvitation[item.id])}
+                      onEnabledChange={(enabled) => setVehicleEnabledByInvitation((current) => ({ ...current, [item.id]: enabled }))}
+                      value={vehicleByInvitation[item.id] ?? null}
+                      onChange={(vehicle) => setVehicleByInvitation((current) => ({ ...current, [item.id]: vehicle }))}
+                      savedVehicles={item.vehicles ?? []}
+                      copy={{
+                        arrivingByVehicle: t("vehicleCapture.arrivingByVehicle"),
+                        vehicleType: t("vehicleCapture.vehicleType"),
+                        plateNumber: t("vehicleCapture.plateNumber"),
+                        otherPlate: t("vehicleCapture.otherPlate"),
+                        savedVehicle: t("vehicleCapture.savedVehicle"),
+                        addNewVehicle: t("vehicleCapture.addNewVehicle"),
+                        normalizationPreview: t("vehicleCapture.normalizationPreview"),
+                        invalidIndianPlate: t("vehicleCapture.invalidIndianPlate"),
+                        invalidForeignPlate: t("vehicleCapture.invalidForeignPlate"),
+                      }}
+                    />
 
                     <div className="flex flex-col gap-3 border-t border-border pt-3 sm:flex-row sm:items-end sm:justify-between">
                       <p className="break-all font-mono text-xs text-muted-foreground">{item.token}</p>
