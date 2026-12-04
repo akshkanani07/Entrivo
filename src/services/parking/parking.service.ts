@@ -6,7 +6,8 @@ import {
   VehicleType,
 } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { normalizePlateNumber, preferredParkingSlotType } from "@/lib/parking";
+import { preferredParkingSlotType } from "@/lib/parking";
+import { normalizePlateNumber } from "@/lib/plate";
 import { getOrgPolicy } from "@/lib/settings-registry";
 import { notify } from "@/services/notifications/dispatcher";
 import { NotificationEvent } from "@/services/notifications/events";
@@ -56,6 +57,20 @@ export async function reserveParkingAssignment(input: ReserveParkingInput) {
           select: { id: true },
         });
         if (vehicleConflict) throw new Error("Vehicle already has a parking assignment for this time.");
+
+        if (input.checkInId) {
+          const checkInConflict = await tx.parkingAssignment.findFirst({
+            where: {
+              organizationId: input.organizationId,
+              checkInId: input.checkInId,
+              status: { in: activeStatuses },
+            },
+            select: { id: true },
+          });
+          if (checkInConflict) {
+            throw new Error("This check-in already has an active parking assignment.");
+          }
+        }
 
         const candidates = await tx.parkingSlot.findMany({
           where: {

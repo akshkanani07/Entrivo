@@ -82,32 +82,32 @@ export function ContractorManagementClient({ canManage, canOverride }: { canMana
   return (
     <div className="space-y-6 p-4 md:p-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Contractors</h1>
-        <p className="text-sm text-slate-500">Company compliance, workers, permits, and inductions</p>
+        <h1 className="text-2xl font-bold text-muted-foreground">Contractors</h1>
+        <p className="text-sm text-muted-foreground">Company compliance, workers, permits, and inductions</p>
       </div>
 
       {canManage && (
-        <section className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 md:grid-cols-5">
+        <section className="grid gap-3 rounded-2xl border border-border bg-white p-5 md:grid-cols-5">
           <input className="rounded-lg border p-2 text-sm" placeholder="Company name" value={name} onChange={(e) => setName(e.target.value)} />
           <input className="rounded-lg border p-2 text-sm" placeholder="GSTIN" value={gstin} onChange={(e) => setGstin(e.target.value)} />
           <input className="rounded-lg border p-2 text-sm" placeholder="Contact email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} />
           <input className="rounded-lg border p-2 text-sm" placeholder="Sponsor employee ID" value={sponsorEmployeeId} onChange={(e) => setSponsorEmployeeId(e.target.value)} />
-          <button className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white" onClick={createCompany}>Create company</button>
+          <button className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground" onClick={createCompany}>Create company</button>
         </section>
       )}
 
-      {loading ? <p className="text-sm text-slate-500">Loading...</p> : (
+      {loading ? <p className="text-sm text-muted-foreground">Loading...</p> : (
         <div className="grid gap-4 lg:grid-cols-2">
           {companies.map((company) => (
-            <section key={company.id} className="rounded-2xl border border-slate-200 bg-white p-5">
+            <section key={company.id} className="rounded-2xl border border-border bg-white p-5">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h2 className="font-bold text-slate-900">{company.name}</h2>
-                  <p className="text-xs text-slate-500">Sponsor: {company.sponsorEmployee.user.name}</p>
+                  <h2 className="font-bold text-muted-foreground">{company.name}</h2>
+                  <p className="text-xs text-muted-foreground">Sponsor: {company.sponsorEmployee.user.name}</p>
                 </div>
                 <span className="rounded-full border px-2 py-1 text-xs font-bold">{company.status}</span>
               </div>
-              <div className="mt-4 text-sm text-slate-600">
+              <div className="mt-4 text-sm text-muted-foreground">
                 <p>{company.workers.length} workers</p>
                 <p>{company.documents.length} company documents</p>
               </div>

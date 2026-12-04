@@ -69,7 +69,7 @@ export default async function PublicPassPage({
 
   if (isInvalid || isExpired || isCancelled) {
     return (
-      <div className="min-h-screen bg-[#080c14] flex flex-col justify-center items-center p-4 relative overflow-hidden select-none">
+      <div className="min-h-screen bg-background flex flex-col justify-center items-center p-4 relative overflow-hidden select-none">
         <div className="absolute top-1/4 -left-20 w-80 h-80 bg-rose-600/10 rounded-full blur-3xl pointer-events-none" />
         <div className="w-full max-w-md relative z-10 glass-card rounded-3xl border border-rose-950/60 p-8 shadow-2xl text-center space-y-5">
           <div className="mx-auto w-16 h-16 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-400">
@@ -107,7 +107,7 @@ export default async function PublicPassPage({
   const qrDataUrl = await generateQRCodeDataUrl(token);
 
   return (
-    <div className="min-h-screen bg-[#080c14] flex flex-col justify-center items-center p-4 relative overflow-hidden select-none">
+    <div className="min-h-screen bg-background flex flex-col justify-center items-center p-4 relative overflow-hidden select-none">
       {/* Background Micro Glow */}
       <div className="absolute top-1/4 -left-20 w-80 h-80 bg-indigo-600/15 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-1/4 -right-20 w-80 h-80 bg-cyan-600/10 rounded-full blur-3xl pointer-events-none" />

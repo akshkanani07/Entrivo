@@ -40,6 +40,7 @@ export async function createOrganizationWithAdmin(
     data: {
       name: "Main Campus",
       code: "MAIN",
+      isMain: true,
       organizationId: org.id,
     },
   });

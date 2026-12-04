@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/db";
+import { debugTiming } from "@/lib/debug-timing";
 
 export type AuditAction =
   | "LOGIN_SUCCESS"
@@ -48,9 +49,9 @@ export interface AuditParams {
   action: AuditAction | string;
   entity: string;
   entityId?: string | null;
-  details?: Record<string, any> | string | null;
-  before?: Record<string, any> | null;
-  after?: Record<string, any> | null;
+  details?: Record<string, unknown> | string | null;
+  before?: Record<string, unknown> | null;
+  after?: Record<string, unknown> | null;
   ipAddress?: string | null;
   userAgent?: string | null;
 }
@@ -60,9 +61,9 @@ export interface AuditParams {
  * Omits sensitive keys (passwords, secrets, tokens).
  */
 export function computeDiff(
-  before: Record<string, any> | null | undefined,
-  after: Record<string, any> | null | undefined
-): { before: Record<string, any>; after: Record<string, any>; changedKeys: string[] } {
+  before: Record<string, unknown> | null | undefined,
+  after: Record<string, unknown> | null | undefined
+): { before: Record<string, unknown>; after: Record<string, unknown>; changedKeys: string[] } {
   const sensitiveKeys = new Set([
     "password",
     "passwordHash",
@@ -77,8 +78,8 @@ export function computeDiff(
   const a = after || {};
   const allKeys = Array.from(new Set([...Object.keys(b), ...Object.keys(a)]));
   const changedKeys: string[] = [];
-  const diffBefore: Record<string, any> = {};
-  const diffAfter: Record<string, any> = {};
+  const diffBefore: Record<string, unknown> = {};
+  const diffAfter: Record<string, unknown> = {};
 
   for (const key of allKeys) {
     if (sensitiveKeys.has(key.toLowerCase()) || key.toLowerCase().includes("password")) {
@@ -89,8 +90,14 @@ export function computeDiff(
     const valA = a[key];
 
     // Deep equality comparison via JSON
-    const strB = typeof valB === "object" ? JSON.stringify(valB) : String(valB ?? "");
-    const strA = typeof valA === "object" ? JSON.stringify(valA) : String(valA ?? "");
+    const strB =
+      typeof valB === "object"
+        ? JSON.stringify(valB) ?? String(valB ?? "")
+        : String(valB ?? "");
+    const strA =
+      typeof valA === "object"
+        ? JSON.stringify(valA) ?? String(valA ?? "")
+        : String(valA ?? "");
 
     if (strB !== strA) {
       changedKeys.push(key);
@@ -108,6 +115,7 @@ export function computeDiff(
  * Never throws exceptions that could disrupt main user transactions.
  */
 export async function audit(params: AuditParams): Promise<void> {
+  const startedAt = performance.now();
   try {
     let finalDetails = params.details;
 
@@ -115,7 +123,9 @@ export async function audit(params: AuditParams): Promise<void> {
     if (params.before || params.after) {
       const diff = computeDiff(params.before, params.after);
       finalDetails = {
-        ...(typeof params.details === "object" ? params.details : {}),
+        ...(typeof params.details === "object" && params.details !== null
+          ? params.details
+          : {}),
         diff: {
           changedKeys: diff.changedKeys,
           before: diff.before,
@@ -144,8 +154,13 @@ export async function audit(params: AuditParams): Promise<void> {
         userAgent: params.userAgent ? params.userAgent.slice(0, 500) : null,
       },
     });
-  } catch (err: any) {
-    console.error("[AuditService] Failed to record audit log entry:", err?.message || err);
+  } catch (err: unknown) {
+    console.error(
+      "[AuditService] Failed to record audit log entry:",
+      err instanceof Error ? err.name : "UnknownError"
+    );
+  } finally {
+    debugTiming("audit.write", performance.now() - startedAt);
   }
 }
 

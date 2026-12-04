@@ -166,14 +166,14 @@ export function KioskManager() {
       : pairingModal.code;
 
   return (
-    <div className="glass-card rounded-2xl border border-indigo-950/70 p-6 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+    <div className="glass-card rounded-2xl border border-primary/30 p-6 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
         <div>
-          <h3 className="text-base font-bold text-white flex items-center gap-2">
-            <Tablet className="w-5 h-5 text-indigo-400" />
+          <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+            <Tablet className="w-5 h-5 text-primary" />
             Lobby Tablet Kiosk Terminals
           </h3>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             One-time hardware pairing with single-use 8-digit codes, rolling renewal, and tenant isolation.
           </p>
         </div>
@@ -181,7 +181,7 @@ export function KioskManager() {
           onClick={() => {
             setShowCreateModal(true);
           }}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-glow-sm transition-all"
+          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-primary hover:bg-primary text-primary-foreground text-xs font-semibold shadow-glow-sm transition-all"
         >
           <Plus className="w-4 h-4" />
           Register New Kiosk
@@ -189,15 +189,15 @@ export function KioskManager() {
       </div>
 
       {loading ? (
-        <div className="py-8 flex justify-center items-center text-xs text-slate-400 gap-2">
-          <RefreshCw className="w-4 h-4 animate-spin text-indigo-400" />
+        <div className="py-8 flex justify-center items-center text-xs text-muted-foreground gap-2">
+          <RefreshCw className="w-4 h-4 animate-spin text-primary" />
           Loading terminals...
         </div>
       ) : kiosks.length === 0 ? (
         <div className="py-10 text-center space-y-3">
-          <Tablet className="w-10 h-10 text-slate-600 mx-auto" />
-          <p className="text-xs text-slate-400">No kiosks registered yet.</p>
-          <p className="text-[11px] text-slate-500 max-w-sm mx-auto">
+          <Tablet className="w-10 h-10 text-muted-foreground mx-auto" />
+          <p className="text-xs text-muted-foreground">No kiosks registered yet.</p>
+          <p className="text-[11px] text-muted-foreground max-w-sm mx-auto">
             Pair an iPad or Android tablet at your lobby reception to allow self-service visitor check-in.
           </p>
         </div>
@@ -206,30 +206,30 @@ export function KioskManager() {
           {kiosks.map((kiosk) => (
             <div
               key={kiosk.id}
-              className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              className="p-4 rounded-xl bg-card/60 border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
               <div className="flex items-center gap-3">
                 <div
                   className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                     !kiosk.isActive
-                      ? "bg-rose-950/40 border border-rose-900/40 text-rose-400"
+                      ? "bg-destructive/10 border border-destructive/30 text-destructive"
                       : kiosk.isPaired
-                      ? "bg-emerald-950/50 border border-emerald-800/50 text-emerald-400"
-                      : "bg-amber-950/40 border border-amber-800/40 text-amber-400"
+                      ? "bg-success/10 border border-success/30 text-success"
+                      : "bg-warning/10 border border-warning/30 text-warning"
                   }`}
                 >
                   <Tablet className="w-5 h-5" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-white">{kiosk.name}</span>
+                    <span className="text-xs font-bold text-foreground">{kiosk.name}</span>
                     <span
                       className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
                         !kiosk.isActive
-                          ? "bg-rose-500/10 text-rose-400 border border-rose-500/20"
+                          ? "bg-destructive/100/10 text-destructive border border-destructive/30"
                           : kiosk.isPaired
-                          ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
-                          : "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+                          ? "bg-success/100/10 text-success border border-success/30"
+                          : "bg-warning/100/10 text-warning border border-warning/30"
                       }`}
                     >
                       {!kiosk.isActive
@@ -239,12 +239,12 @@ export function KioskManager() {
                         : "Pending Pairing"}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
                     {kiosk.lastUsedAt
                       ? `Last active: ${new Date(kiosk.lastUsedAt).toLocaleString()}`
                       : "Never used yet"}
                     {kiosk.expiresAt && kiosk.isPaired && (
-                      <span className="ml-2 text-slate-600">
+                      <span className="ml-2 text-muted-foreground">
                         &bull; Session expires: {new Date(kiosk.expiresAt).toLocaleDateString()}
                       </span>
                     )}
@@ -256,17 +256,17 @@ export function KioskManager() {
                 <button
                   onClick={() => handleRepair(kiosk)}
                   disabled={repairingId === kiosk.id}
-                  className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                  className="px-3 py-1.5 rounded-xl bg-card hover:bg-muted border border-border text-muted-foreground hover:text-foreground text-xs font-semibold flex items-center gap-1.5 transition-colors"
                   title="Generate new 8-digit pairing code"
                 >
-                  <KeyRound className="w-3.5 h-3.5 text-indigo-400" />
+                  <KeyRound className="w-3.5 h-3.5 text-primary" />
                   <span>{repairingId === kiosk.id ? "Generating..." : "Re-pair"}</span>
                 </button>
 
                 {kiosk.isActive && (
                   <button
                     onClick={() => setRevokeDialog({ isOpen: true, id: kiosk.id, name: kiosk.name })}
-                    className="p-2 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-900/30 transition-colors"
+                    className="p-2 rounded-xl text-muted-foreground hover:text-destructive hover:bg-destructive border border-transparent hover:border-destructive/30 transition-colors"
                     title="Revoke Kiosk Device"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -280,15 +280,15 @@ export function KioskManager() {
 
       {/* Modal: Register New Kiosk */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="glass-card rounded-2xl border border-indigo-950 max-w-md w-full p-6 space-y-4 shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-foreground backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="glass-card rounded-2xl border border-primary/30 max-w-md w-full p-6 space-y-4 shadow-2xl">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+              <div className="w-9 h-9 rounded-xl bg-primary border border-primary/30 flex items-center justify-center text-primary">
                 <Tablet className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-white">Register Lobby Kiosk</h4>
-                <p className="text-[11px] text-slate-400">
+                <h4 className="text-sm font-bold text-foreground">Register Lobby Kiosk</h4>
+                <p className="text-[11px] text-muted-foreground">
                   Assign a friendly location name to this tablet.
                 </p>
               </div>
@@ -296,7 +296,7 @@ export function KioskManager() {
 
             <form onSubmit={handleCreateKiosk} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-muted-foreground mb-1">
                   Kiosk Name / Location *
                 </label>
                 <input
@@ -305,7 +305,7 @@ export function KioskManager() {
                   placeholder="e.g. Tower B - Main Reception iPad"
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700/80 rounded-xl text-xs text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3.5 py-2.5 bg-card border border-border rounded-xl text-xs text-foreground placeholder-slate-600 focus:outline-none focus:border-primary/30"
                 />
               </div>
 
@@ -313,14 +313,14 @@ export function KioskManager() {
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs font-semibold border border-slate-800"
+                  className="px-3.5 py-2 rounded-xl bg-card hover:bg-muted text-muted-foreground text-xs font-semibold border border-border"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={creating}
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-glow-sm flex items-center gap-2"
+                  className="px-4 py-2 rounded-xl bg-primary hover:bg-primary text-primary-foreground text-xs font-semibold shadow-glow-sm flex items-center gap-2"
                 >
                   {creating ? "Registering..." : "Generate Pairing Code"}
                 </button>
@@ -332,34 +332,34 @@ export function KioskManager() {
 
       {/* Modal: Display 8-Digit Pairing Code ONCE */}
       {pairingModal.isOpen && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="glass-card rounded-3xl border border-indigo-500/30 max-w-md w-full p-8 space-y-6 text-center shadow-glow">
-            <div className="w-14 h-14 rounded-2xl bg-indigo-950 border border-indigo-500/40 text-indigo-400 flex items-center justify-center mx-auto shadow-glow-sm">
+        <div className="fixed inset-0 z-50 bg-foreground backdrop-blur-md flex items-center justify-center p-4">
+          <div className="glass-card rounded-3xl border border-primary/30 max-w-md w-full p-8 space-y-6 text-center shadow-glow">
+            <div className="w-14 h-14 rounded-2xl bg-primary/10 border border-primary/30 text-primary flex items-center justify-center mx-auto shadow-glow-sm">
               <KeyRound className="w-7 h-7" />
             </div>
 
             <div>
-              <h4 className="text-xl font-black text-white">One-Time Pairing Code</h4>
-              <p className="text-xs text-slate-400 mt-1">
-                For terminal <strong className="text-indigo-400">{pairingModal.name}</strong>
+              <h4 className="text-xl font-black text-foreground">One-Time Pairing Code</h4>
+              <p className="text-xs text-muted-foreground mt-1">
+                For terminal <strong className="text-primary">{pairingModal.name}</strong>
               </p>
             </div>
 
             {/* Display code prominently */}
-            <div className="p-5 rounded-2xl bg-slate-950 border-2 border-indigo-500/30 space-y-2">
-              <div className="font-mono text-3xl font-black tracking-widest text-white selection:bg-indigo-600">
+            <div className="p-5 rounded-2xl bg-card border-2 border-primary/30 space-y-2">
+              <div className="font-mono text-3xl font-black tracking-widest text-foreground selection:bg-primary">
                 {formattedCode}
               </div>
-              <div className="flex items-center justify-center gap-1.5 text-[11px] text-amber-400">
+              <div className="flex items-center justify-center gap-1.5 text-[11px] text-warning">
                 <Clock className="w-3.5 h-3.5" />
                 <span>Expires in {pairingModal.expiresInMinutes} minutes &bull; Single-use only</span>
               </div>
             </div>
 
-            <div className="text-xs text-slate-400 leading-relaxed text-left bg-slate-900/60 p-4 rounded-xl border border-slate-800 space-y-1">
-              <p className="font-semibold text-slate-200">How to activate your tablet:</p>
-              <ol className="list-decimal list-inside text-[11px] text-slate-400 space-y-1">
-                <li>Open the tablet browser to <code className="text-indigo-300">/kiosk/pair</code></li>
+            <div className="text-xs text-muted-foreground leading-relaxed text-left bg-card/60 p-4 rounded-xl border border-border space-y-1">
+              <p className="font-semibold text-muted-foreground">How to activate your tablet:</p>
+              <ol className="list-decimal list-inside text-[11px] text-muted-foreground space-y-1">
+                <li>Open the tablet browser to <code className="text-primary">/kiosk/pair</code></li>
                 <li>Enter the 8-digit code shown above</li>
                 <li>The terminal links immediately and begins rolling renewal</li>
               </ol>
@@ -368,11 +368,11 @@ export function KioskManager() {
             <div className="flex gap-2">
               <button
                 onClick={copyCode}
-                className="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 flex items-center justify-center gap-2 transition-all"
+                className="flex-1 py-2.5 rounded-xl bg-muted hover:bg-muted text-muted-foreground text-xs font-semibold border border-border flex items-center justify-center gap-2 transition-all"
               >
                 {copied ? (
                   <>
-                    <Check className="w-4 h-4 text-emerald-400" />
+                    <Check className="w-4 h-4 text-success" />
                     <span>Copied!</span>
                   </>
                 ) : (
@@ -384,7 +384,7 @@ export function KioskManager() {
               </button>
               <button
                 onClick={() => setPairingModal({ isOpen: false, name: "", code: "", expiresInMinutes: 10 })}
-                className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-glow-sm transition-all"
+                className="flex-1 py-2.5 rounded-xl bg-primary hover:bg-primary text-primary-foreground text-xs font-bold shadow-glow-sm transition-all"
               >
                 Done
               </button>

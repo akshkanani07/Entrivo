@@ -6,7 +6,7 @@ import { requirePermission } from "@/lib/rbac";
 import { requireOrg } from "@/lib/tenant";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { audit } from "@/services/audit/audit.service";
-import { displayPlateNumber, isValidForeignPlateNumber, isValidIndianPlateNumber, normalizePlateNumber } from "@/lib/parking";
+import { displayPlateNumber, isValidForeignPlateNumber, isValidIndianPlateNumber, normalizePlateNumber } from "@/lib/plate";
 import { findBlacklistedVehicle } from "@/services/parking/parking.service";
 import { getOrgPolicy } from "@/lib/settings-registry";
 import { notify } from "@/services/notifications/dispatcher";

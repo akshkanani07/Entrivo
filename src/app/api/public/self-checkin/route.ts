@@ -32,7 +32,7 @@ import {
   writeSelfCheckinAudit,
   hashIdempotencyKey,
 } from "@/services/self-checkin/self-checkin.service";
-import { isValidIndianPlateNumber, isValidForeignPlateNumber } from "@/lib/parking";
+import { isValidIndianPlateNumber, isValidForeignPlateNumber } from "@/lib/plate";
 
 export const runtime = "nodejs";
 

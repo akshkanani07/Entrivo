@@ -127,6 +127,7 @@ Organization settings under P10-G can override the environment defaults: `feedba
 | :--- | :---: | :---: | :--- | :--- |
 | `SENTRY_DSN` | String | Optional | `""` | Sentry DSN endpoint for automated exception reporting and performance transaction traces. |
 | `LOG_LEVEL` | String | Optional | `info` | Pino logging threshold (`trace`, `debug`, `info`, `warn`, `error`). Defaults to `info` in production. |
+| `DEBUG_TIMING` | Boolean | Optional | `false` | Enables PII-free request, auth, Redis, audit, and Prisma query timing logs in development only. |
 
 ---
 

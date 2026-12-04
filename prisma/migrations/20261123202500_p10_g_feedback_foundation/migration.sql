@@ -24,7 +24,7 @@ CREATE INDEX "Invitation_hostEmployeeId_scheduledDate_idx"
   ON "Invitation"("hostEmployeeId", "scheduledDate");
 
 CREATE TABLE "FeedbackRequest" (
-  "id" TEXT NOT NOT NULL,
+  "id" TEXT NOT NULL,
   "organizationId" TEXT NOT NULL,
   "checkInId" TEXT NOT NULL,
   "tokenHash" TEXT NOT NULL,

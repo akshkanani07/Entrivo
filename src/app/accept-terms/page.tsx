@@ -19,7 +19,7 @@ export default async function AcceptTermsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#070b14] text-slate-100 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-background text-muted-foreground flex items-center justify-center p-4">
       <AcceptTermsClient userName={user.name} legalVersion={LEGAL_VERSION} />
     </div>
   );

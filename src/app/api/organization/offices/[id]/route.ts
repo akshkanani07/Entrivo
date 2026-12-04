@@ -5,6 +5,8 @@ import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/rbac";
 import { requireOrg } from "@/lib/tenant";
 import { optionalString } from "@/lib/zod-helpers";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { audit } from "@/services/audit/audit.service";
 
 const updateOfficeSchema = z.object({
   name: optionalString(),
@@ -24,6 +26,8 @@ export async function PUT(
     if (orgCheck.response) return orgCheck.response;
 
     const orgId = orgCheck.organizationId;
+    const limit = checkRateLimit(`org-office-update:${auth.user.id}`, { maxRequests: 30, windowMs: 60_000 });
+    if (!limit.allowed) return NextResponse.json({ success: false, error: "Too many office updates." }, { status: 429 });
     const { id } = await params;
 
     const office = await prisma.office.findFirst({
@@ -54,16 +58,7 @@ export async function PUT(
       },
     });
 
-    await prisma.auditLog.create({
-      data: {
-        organizationId: orgId,
-        userId: auth.user.id,
-        action: "OFFICE_UPDATED",
-        entity: "Office",
-        entityId: office.id,
-        details: JSON.stringify({ name: updated.name }),
-      },
-    });
+    await audit({ organizationId: orgId, userId: auth.user.id, action: "OFFICE_UPDATED", entity: "Office", entityId: office.id, before: { name: office.name, floor: office.floor, building: office.building }, after: { name: updated.name, floor: updated.floor, building: updated.building } });
 
     return NextResponse.json({ success: true, data: updated });
   } catch (error) {
@@ -83,6 +78,8 @@ export async function DELETE(
     if (orgCheck.response) return orgCheck.response;
 
     const orgId = orgCheck.organizationId;
+    const limit = checkRateLimit(`org-office-delete:${auth.user.id}`, { maxRequests: 30, windowMs: 60_000 });
+    if (!limit.allowed) return NextResponse.json({ success: false, error: "Too many office updates." }, { status: 429 });
     const { id } = await params;
 
     const office = await prisma.office.findFirst({
@@ -120,16 +117,7 @@ export async function DELETE(
       data: { deletedAt: new Date() },
     });
 
-    await prisma.auditLog.create({
-      data: {
-        organizationId: orgId,
-        userId: auth.user.id,
-        action: "OFFICE_DELETED",
-        entity: "Office",
-        entityId: office.id,
-        details: JSON.stringify({ name: office.name }),
-      },
-    });
+    await audit({ organizationId: orgId, userId: auth.user.id, action: "OFFICE_DELETED", entity: "Office", entityId: office.id, before: { name: office.name, deletedAt: null }, after: { deletedAt: true } });
 
     return NextResponse.json({ success: true, message: "Office deleted successfully" });
   } catch (error) {

@@ -22,7 +22,7 @@ export default async function NewInvitationPage({
 
   if (!orgId) {
     return (
-      <div className="p-8 text-center text-slate-400">
+      <div className="p-8 text-center text-muted-foreground">
         No organization associated with this account.
       </div>
     );
@@ -54,10 +54,10 @@ export default async function NewInvitationPage({
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-white">
+        <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
           Create & Send Visitor Invitation
         </h1>
-        <p className="text-xs text-slate-400 mt-1">
+        <p className="text-xs text-muted-foreground mt-1">
           Issue a pre-registered digital pass. The visitor will automatically receive an express QR invitation via email and multi-channel notifications.
         </p>
       </div>

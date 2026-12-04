@@ -220,14 +220,14 @@ export function GoogleSignInButton({ onStart, onError }: GoogleSignInButtonProps
   return (
     <div className="my-3 flex w-full flex-col items-center justify-center">
       {!onboarding && !challengeToken && (
-        <div className="mb-5 flex w-full items-center gap-3 text-[11px] font-medium text-slate-500">
+        <div className="mb-5 flex w-full items-center gap-3 text-[11px] font-medium text-muted-foreground">
           <span className="h-px flex-1 bg-white/[0.09]" />
           <span>{t("google.orContinueWith")}</span>
           <span className="h-px flex-1 bg-white/[0.09]" />
         </div>
       )}
       {loading && (
-        <div className="flex items-center gap-2 text-xs text-indigo-400 py-2">
+        <div className="flex items-center gap-2 text-xs text-primary py-2">
           <Loader2 className="w-4 h-4 animate-spin" />
           <span>{t("google.verifyingIdentity")}</span>
         </div>
@@ -235,41 +235,41 @@ export function GoogleSignInButton({ onStart, onError }: GoogleSignInButtonProps
       {!onboarding && !challengeToken && (
         <div
           ref={btnContainerRef}
-          className="flex min-h-12 w-full items-center justify-center rounded-xl border border-slate-700/80 bg-slate-950/40 px-2 py-1 transition-colors hover:border-slate-500"
+          className="flex min-h-12 w-full items-center justify-center rounded-xl border border-border bg-card/40 px-2 py-1 transition-colors hover:border-border"
         />
       )}
 
       {formError && (
-        <p role="alert" className="w-full mt-2 text-xs text-rose-300">
+        <p role="alert" className="w-full mt-2 text-xs text-destructive">
           {formError}
         </p>
       )}
 
       {onboarding && (
         <form onSubmit={handleOnboardingSubmit} className="w-full mt-4 space-y-3">
-          <p className="text-sm font-semibold text-white">{t("google.setupWorkplace")}</p>
-          <p className="text-xs text-slate-400">{onboarding.email}</p>
-          <label className="block text-xs text-slate-300">
+          <p className="text-sm font-semibold text-foreground">{t("google.setupWorkplace")}</p>
+          <p className="text-xs text-muted-foreground">{onboarding.email}</p>
+          <label className="block text-xs text-muted-foreground">
             {t("register.companyName")}
             <input
               required
               minLength={2}
               value={companyName}
               onChange={(event) => setCompanyName(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground"
             />
           </label>
-          <label className="block text-xs text-slate-300">
+          <label className="block text-xs text-muted-foreground">
             {t("google.fullName")}
             <input
               required
               minLength={2}
               value={fullName}
               onChange={(event) => setFullName(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground"
             />
           </label>
-          <label className="block text-xs text-slate-300">
+          <label className="block text-xs text-muted-foreground">
             {t("register.contactPhone")}
             <input
               required
@@ -278,10 +278,10 @@ export function GoogleSignInButton({ onStart, onError }: GoogleSignInButtonProps
               pattern="\+?[0-9\s().-]{7,20}"
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground"
             />
           </label>
-          <label className="flex items-start gap-2 text-xs text-slate-400">
+          <label className="flex items-start gap-2 text-xs text-muted-foreground">
             <input
               type="checkbox"
               checked={agreeTerms}
@@ -290,11 +290,11 @@ export function GoogleSignInButton({ onStart, onError }: GoogleSignInButtonProps
             />
             <span>
               {t("google.agreePrefix")}{" "}
-              <Link href="/terms" target="_blank" className="text-indigo-400 hover:underline">
+              <Link href="/terms" target="_blank" className="text-primary hover:underline">
                 {t("termsOfService")}
               </Link>{" "}
               {t("and")}{" "}
-              <Link href="/privacy" target="_blank" className="text-indigo-400 hover:underline">
+              <Link href="/privacy" target="_blank" className="text-primary hover:underline">
                 {t("privacyPolicy")}
               </Link>
               {t("period")}
@@ -303,7 +303,7 @@ export function GoogleSignInButton({ onStart, onError }: GoogleSignInButtonProps
           <button
             type="submit"
             disabled={loading || !agreeTerms}
-            className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+            className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
           >
             {t("google.createWorkplace")}
           </button>
@@ -312,20 +312,20 @@ export function GoogleSignInButton({ onStart, onError }: GoogleSignInButtonProps
 
       {challengeToken && (
         <form onSubmit={handleTwoFactorSubmit} className="w-full mt-4 space-y-3">
-          <label className="block text-xs text-slate-300">
+          <label className="block text-xs text-muted-foreground">
             {t("google.authenticatorCode")}
             <input
               required
               value={twoFactorCode}
               onChange={(event) => setTwoFactorCode(event.target.value)}
               autoComplete="one-time-code"
-              className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground"
             />
           </label>
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+            className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
           >
             {t("google.verifySignIn")}
           </button>

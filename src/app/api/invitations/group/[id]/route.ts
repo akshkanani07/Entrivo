@@ -4,10 +4,15 @@ import { prisma } from "@/lib/db";
 import { requireAnyPermission, requirePermission } from "@/lib/rbac";
 import { requireOrg } from "@/lib/tenant";
 import { performCheckin } from "@/services/visitors/checkin.service";
+import { checkInVehicleSchema } from "@/lib/vehicle-input";
 
 const checkinSchema = z.object({
   visitorIds: z.array(z.string().min(1).max(100)).min(1).max(200).optional(),
   checkInAllPreRegistered: z.boolean().optional(),
+  vehicles: z.array(z.object({
+    visitorId: z.string().min(1).max(100),
+    vehicle: checkInVehicleSchema,
+  })).max(200).optional(),
 }).refine((value) => Boolean(value.checkInAllPreRegistered) !== Boolean(value.visitorIds?.length), {
   message: "Choose specific visitors or check in all pre-registered visitors.",
 });
@@ -129,6 +134,15 @@ export async function POST(
     if (eligible.some((visitorId) => !validIds.has(visitorId))) {
       return NextResponse.json({ success: false, error: "Selected visitor is not part of this invitation." }, { status: 400 });
     }
+    if (parsed.data.vehicles?.some((item) => !eligible.includes(item.visitorId))) {
+      return NextResponse.json({ success: false, error: "Vehicle details must belong to a selected visitor." }, { status: 400 });
+    }
+    const vehiclesByVisitor = new Map(
+      (parsed.data.vehicles ?? []).map((item) => [item.visitorId, item.vehicle])
+    );
+    if (vehiclesByVisitor.size !== (parsed.data.vehicles ?? []).length) {
+      return NextResponse.json({ success: false, error: "Provide vehicle details only once per visitor." }, { status: 400 });
+    }
 
     const results = [];
     for (const visitorId of eligible) {
@@ -138,21 +152,27 @@ export async function POST(
         organizationId: tenant.organizationId,
         actorName: auth.user.name,
         receptionistName: auth.user.name,
+        vehicle: vehiclesByVisitor.get(visitorId),
       });
       results.push({
         visitorId,
         success: result.success,
         ...(result.success
           ? { badgeNumber: result.checkIn.badgeNumber, visitor: result.checkIn.visitor }
-          : { error: result.error }),
+          : {
+              error: result.error,
+              ...(result.conflict ? { conflict: result.conflict } : {}),
+            }),
       });
     }
+    const hasSuccess = results.some((result) => result.success);
+    const hasVehicleConflict = results.some((result) => !result.success && "conflict" in result);
     return NextResponse.json({
-      success: results.some((result) => result.success),
+      success: hasSuccess,
       data: results,
-    }, { status: results.some((result) => result.success) ? 200 : 400 });
-  } catch (error) {
-    console.error("Group check-in failed:", error instanceof Error ? error.message : "Unknown error");
+    }, { status: hasSuccess ? 200 : hasVehicleConflict ? 409 : 400 });
+  } catch {
+    console.error("Group check-in request failed.");
     return NextResponse.json({ success: false, error: "Failed to check in group members." }, { status: 500 });
   }
 }

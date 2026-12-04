@@ -1,13 +1,15 @@
 import prisma from "@/lib/db";
 import { can, requirePagePermission } from "@/lib/rbac";
 import { MusterLiveClient } from "@/components/muster/MusterLiveClient";
+import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
 export default async function MusterPage() {
   const user = await requirePagePermission("muster.view");
+  const t = await getTranslations("muster");
   if (!user.organizationId) {
-    return <div className="p-8 text-center text-slate-400">No organization associated with this account.</div>;
+    return <div className="p-8 text-center text-muted-foreground">{t("noOrganization")}</div>;
   }
 
   const branches = await prisma.branch.findMany({

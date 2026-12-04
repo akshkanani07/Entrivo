@@ -8,7 +8,7 @@ import { requiredString, optionalString, optionalEmail } from "@/lib/zod-helpers
 import { dispatchWebhookEvent } from "@/services/webhooks/webhook.service";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { audit } from "@/services/audit/audit.service";
-import { isValidForeignPlateNumber, isValidIndianPlateNumber, normalizePlateNumber } from "@/lib/parking";
+import { isValidForeignPlateNumber, isValidIndianPlateNumber, normalizePlateNumber } from "@/lib/plate";
 
 const createBlacklistSchema = z.object({
   name: requiredString("Name is required"),

@@ -5,6 +5,12 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
 import { ChevronLeft, ChevronRight, Clock3 } from "lucide-react";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Alert } from "@/components/ui/alert";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/Feedback";
 
 const historyResponseSchema = z.object({
   success: z.literal(true),
@@ -110,88 +116,114 @@ export function MusterHistoryClient() {
     <main className="space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <Link href="/muster" className="mb-3 inline-flex min-h-10 items-center gap-2 text-xs font-bold text-text-muted hover:text-text">
+          <Link href="/muster" className="mb-3 inline-flex min-h-10 items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
             <ChevronLeft className="h-4 w-4" /> {t("backToMuster")}
           </Link>
-          <h1 className="text-2xl font-extrabold text-text">{t("historyTitle")}</h1>
-          <p className="mt-1 text-sm text-text-muted">{t("historyDescription")}</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">{t("historyTitle")}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t("historyDescription")}</p>
         </div>
       </header>
 
-      <section className="grid gap-3 rounded-2xl border border-surface-border bg-surface-glass p-4 sm:grid-cols-2 lg:grid-cols-4">
-        <label className="space-y-1 text-xs font-semibold text-text-muted">
+      <section aria-label={t("historyFiltersLabel")} className="grid gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
+        <label htmlFor="muster-history-status" className="space-y-1 text-xs font-semibold text-muted-foreground">
           {t("historyStatusFilter")}
-          <select value={status} onChange={(event) => setStatus(event.target.value as EventStatus)} className="min-h-11 w-full rounded-lg border border-surface-border bg-surface px-3 text-sm text-text">
-            <option value="ALL">{t("historyAllStatuses")}</option>
-            <option value="ACTIVE">{statusLabels.ACTIVE}</option>
-            <option value="ALL_CLEAR">{statusLabels.ALL_CLEAR}</option>
-            <option value="CLOSED">{statusLabels.CLOSED}</option>
-          </select>
+          <Select value={status} onValueChange={(value) => setStatus(value as EventStatus)}>
+            <SelectTrigger id="muster-history-status" className="h-10 rounded-xl bg-background text-foreground">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">{t("historyAllStatuses")}</SelectItem>
+              <SelectItem value="ACTIVE">{statusLabels.ACTIVE}</SelectItem>
+              <SelectItem value="ALL_CLEAR">{statusLabels.ALL_CLEAR}</SelectItem>
+              <SelectItem value="CLOSED">{statusLabels.CLOSED}</SelectItem>
+            </SelectContent>
+          </Select>
         </label>
-        <label className="space-y-1 text-xs font-semibold text-text-muted">
+        <label htmlFor="muster-history-type" className="space-y-1 text-xs font-semibold text-muted-foreground">
           {t("historyTypeFilter")}
-          <select value={type} onChange={(event) => setType(event.target.value as EventType)} className="min-h-11 w-full rounded-lg border border-surface-border bg-surface px-3 text-sm text-text">
-            <option value="ALL">{t("historyAllTypes")}</option>
-            <option value="REAL">{t("realEmergency")}</option>
-            <option value="DRILL">{t("drill")}</option>
-          </select>
+          <Select value={type} onValueChange={(value) => setType(value as EventType)}>
+            <SelectTrigger id="muster-history-type" className="h-10 rounded-xl bg-background text-foreground">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">{t("historyAllTypes")}</SelectItem>
+              <SelectItem value="REAL">{t("realEmergency")}</SelectItem>
+              <SelectItem value="DRILL">{t("drill")}</SelectItem>
+            </SelectContent>
+          </Select>
         </label>
-        <label className="space-y-1 text-xs font-semibold text-text-muted">
+        <label htmlFor="muster-history-from" className="space-y-1 text-xs font-semibold text-muted-foreground">
           {t("historyFrom")}
-          <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="min-h-11 w-full rounded-lg border border-surface-border bg-surface px-3 text-sm text-text" />
+          <Input id="muster-history-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="h-10 rounded-xl bg-background text-sm" />
         </label>
-        <label className="space-y-1 text-xs font-semibold text-text-muted">
+        <label htmlFor="muster-history-to" className="space-y-1 text-xs font-semibold text-muted-foreground">
           {t("historyTo")}
-          <input type="date" value={to} onChange={(event) => setTo(event.target.value)} className="min-h-11 w-full rounded-lg border border-surface-border bg-surface px-3 text-sm text-text" />
+          <Input id="muster-history-to" type="date" value={to} onChange={(event) => setTo(event.target.value)} className="h-10 rounded-xl bg-background text-sm" />
         </label>
       </section>
 
       {from && to && from > to && (
-        <p role="alert" className="rounded-lg border border-amber-500/30 bg-amber-950/20 px-4 py-3 text-xs text-amber-200">{t("historyInvalidDateRange")}</p>
+        <p role="alert" className="rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning">{t("historyInvalidDateRange")}</p>
       )}
-      {error && <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-950/20 px-4 py-3 text-xs text-rose-200">{error}</p>}
+      {error && (
+        <Alert variant="destructive" className="flex flex-col gap-3 rounded-xl border-destructive/30 bg-destructive/10 sm:flex-row sm:items-center sm:justify-between">
+          <p>{error}</p>
+          <Button type="button" variant="secondary" onClick={() => void loadPage(null, false)}>{t("retry")}</Button>
+        </Alert>
+      )}
 
       <section className="space-y-3">
         {events.map((event) => {
           const scope = [event.branch?.name, event.office?.name, event.floor?.name, event.zone?.name].filter(Boolean).join(" / ");
           const duration = durationLabel(event.startedAt, event.endedAt, clock);
           return (
-            <article key={event.id} className="rounded-2xl border border-surface-border bg-surface-glass p-4 sm:p-5">
+            <article key={event.id} className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                  <p className="flex flex-wrap items-center gap-2 text-sm font-extrabold text-text">
-                    <span className={event.type === "DRILL" ? "rounded bg-amber-500/20 px-2 py-1 text-[10px] font-black text-amber-200" : "text-xs font-bold text-text-muted"}>
+                  <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground">
+                    <Badge tone={event.type === "DRILL" ? "warning" : "info"} className="rounded-full">
                       {typeLabels[event.type]}
-                    </span>
+                    </Badge>
                     {kindLabels[event.kind]}
-                    <span className="rounded-full bg-surface-secondary px-2 py-1 text-[10px]">{statusLabels[event.status]}</span>
+                    <Badge tone={event.status === "ACTIVE" ? "danger" : "success"} className="rounded-full">{statusLabels[event.status]}</Badge>
                   </p>
-                  <p className="mt-2 text-xs text-text-muted">{scope || t("organizationScope")}</p>
-                  <p className="mt-1 text-xs text-text-muted">
+                  <p className="mt-2 text-xs text-muted-foreground">{scope || t("organizationScope")}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
                     {new Date(event.startedAt).toLocaleString()} · {event.endedAt ? new Date(event.endedAt).toLocaleString() : t("historyInProgress")}
                   </p>
-                  <p className="mt-1 flex items-center gap-1 text-xs text-text-muted">
+                  <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                     <Clock3 className="h-3.5 w-3.5" /> {t("historyDuration", duration)} · {t("countTotal")}: {event._count.entries}
                   </p>
-                  <p className="mt-2 text-xs text-text-muted">
+                  <p className="mt-2 text-xs text-muted-foreground">
                     {t("countUnaccounted")}: {event.statusCounts.UNACCOUNTED} · {t("countSafe")}: {event.statusCounts.SAFE} · {t("countMissing")}: {event.statusCounts.MISSING} · {t("countHospital")}: {event.statusCounts.HOSPITAL}
                   </p>
                 </div>
-                <Link href={`/muster/events/${encodeURIComponent(event.id)}`} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-surface-border px-3 text-xs font-bold text-text hover:bg-surface-hover">
+                <Button asChild variant="outline" className="h-10 rounded-xl">
+                  <Link href={`/muster/events/${encodeURIComponent(event.id)}`}>
                   {t("historyOpenReport")}
-                </Link>
+                  </Link>
+                </Button>
               </div>
             </article>
           );
         })}
-        {!loading && events.length === 0 && !error && <p className="rounded-xl border border-surface-border p-8 text-center text-sm text-text-muted">{t("historyEmpty")}</p>}
+        {!loading && events.length === 0 && !error && (
+          <div className="rounded-2xl border border-border bg-card">
+            <p className="p-8 text-center text-sm text-muted-foreground">{t("historyEmpty")}</p>
+          </div>
+        )}
       </section>
 
-      {loading && <p role="status" className="text-center text-xs text-text-muted">{t("historyLoading")}</p>}
+      {loading && (
+        <div className="space-y-3" aria-label={t("historyLoading")} role="status">
+          <Skeleton className="h-28 rounded-2xl" />
+          <Skeleton className="h-28 rounded-2xl" />
+        </div>
+      )}
       {!loading && nextCursor && (
-        <button type="button" onClick={() => void loadPage(nextCursor, true)} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-surface-border text-sm font-bold text-text hover:bg-surface-hover">
+        <Button type="button" variant="secondary" className="h-11 w-full rounded-xl" onClick={() => void loadPage(nextCursor, true)}>
           {t("historyLoadMore")} <ChevronRight className="h-4 w-4" />
-        </button>
+        </Button>
       )}
     </main>
   );

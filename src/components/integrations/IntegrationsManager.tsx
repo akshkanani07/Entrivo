@@ -463,12 +463,12 @@ export function IntegrationsManager({
   return (
     <div className="space-y-6">
       {/* Title & Navigation Pill */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-indigo-950/60">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-primary/30">
         <div>
-          <h1 className="text-2xl font-black tracking-tight text-white flex items-center gap-2">
+          <h1 className="text-2xl font-black tracking-tight text-foreground flex items-center gap-2">
             Enterprise Integrations & Developer Platform
           </h1>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-muted-foreground mt-1">
             Connect Entrivo with your workplace collaboration tools, calendar sync, webhooks, and public REST API.
           </p>
         </div>
@@ -476,7 +476,7 @@ export function IntegrationsManager({
         <div className="flex items-center gap-3">
           <Link
             href="/developers"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-indigo-400 hover:text-white border border-indigo-950/80 text-xs font-semibold transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-card hover:bg-muted text-primary hover:text-foreground border border-primary/30 text-xs font-semibold transition-colors"
           >
             <Code2 className="w-3.5 h-3.5" />
             <span>Developer Docs & Recipes</span>
@@ -484,25 +484,25 @@ export function IntegrationsManager({
           <a
             href="/api/v1/openapi.json"
             target="_blank"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 text-xs font-semibold transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-card hover:bg-muted text-muted-foreground hover:text-foreground border border-border text-xs font-semibold transition-colors"
           >
-            <FileJson className="w-3.5 h-3.5 text-indigo-400" />
+            <FileJson className="w-3.5 h-3.5 text-primary" />
             <span>OpenAPI 3.0</span>
           </a>
         </div>
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex border-b border-slate-800/80 space-x-2">
+      <div className="flex border-b border-border space-x-2">
         <button
           onClick={() => setActiveTab("APPS")}
           className={`pb-3 px-3 text-xs font-bold transition-colors flex items-center gap-2 border-b-2 ${
             activeTab === "APPS"
-              ? "border-indigo-500 text-white"
-              : "border-transparent text-slate-400 hover:text-slate-200"
+              ? "border-primary/30 text-foreground"
+              : "border-transparent text-muted-foreground hover:text-muted-foreground"
           }`}
         >
-          <Share2 className="w-4 h-4 text-indigo-400" />
+          <Share2 className="w-4 h-4 text-primary" />
           <span>Connected Apps & Calendars</span>
         </button>
 
@@ -510,11 +510,11 @@ export function IntegrationsManager({
           onClick={() => setActiveTab("WEBHOOKS")}
           className={`pb-3 px-3 text-xs font-bold transition-colors flex items-center gap-2 border-b-2 ${
             activeTab === "WEBHOOKS"
-              ? "border-indigo-500 text-white"
-              : "border-transparent text-slate-400 hover:text-slate-200"
+              ? "border-primary/30 text-foreground"
+              : "border-transparent text-muted-foreground hover:text-muted-foreground"
           }`}
         >
-          <Webhook className="w-4 h-4 text-indigo-400" />
+          <Webhook className="w-4 h-4 text-primary" />
           <span>Outbound Webhooks ({webhooks.length})</span>
         </button>
 
@@ -522,11 +522,11 @@ export function IntegrationsManager({
           onClick={() => setActiveTab("API_KEYS")}
           className={`pb-3 px-3 text-xs font-bold transition-colors flex items-center gap-2 border-b-2 ${
             activeTab === "API_KEYS"
-              ? "border-indigo-500 text-white"
-              : "border-transparent text-slate-400 hover:text-slate-200"
+              ? "border-primary/30 text-foreground"
+              : "border-transparent text-muted-foreground hover:text-muted-foreground"
           }`}
         >
-          <Key className="w-4 h-4 text-indigo-400" />
+          <Key className="w-4 h-4 text-primary" />
           <span>Public API Keys ({apiKeys.length})</span>
         </button>
       </div>
@@ -538,37 +538,37 @@ export function IntegrationsManager({
         <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {/* Google Calendar Card */}
-            <div className="glass-card rounded-2xl border border-indigo-950/70 p-5 space-y-4 flex flex-col justify-between hover:border-indigo-500/40 transition-all">
+            <div className="glass-card rounded-2xl border border-primary/30 p-5 space-y-4 flex flex-col justify-between hover:border-primary/30 transition-all">
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-10 h-10 rounded-xl bg-blue-950/50 border border-blue-500/40 flex items-center justify-center font-bold text-blue-400">
+                    <div className="w-10 h-10 rounded-xl bg-info/10 border border-info/30 flex items-center justify-center font-bold text-info">
                       <Calendar className="w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-bold text-white">Google Calendar OAuth</h3>
-                      <p className="text-[11px] text-slate-400">Automatic event creation per host</p>
+                      <h3 className="text-sm font-bold text-foreground">Google Calendar OAuth</h3>
+                      <p className="text-[11px] text-muted-foreground">Automatic event creation per host</p>
                     </div>
                   </div>
 
                   <span
                     className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
                       googleConnected
-                        ? "bg-emerald-950/80 text-emerald-400 border-emerald-800"
-                        : "bg-slate-900 text-slate-500 border-slate-800"
+                        ? "bg-success/10 text-success border-success/30"
+                        : "bg-card text-muted-foreground border-border"
                     }`}
                   >
                     {googleConnected ? "● CONNECTED" : "NOT CONNECTED"}
                   </span>
                 </div>
-                <p className="text-xs text-slate-300">
+                <p className="text-xs text-muted-foreground">
                   Creates, reschedules, and removes calendar events automatically when visits are booked.
                   Includes visitor name, purpose, room location, and digital pass URL.
                 </p>
               </div>
 
-              <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between">
-                <span className="text-[11px] text-slate-400 truncate max-w-[200px]">
+              <div className="pt-2 border-t border-border flex items-center justify-between">
+                <span className="text-[11px] text-muted-foreground truncate max-w-[200px]">
                   {calendarConns.find((c) => c.provider === "GOOGLE")?.accountEmail || "Requires host Google account"}
                 </span>
 
@@ -576,14 +576,14 @@ export function IntegrationsManager({
                   <button
                     type="button"
                     onClick={() => handleDisconnectCalendar("GOOGLE")}
-                    className="px-3 py-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-800 text-xs font-semibold transition-colors"
+                    className="px-3 py-1.5 rounded-lg bg-destructive/10 hover:bg-destructive text-destructive border border-destructive/30 text-xs font-semibold transition-colors"
                   >
                     Disconnect
                   </button>
                 ) : (
                   <a
                     href="/api/integrations/calendar/google/connect"
-                    className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-glow-sm transition-colors flex items-center gap-1"
+                    className="px-3 py-1.5 rounded-lg bg-primary hover:bg-primary text-primary-foreground text-xs font-semibold shadow-glow-sm transition-colors flex items-center gap-1"
                   >
                     Connect Google
                   </a>
@@ -592,36 +592,36 @@ export function IntegrationsManager({
             </div>
 
             {/* Microsoft Outlook Calendar Card */}
-            <div className="glass-card rounded-2xl border border-indigo-950/70 p-5 space-y-4 flex flex-col justify-between hover:border-indigo-500/40 transition-all">
+            <div className="glass-card rounded-2xl border border-primary/30 p-5 space-y-4 flex flex-col justify-between hover:border-primary/30 transition-all">
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-10 h-10 rounded-xl bg-cyan-950/50 border border-cyan-500/40 flex items-center justify-center font-bold text-cyan-400">
+                    <div className="w-10 h-10 rounded-xl bg-info/10 border border-info/30 flex items-center justify-center font-bold text-info">
                       <Calendar className="w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-bold text-white">Microsoft Outlook 365</h3>
-                      <p className="text-[11px] text-slate-400">Office 365 graph calendar sync</p>
+                      <h3 className="text-sm font-bold text-foreground">Microsoft Outlook 365</h3>
+                      <p className="text-[11px] text-muted-foreground">Office 365 graph calendar sync</p>
                     </div>
                   </div>
 
                   <span
                     className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
                       outlookConnected
-                        ? "bg-emerald-950/80 text-emerald-400 border-emerald-800"
-                        : "bg-slate-900 text-slate-500 border-slate-800"
+                        ? "bg-success/10 text-success border-success/30"
+                        : "bg-card text-muted-foreground border-border"
                     }`}
                   >
                     {outlookConnected ? "● CONNECTED" : "NOT CONNECTED"}
                   </span>
                 </div>
-                <p className="text-xs text-slate-300">
+                <p className="text-xs text-muted-foreground">
                   Synchronizes invitations with Microsoft 365 Outlook calendars using encrypted OAuth tokens and Microsoft Graph API.
                 </p>
               </div>
 
-              <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between">
-                <span className="text-[11px] text-slate-400 truncate max-w-[200px]">
+              <div className="pt-2 border-t border-border flex items-center justify-between">
+                <span className="text-[11px] text-muted-foreground truncate max-w-[200px]">
                   {calendarConns.find((c) => c.provider === "OUTLOOK")?.accountEmail || "Requires Microsoft 365 login"}
                 </span>
 
@@ -629,14 +629,14 @@ export function IntegrationsManager({
                   <button
                     type="button"
                     onClick={() => handleDisconnectCalendar("OUTLOOK")}
-                    className="px-3 py-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-800 text-xs font-semibold transition-colors"
+                    className="px-3 py-1.5 rounded-lg bg-destructive/10 hover:bg-destructive text-destructive border border-destructive/30 text-xs font-semibold transition-colors"
                   >
                     Disconnect
                   </button>
                 ) : (
                   <a
                     href="/api/integrations/calendar/outlook/connect"
-                    className="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold shadow-glow-sm transition-colors flex items-center gap-1"
+                    className="px-3 py-1.5 rounded-lg bg-info hover:bg-info text-info-foreground text-xs font-semibold shadow-glow-sm transition-colors flex items-center gap-1"
                   >
                     Connect Outlook
                   </a>
@@ -645,88 +645,88 @@ export function IntegrationsManager({
             </div>
 
             {/* Slack Concierge Card */}
-            <div className="glass-card rounded-2xl border border-indigo-950/70 p-5 space-y-4 flex flex-col justify-between hover:border-indigo-500/40 transition-all">
+            <div className="glass-card rounded-2xl border border-primary/30 p-5 space-y-4 flex flex-col justify-between hover:border-primary/30 transition-all">
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-10 h-10 rounded-xl bg-[#4A154B]/30 border border-[#E01E5A]/40 flex items-center justify-center font-bold text-white text-lg">
+                    <div className="w-10 h-10 rounded-xl bg-background/30 border border-border/40 flex items-center justify-center font-bold text-foreground text-lg">
                       #
                     </div>
                     <div>
-                      <h3 className="text-sm font-bold text-white">Slack Concierge</h3>
-                      <p className="text-[11px] text-slate-400">Visitor arrival alerts in workplace channels</p>
+                      <h3 className="text-sm font-bold text-foreground">Slack Concierge</h3>
+                      <p className="text-[11px] text-muted-foreground">Visitor arrival alerts in workplace channels</p>
                     </div>
                   </div>
 
                   <span
                     className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
                       integrations.slackEnabled
-                        ? "bg-emerald-950/80 text-emerald-400 border-emerald-800"
-                        : "bg-slate-900 text-slate-500 border-slate-800"
+                        ? "bg-success/10 text-success border-success/30"
+                        : "bg-card text-muted-foreground border-border"
                     }`}
                   >
                     {integrations.slackEnabled ? "● CONNECTED" : "DISABLED"}
                   </span>
                 </div>
-                <p className="text-xs text-slate-300">
+                <p className="text-xs text-muted-foreground">
                   Notifies host employees directly in Slack channels with deep links (&quot;Open in Entrivo&quot;) and visitor details when guests arrive.
                 </p>
               </div>
 
-              <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between">
-                <span className="text-[11px] text-slate-400 truncate max-w-[200px]">
+              <div className="pt-2 border-t border-border flex items-center justify-between">
+                <span className="text-[11px] text-muted-foreground truncate max-w-[200px]">
                   {integrations.slackWebhook ? "Webhook configured" : "No webhook set"}
                 </span>
                 <button
                   type="button"
                   onClick={() => setActiveModal("SLACK")}
-                  className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-xs font-semibold transition-colors flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-lg bg-card hover:bg-muted text-muted-foreground border border-border text-xs font-semibold transition-colors flex items-center gap-1.5"
                 >
-                  <Settings className="w-3.5 h-3.5 text-indigo-400" />
+                  <Settings className="w-3.5 h-3.5 text-primary" />
                   Configure
                 </button>
               </div>
             </div>
 
             {/* Microsoft Teams Card */}
-            <div className="glass-card rounded-2xl border border-indigo-950/70 p-5 space-y-4 flex flex-col justify-between hover:border-indigo-500/40 transition-all">
+            <div className="glass-card rounded-2xl border border-primary/30 p-5 space-y-4 flex flex-col justify-between hover:border-primary/30 transition-all">
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-10 h-10 rounded-xl bg-[#5059C9]/30 border border-[#7B83EB]/40 flex items-center justify-center font-bold text-white text-xs">
+                    <div className="w-10 h-10 rounded-xl bg-background/30 border border-border/40 flex items-center justify-center font-bold text-foreground text-xs">
                       Teams
                     </div>
                     <div>
-                      <h3 className="text-sm font-bold text-white">Microsoft Teams Connector</h3>
-                      <p className="text-[11px] text-slate-400">Adaptive Card dispatches</p>
+                      <h3 className="text-sm font-bold text-foreground">Microsoft Teams Connector</h3>
+                      <p className="text-[11px] text-muted-foreground">Adaptive Card dispatches</p>
                     </div>
                   </div>
 
                   <span
                     className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
                       integrations.teamsEnabled
-                        ? "bg-emerald-950/80 text-emerald-400 border-emerald-800"
-                        : "bg-slate-900 text-slate-500 border-slate-800"
+                        ? "bg-success/10 text-success border-success/30"
+                        : "bg-card text-muted-foreground border-border"
                     }`}
                   >
                     {integrations.teamsEnabled ? "● CONNECTED" : "DISABLED"}
                   </span>
                 </div>
-                <p className="text-xs text-slate-300">
+                <p className="text-xs text-muted-foreground">
                   Posts Adaptive Cards into Microsoft Teams channels with quick action buttons when visitors scan QR passes.
                 </p>
               </div>
 
-              <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between">
-                <span className="text-[11px] text-slate-400 truncate max-w-[200px]">
+              <div className="pt-2 border-t border-border flex items-center justify-between">
+                <span className="text-[11px] text-muted-foreground truncate max-w-[200px]">
                   {integrations.teamsWebhook ? "Connector active" : "Not configured"}
                 </span>
                 <button
                   type="button"
                   onClick={() => setActiveModal("TEAMS")}
-                  className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-xs font-semibold transition-colors flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-lg bg-card hover:bg-muted text-muted-foreground border border-border text-xs font-semibold transition-colors flex items-center gap-1.5"
                 >
-                  <Settings className="w-3.5 h-3.5 text-indigo-400" />
+                  <Settings className="w-3.5 h-3.5 text-primary" />
                   Configure
                 </button>
               </div>
@@ -734,13 +734,13 @@ export function IntegrationsManager({
           </div>
 
           {/* Standard .ics Notice Banner */}
-          <div className="p-4 rounded-xl bg-indigo-950/30 border border-indigo-800/40 flex items-start gap-3">
-            <CheckCircle2 className="w-5 h-5 text-indigo-400 flex-shrink-0 mt-0.5" />
+          <div className="p-4 rounded-xl bg-primary/10 border border-primary/30 flex items-start gap-3">
+            <CheckCircle2 className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
             <div className="text-xs">
-              <span className="font-bold text-white block">Universal iCalendar (.ics) Attachment Active</span>
-              <p className="text-slate-300 mt-0.5">
+              <span className="font-bold text-foreground block">Universal iCalendar (.ics) Attachment Active</span>
+              <p className="text-muted-foreground mt-0.5">
                 Independently of OAuth connections, Entrivo automatically generates and attaches standards-compliant RFC 5545
-                <code className="text-indigo-400 font-mono mx-1">invitation.ics</code> files to all visitor invitation and reminder emails.
+                <code className="text-primary font-mono mx-1">invitation.ics</code> files to all visitor invitation and reminder emails.
                 Guests can add meetings to Apple Calendar, Outlook, Google Calendar, or mobile devices in 1 click.
               </p>
             </div>
@@ -756,11 +756,11 @@ export function IntegrationsManager({
           {/* Header Action */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <Webhook className="w-4 h-4 text-indigo-400" />
+              <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                <Webhook className="w-4 h-4 text-primary" />
                 Active Webhook Subscriptions ({webhooks.length})
               </h3>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-muted-foreground">
                 Outbound real-time events signed with HMAC-SHA256 headers.
               </p>
             </div>
@@ -768,7 +768,7 @@ export function IntegrationsManager({
             <button
               type="button"
               onClick={() => setActiveModal("WEBHOOK")}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-glow-sm transition-all"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary hover:bg-primary text-primary-foreground text-xs font-bold shadow-glow-sm transition-all"
             >
               <Plus className="w-4 h-4" />
               <span>Add Webhook</span>
@@ -776,9 +776,9 @@ export function IntegrationsManager({
           </div>
 
           {/* Webhooks Table */}
-          <div className="glass-card rounded-2xl border border-indigo-950/70 p-5 space-y-4">
+          <div className="glass-card rounded-2xl border border-primary/30 p-5 space-y-4">
             {webhooks.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-500">
+              <div className="p-8 text-center text-xs text-muted-foreground">
                 No webhook endpoints registered yet. Click &quot;Add Webhook&quot; to configure your IT systems or Zapier.
               </div>
             ) : (
@@ -790,31 +790,31 @@ export function IntegrationsManager({
                   >
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-mono text-xs font-bold text-white truncate max-w-md">{w.url}</span>
+                        <span className="font-mono text-xs font-bold text-foreground truncate max-w-md">{w.url}</span>
                         <span
                           className={`text-[9px] font-bold px-2 py-0.5 rounded-full border ${
                             w.isActive
-                              ? "bg-emerald-950 text-emerald-400 border-emerald-800"
-                              : "bg-rose-950 text-rose-400 border-rose-800"
+                              ? "bg-success/10 text-success border-success/30"
+                              : "bg-destructive/10 text-destructive border-destructive/30"
                           }`}
                         >
                           {w.isActive ? "ACTIVE" : "DISABLED"}
                         </span>
                         {w.failureCount > 0 && (
-                          <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800">
+                          <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-warning/10 text-warning border border-warning/30">
                             {w.failureCount} Failures
                           </span>
                         )}
                       </div>
 
-                      <div className="text-[11px] text-slate-400 flex items-center gap-2 flex-wrap">
-                        <span>Secret: <code className="font-mono text-slate-300">{w.secret}</code></span>
+                      <div className="text-[11px] text-muted-foreground flex items-center gap-2 flex-wrap">
+                        <span>Secret: <code className="font-mono text-muted-foreground">{w.secret}</code></span>
                         <span>•</span>
-                        <span>Events: <span className="text-indigo-400 font-mono text-[10px]">{w.events}</span></span>
+                        <span>Events: <span className="text-primary font-mono text-[10px]">{w.events}</span></span>
                       </div>
 
                       {w.disabledReason && (
-                        <p className="text-[10px] text-rose-400 flex items-center gap-1">
+                        <p className="text-[10px] text-destructive flex items-center gap-1">
                           <AlertTriangle className="w-3 h-3" />
                           {w.disabledReason}
                         </p>
@@ -826,12 +826,12 @@ export function IntegrationsManager({
                         type="button"
                         onClick={() => handlePingWebhook(w.id)}
                         disabled={testingWebhookId === w.id}
-                        className="px-2.5 py-1.5 text-xs rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                        className="px-2.5 py-1.5 text-xs rounded-lg bg-muted hover:bg-muted text-muted-foreground border border-border transition-colors flex items-center gap-1.5 disabled:opacity-50"
                       >
                         {testingWebhookId === w.id ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
                         ) : (
-                          <Send className="w-3.5 h-3.5 text-indigo-400" />
+                          <Send className="w-3.5 h-3.5 text-primary" />
                         )}
                         <span>Ping</span>
                       </button>
@@ -843,9 +843,9 @@ export function IntegrationsManager({
                           setNewRotatedSecret(null);
                           setActiveModal("ROTATE_SECRET");
                         }}
-                        className="px-2.5 py-1.5 text-xs rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors flex items-center gap-1.5"
+                        className="px-2.5 py-1.5 text-xs rounded-lg bg-muted hover:bg-muted text-muted-foreground border border-border transition-colors flex items-center gap-1.5"
                       >
-                        <RotateCw className="w-3.5 h-3.5 text-amber-400" />
+                        <RotateCw className="w-3.5 h-3.5 text-warning" />
                         <span>Rotate Secret</span>
                       </button>
 
@@ -860,7 +860,7 @@ export function IntegrationsManager({
                             loading: false,
                           })
                         }
-                        className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-950 text-slate-500 hover:text-rose-400 border border-slate-700 hover:border-rose-800 transition-colors"
+                        className="p-1.5 rounded-lg bg-muted hover:bg-destructive text-muted-foreground hover:text-destructive border border-border hover:border-destructive/30 transition-colors"
                         title="Delete Webhook"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -873,30 +873,30 @@ export function IntegrationsManager({
           </div>
 
           {/* Delivery Logs Viewer */}
-          <div className="glass-card rounded-2xl border border-indigo-950/70 p-5 space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-800/80">
+          <div className="glass-card rounded-2xl border border-primary/30 p-5 space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-border">
               <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-indigo-400" />
-                <h3 className="text-sm font-bold text-white">Recent Delivery Logs</h3>
+                <Clock className="w-4 h-4 text-primary" />
+                <h3 className="text-sm font-bold text-foreground">Recent Delivery Logs</h3>
               </div>
               <button
                 type="button"
                 onClick={refreshDeliveries}
-                className="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1 font-semibold"
+                className="text-xs text-primary hover:text-primary flex items-center gap-1 font-semibold"
               >
                 <RefreshCw className="w-3 h-3" /> Refresh
               </button>
             </div>
 
             {deliveries.length === 0 ? (
-              <p className="text-xs text-slate-500 text-center py-6">
+              <p className="text-xs text-muted-foreground text-center py-6">
                 No recent webhook deliveries recorded yet.
               </p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-slate-800 text-slate-400 text-[10px] uppercase font-semibold">
+                    <tr className="border-b border-border text-muted-foreground text-[10px] uppercase font-semibold">
                       <th className="pb-2">Event</th>
                       <th className="pb-2">Status</th>
                       <th className="pb-2">HTTP Code</th>
@@ -907,22 +907,22 @@ export function IntegrationsManager({
                   </thead>
                   <tbody className="divide-y divide-slate-800/60 font-mono">
                     {deliveries.map((del) => (
-                      <tr key={del.id} className="hover:bg-slate-900/30">
-                        <td className="py-2.5 font-bold text-indigo-300">{del.event}</td>
+                      <tr key={del.id} className="hover:bg-card/30">
+                        <td className="py-2.5 font-bold text-primary">{del.event}</td>
                         <td className="py-2.5">
                           <span
                             className={`text-[9px] font-bold px-2 py-0.5 rounded ${
                               del.status === "SUCCESS"
-                                ? "bg-emerald-950 text-emerald-400 border border-emerald-800"
-                                : "bg-rose-950 text-rose-400 border border-rose-800"
+                                ? "bg-success/10 text-success border border-success/30"
+                                : "bg-destructive/10 text-destructive border border-destructive/30"
                             }`}
                           >
                             {del.status}
                           </span>
                         </td>
-                        <td className="py-2.5 text-slate-300">{del.statusCode || "—"}</td>
-                        <td className="py-2.5 text-slate-400">{del.durationMs ? `${del.durationMs}ms` : "—"}</td>
-                        <td className="py-2.5 text-slate-400 font-sans text-[11px]">
+                        <td className="py-2.5 text-muted-foreground">{del.statusCode || "—"}</td>
+                        <td className="py-2.5 text-muted-foreground">{del.durationMs ? `${del.durationMs}ms` : "—"}</td>
+                        <td className="py-2.5 text-muted-foreground font-sans text-[11px]">
                           {new Date(del.createdAt).toLocaleTimeString()}
                         </td>
                         <td className="py-2.5 text-right font-sans">
@@ -930,7 +930,7 @@ export function IntegrationsManager({
                             type="button"
                             onClick={() => handleRedeliver(del.id)}
                             disabled={redeliveringId === del.id}
-                            className="text-xs text-indigo-400 hover:text-white underline disabled:opacity-50"
+                            className="text-xs text-primary hover:text-foreground underline disabled:opacity-50"
                           >
                             {redeliveringId === del.id ? "Retrying..." : "Redeliver"}
                           </button>
@@ -953,19 +953,19 @@ export function IntegrationsManager({
           {/* Header Action */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <Key className="w-4 h-4 text-indigo-400" />
+              <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                <Key className="w-4 h-4 text-primary" />
                 Active API Keys ({apiKeys.length})
               </h3>
-              <p className="text-xs text-slate-400">
-                Bearer tokens for authenticating to Entrivo REST API v1 (<code className="font-mono text-indigo-300">/api/v1/*</code>).
+              <p className="text-xs text-muted-foreground">
+                Bearer tokens for authenticating to Entrivo REST API v1 (<code className="font-mono text-primary">/api/v1/*</code>).
               </p>
             </div>
 
             <button
               type="button"
               onClick={() => setActiveModal("CREATE_KEY")}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-glow-sm transition-all"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary hover:bg-primary text-primary-foreground text-xs font-bold shadow-glow-sm transition-all"
             >
               <Plus className="w-4 h-4" />
               <span>Generate API Key</span>
@@ -973,9 +973,9 @@ export function IntegrationsManager({
           </div>
 
           {/* API Keys Table */}
-          <div className="glass-card rounded-2xl border border-indigo-950/70 p-5 space-y-4">
+          <div className="glass-card rounded-2xl border border-primary/30 p-5 space-y-4">
             {apiKeys.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-500">
+              <div className="p-8 text-center text-xs text-muted-foreground">
                 No API keys generated yet. Click &quot;Generate API Key&quot; to create a Bearer token.
               </div>
             ) : (
@@ -987,17 +987,17 @@ export function IntegrationsManager({
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-xs text-white">{key.name}</span>
-                        <span className="text-[10px] font-mono bg-slate-950 text-indigo-400 px-2 py-0.5 rounded border border-indigo-900/60">
+                        <span className="font-bold text-xs text-foreground">{key.name}</span>
+                        <span className="text-[10px] font-mono bg-card text-primary px-2 py-0.5 rounded border border-primary/30">
                           {key.prefix}••••••••
                         </span>
-                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800">
+                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-success/10 text-success border border-success/30">
                           ACTIVE
                         </span>
                       </div>
 
-                      <div className="text-[11px] text-slate-400 flex items-center gap-2 flex-wrap">
-                        <span>Scopes: <code className="text-indigo-300 text-[10px] font-mono">{key.scopes || key.permissions}</code></span>
+                      <div className="text-[11px] text-muted-foreground flex items-center gap-2 flex-wrap">
+                        <span>Scopes: <code className="text-primary text-[10px] font-mono">{key.scopes || key.permissions}</code></span>
                         <span>•</span>
                         <span>Limit: {key.rateLimit} req/min</span>
                         <span>•</span>
@@ -1016,7 +1016,7 @@ export function IntegrationsManager({
                           loading: false,
                         })
                       }
-                      className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-950 text-slate-500 hover:text-rose-400 border border-slate-700 hover:border-rose-800 transition-colors self-start sm:self-auto"
+                      className="p-1.5 rounded-lg bg-muted hover:bg-destructive text-muted-foreground hover:text-destructive border border-border hover:border-destructive/30 transition-colors self-start sm:self-auto"
                       title="Revoke Key"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -1033,17 +1033,17 @@ export function IntegrationsManager({
       {/* MODAL: CREATE API KEY */}
       {/* ========================================================================= */}
       {activeModal === "CREATE_KEY" && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="glass-card max-w-lg w-full rounded-2xl border border-indigo-500/30 p-6 shadow-2xl relative animate-in zoom-in-95">
-            <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <Key className="w-4 h-4 text-indigo-400" />
+        <div className="fixed inset-0 z-50 bg-foreground backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="glass-card max-w-lg w-full rounded-2xl border border-primary/30 p-6 shadow-2xl relative animate-in zoom-in-95">
+            <div className="flex items-center justify-between mb-4 pb-3 border-b border-border">
+              <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                <Key className="w-4 h-4 text-primary" />
                 Generate New REST API Key
               </h3>
               <button
                 type="button"
                 onClick={() => setActiveModal(null)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg"
+                className="text-muted-foreground hover:text-foreground p-1 rounded-lg"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1051,24 +1051,24 @@ export function IntegrationsManager({
 
             <form onSubmit={handleCreateApiKey} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Key Name / Description *</label>
+                <label className="block text-xs font-semibold text-muted-foreground mb-1">Key Name / Description *</label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. Zapier Production Sync or Workday HRIS Connector"
                   value={newKeyName}
                   onChange={(e) => setNewKeyName(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs text-foreground focus:outline-none focus:border-primary/30"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-2">Granted Scopes</label>
+                <label className="block text-xs font-semibold text-muted-foreground mb-2">Granted Scopes</label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1">
                   {AVAILABLE_SCOPES.map((sc) => (
                     <label
                       key={sc.id}
-                      className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-start gap-2 cursor-pointer hover:border-slate-700"
+                      className="p-2.5 rounded-xl bg-card border border-border flex items-start gap-2 cursor-pointer hover:border-border"
                     >
                       <input
                         type="checkbox"
@@ -1080,11 +1080,11 @@ export function IntegrationsManager({
                             setSelectedScopes(selectedScopes.filter((s) => s !== sc.id));
                           }
                         }}
-                        className="mt-0.5 rounded text-indigo-600 focus:ring-0"
+                        className="mt-0.5 rounded text-primary focus:ring-0"
                       />
                       <div className="text-xs min-w-0">
-                        <span className="font-mono font-bold text-slate-200 block truncate">{sc.label}</span>
-                        <span className="text-[10px] text-slate-400 leading-tight block">{sc.desc}</span>
+                        <span className="font-mono font-bold text-muted-foreground block truncate">{sc.label}</span>
+                        <span className="text-[10px] text-muted-foreground leading-tight block">{sc.desc}</span>
                       </div>
                     </label>
                   ))}
@@ -1093,25 +1093,25 @@ export function IntegrationsManager({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Rate Limit (req/min)</label>
+                  <label className="block text-xs font-semibold text-muted-foreground mb-1">Rate Limit (req/min)</label>
                   <input
                     type="number"
                     min={10}
                     max={1000}
                     value={keyRateLimit}
                     onChange={(e) => setKeyRateLimit(parseInt(e.target.value, 10))}
-                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs text-foreground focus:outline-none focus:border-primary/30"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Expiration</label>
+                  <label className="block text-xs font-semibold text-muted-foreground mb-1">Expiration</label>
                   <select
                     value={keyExpiresInDays === null ? "never" : String(keyExpiresInDays)}
                     onChange={(e) =>
                       setKeyExpiresInDays(e.target.value === "never" ? null : parseInt(e.target.value, 10))
                     }
-                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs text-foreground focus:outline-none focus:border-primary/30"
                   >
                     <option value="30">30 Days</option>
                     <option value="90">90 Days</option>
@@ -1121,18 +1121,18 @@ export function IntegrationsManager({
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+              <div className="flex justify-end gap-2 pt-2 border-t border-border">
                 <button
                   type="button"
                   onClick={() => setActiveModal(null)}
-                  className="px-3 py-1.5 rounded-xl text-xs text-slate-400 hover:text-white"
+                  className="px-3 py-1.5 rounded-xl text-xs text-muted-foreground hover:text-foreground"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingKey}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-colors disabled:opacity-50"
+                  className="px-4 py-2 bg-primary hover:bg-primary text-primary-foreground rounded-xl text-xs font-bold transition-colors disabled:opacity-50"
                 >
                   {savingKey ? "Generating..." : "Generate Key"}
                 </button>
@@ -1146,20 +1146,20 @@ export function IntegrationsManager({
       {/* MODAL: REVEAL GENERATED KEY */}
       {/* ========================================================================= */}
       {activeModal === "REVEAL_KEY" && createdKeySecret && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="glass-card max-w-lg w-full rounded-2xl border border-emerald-500/40 p-6 shadow-2xl relative space-y-4 animate-in zoom-in-95">
-            <div className="flex items-center gap-2 text-emerald-400">
+        <div className="fixed inset-0 z-50 bg-foreground backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="glass-card max-w-lg w-full rounded-2xl border border-success/30 p-6 shadow-2xl relative space-y-4 animate-in zoom-in-95">
+            <div className="flex items-center gap-2 text-success">
               <CheckCircle2 className="w-5 h-5" />
-              <h3 className="text-base font-bold text-white">API Key Generated Successfully</h3>
+              <h3 className="text-base font-bold text-foreground">API Key Generated Successfully</h3>
             </div>
 
-            <div className="p-3.5 bg-amber-950/60 border border-amber-800/80 rounded-xl text-amber-200 text-xs">
+            <div className="p-3.5 bg-warning/10 border border-warning/30 rounded-xl text-warning text-xs">
               <strong className="block font-bold">Important Security Notice:</strong>
               Please copy your raw API key now. For your security, this key is cryptographically hashed and cannot be retrieved again.
             </div>
 
-            <div className="p-3.5 bg-slate-950 border border-slate-800 rounded-xl flex items-center justify-between gap-2">
-              <span className="font-mono text-xs text-emerald-400 break-all select-all">
+            <div className="p-3.5 bg-card border border-border rounded-xl flex items-center justify-between gap-2">
+              <span className="font-mono text-xs text-success break-all select-all">
                 {createdKeySecret.rawKey}
               </span>
               <button
@@ -1168,7 +1168,7 @@ export function IntegrationsManager({
                   void navigator.clipboard.writeText(createdKeySecret.rawKey);
                   toast.success("API key copied to clipboard!");
                 }}
-                className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1 flex-shrink-0"
+                className="px-3 py-1.5 rounded-lg bg-primary hover:bg-primary text-primary-foreground text-xs font-bold flex items-center gap-1 flex-shrink-0"
               >
                 <Copy className="w-3.5 h-3.5" />
                 <span>Copy</span>
@@ -1182,7 +1182,7 @@ export function IntegrationsManager({
                   setActiveModal(null);
                   setCreatedKeySecret(null);
                 }}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold"
+                className="px-4 py-2 bg-muted hover:bg-muted text-foreground rounded-xl text-xs font-bold"
               >
                 Done
               </button>
@@ -1195,17 +1195,17 @@ export function IntegrationsManager({
       {/* MODAL: REGISTER WEBHOOK */}
       {/* ========================================================================= */}
       {activeModal === "WEBHOOK" && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="glass-card max-w-lg w-full rounded-2xl border border-indigo-500/30 p-6 shadow-2xl relative animate-in zoom-in-95">
-            <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <Webhook className="w-4 h-4 text-indigo-400" />
+        <div className="fixed inset-0 z-50 bg-foreground backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="glass-card max-w-lg w-full rounded-2xl border border-primary/30 p-6 shadow-2xl relative animate-in zoom-in-95">
+            <div className="flex items-center justify-between mb-4 pb-3 border-b border-border">
+              <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                <Webhook className="w-4 h-4 text-primary" />
                 Register Outgoing Webhook Endpoint
               </h3>
               <button
                 type="button"
                 onClick={() => setActiveModal(null)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg"
+                className="text-muted-foreground hover:text-foreground p-1 rounded-lg"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1213,24 +1213,24 @@ export function IntegrationsManager({
 
             <form onSubmit={handleRegisterWebhook} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Target Endpoint URL *</label>
+                <label className="block text-xs font-semibold text-muted-foreground mb-1">Target Endpoint URL *</label>
                 <input
                   type="url"
                   required
                   placeholder="https://api.yourcompany.com/entrivo/events"
                   value={newWebhookUrl}
                   onChange={(e) => setNewWebhookUrl(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs text-foreground font-mono focus:outline-none focus:border-primary/30"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-2">Subscribed Event Catalog</label>
+                <label className="block text-xs font-semibold text-muted-foreground mb-2">Subscribed Event Catalog</label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1">
                   {ALL_WEBHOOK_EVENTS.map((ev) => (
                     <label
                       key={ev.id}
-                      className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-start gap-2 cursor-pointer hover:border-slate-700"
+                      className="p-2.5 rounded-xl bg-card border border-border flex items-start gap-2 cursor-pointer hover:border-border"
                     >
                       <input
                         type="checkbox"
@@ -1242,29 +1242,29 @@ export function IntegrationsManager({
                             setSelectedWebhookEvents(selectedWebhookEvents.filter((id) => id !== ev.id));
                           }
                         }}
-                        className="mt-0.5 rounded text-indigo-600 focus:ring-0"
+                        className="mt-0.5 rounded text-primary focus:ring-0"
                       />
                       <div className="text-xs min-w-0">
-                        <span className="font-mono font-bold text-slate-200 block truncate">{ev.id}</span>
-                        <span className="text-[10px] text-slate-400 leading-tight block">{ev.desc}</span>
+                        <span className="font-mono font-bold text-muted-foreground block truncate">{ev.id}</span>
+                        <span className="text-[10px] text-muted-foreground leading-tight block">{ev.desc}</span>
                       </div>
                     </label>
                   ))}
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+              <div className="flex justify-end gap-2 pt-2 border-t border-border">
                 <button
                   type="button"
                   onClick={() => setActiveModal(null)}
-                  className="px-3 py-1.5 rounded-xl text-xs text-slate-400 hover:text-white"
+                  className="px-3 py-1.5 rounded-xl text-xs text-muted-foreground hover:text-foreground"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingWebhook}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-colors disabled:opacity-50"
+                  className="px-4 py-2 bg-primary hover:bg-primary text-primary-foreground rounded-xl text-xs font-bold transition-colors disabled:opacity-50"
                 >
                   {savingWebhook ? "Saving..." : "Register Webhook"}
                 </button>
@@ -1278,31 +1278,31 @@ export function IntegrationsManager({
       {/* MODAL: ROTATE SECRET */}
       {/* ========================================================================= */}
       {activeModal === "ROTATE_SECRET" && rotationTarget && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="glass-card max-w-lg w-full rounded-2xl border border-amber-500/40 p-6 shadow-2xl relative space-y-4 animate-in zoom-in-95">
-            <div className="flex items-center gap-2 text-amber-400">
+        <div className="fixed inset-0 z-50 bg-foreground backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="glass-card max-w-lg w-full rounded-2xl border border-warning/30 p-6 shadow-2xl relative space-y-4 animate-in zoom-in-95">
+            <div className="flex items-center gap-2 text-warning">
               <RotateCw className="w-5 h-5" />
-              <h3 className="text-base font-bold text-white">Rotate HMAC Webhook Secret</h3>
+              <h3 className="text-base font-bold text-foreground">Rotate HMAC Webhook Secret</h3>
             </div>
 
-            <p className="text-xs text-slate-300">
-              Target Endpoint: <code className="font-mono text-indigo-300">{rotationTarget.url}</code>
+            <p className="text-xs text-muted-foreground">
+              Target Endpoint: <code className="font-mono text-primary">{rotationTarget.url}</code>
             </p>
 
             {newRotatedSecret ? (
               <div className="space-y-3">
-                <p className="text-xs text-emerald-400 font-semibold">
+                <p className="text-xs text-success font-semibold">
                   New cryptographic secret successfully generated:
                 </p>
-                <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl flex items-center justify-between font-mono text-xs">
-                  <span className="text-emerald-400 select-all">{newRotatedSecret}</span>
+                <div className="p-3 bg-card border border-border rounded-xl flex items-center justify-between font-mono text-xs">
+                  <span className="text-success select-all">{newRotatedSecret}</span>
                   <button
                     type="button"
                     onClick={() => {
                       void navigator.clipboard.writeText(newRotatedSecret);
                       toast.success("Secret copied!");
                     }}
-                    className="p-1 text-slate-400 hover:text-white"
+                    className="p-1 text-muted-foreground hover:text-foreground"
                   >
                     <Copy className="w-4 h-4" />
                   </button>
@@ -1311,7 +1311,7 @@ export function IntegrationsManager({
                   <button
                     type="button"
                     onClick={() => setActiveModal(null)}
-                    className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold"
+                    className="px-4 py-2 bg-muted hover:bg-muted text-foreground rounded-xl text-xs font-bold"
                   >
                     Done
                   </button>
@@ -1319,7 +1319,7 @@ export function IntegrationsManager({
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="p-3 bg-amber-950/60 border border-amber-800/80 rounded-xl text-amber-200 text-xs">
+                <div className="p-3 bg-warning/10 border border-warning/30 rounded-xl text-warning text-xs">
                   Rotating this secret will immediately invalidate the previous secret key. Ensure your destination server verifies payloads using the new key.
                 </div>
 
@@ -1327,7 +1327,7 @@ export function IntegrationsManager({
                   <button
                     type="button"
                     onClick={() => setActiveModal(null)}
-                    className="px-3 py-1.5 rounded-xl text-xs text-slate-400 hover:text-white"
+                    className="px-3 py-1.5 rounded-xl text-xs text-muted-foreground hover:text-foreground"
                   >
                     Cancel
                   </button>
@@ -1335,7 +1335,7 @@ export function IntegrationsManager({
                     type="button"
                     onClick={handleRotateSecret}
                     disabled={rotatingSecret}
-                    className="px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-xl text-xs font-bold disabled:opacity-50"
+                    className="px-4 py-2 bg-warning hover:bg-warning text-warning-foreground rounded-xl text-xs font-bold disabled:opacity-50"
                   >
                     {rotatingSecret ? "Rotating..." : "Rotate Secret Now"}
                   </button>
@@ -1350,17 +1350,17 @@ export function IntegrationsManager({
       {/* MODAL: SLACK BOT CONFIG */}
       {/* ========================================================================= */}
       {activeModal === "SLACK" && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="glass-card max-w-lg w-full rounded-2xl border border-indigo-500/30 p-6 shadow-2xl relative animate-in zoom-in-95">
-            <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <span className="w-5 h-5 rounded bg-[#4A154B] flex items-center justify-center text-white text-xs font-bold">#</span>
+        <div className="fixed inset-0 z-50 bg-foreground backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="glass-card max-w-lg w-full rounded-2xl border border-primary/30 p-6 shadow-2xl relative animate-in zoom-in-95">
+            <div className="flex items-center justify-between mb-4 pb-3 border-b border-border">
+              <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                <span className="w-5 h-5 rounded bg-background flex items-center justify-center text-foreground text-xs font-bold">#</span>
                 Slack Concierge Bot Settings
               </h3>
               <button
                 type="button"
                 onClick={() => setActiveModal(null)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg"
+                className="text-muted-foreground hover:text-foreground p-1 rounded-lg"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1368,13 +1368,13 @@ export function IntegrationsManager({
 
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Incoming Webhook URL *</label>
+                <label className="block text-xs font-semibold text-muted-foreground mb-1">Incoming Webhook URL *</label>
                 <input
                   type="url"
                   placeholder="https://hooks.slack.com/services/T00/B00/XXXX"
                   value={slackForm.webhook}
                   onChange={(e) => setSlackForm({ ...slackForm, webhook: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs text-foreground font-mono focus:outline-none focus:border-primary/30"
                 />
               </div>
 
@@ -1384,18 +1384,18 @@ export function IntegrationsManager({
                   id="slack_enabled"
                   checked={slackForm.enabled}
                   onChange={(e) => setSlackForm({ ...slackForm, enabled: e.target.checked })}
-                  className="rounded text-indigo-600 focus:ring-0"
+                  className="rounded text-primary focus:ring-0"
                 />
-                <label htmlFor="slack_enabled" className="text-xs text-slate-300 font-semibold cursor-pointer">
+                <label htmlFor="slack_enabled" className="text-xs text-muted-foreground font-semibold cursor-pointer">
                   Enable Slack Concierge visitor dispatch
                 </label>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+              <div className="flex justify-end gap-2 pt-2 border-t border-border">
                 <button
                   type="button"
                   onClick={() => setActiveModal(null)}
-                  className="px-3 py-1.5 rounded-xl text-xs text-slate-400 hover:text-white"
+                  className="px-3 py-1.5 rounded-xl text-xs text-muted-foreground hover:text-foreground"
                 >
                   Cancel
                 </button>
@@ -1408,7 +1408,7 @@ export function IntegrationsManager({
                       events: slackForm.events.join(","),
                     })
                   }
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold"
+                  className="px-4 py-2 bg-primary hover:bg-primary text-primary-foreground rounded-xl text-xs font-bold"
                 >
                   Save Settings
                 </button>
@@ -1422,17 +1422,17 @@ export function IntegrationsManager({
       {/* MODAL: TEAMS CONNECTOR CONFIG */}
       {/* ========================================================================= */}
       {activeModal === "TEAMS" && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="glass-card max-w-lg w-full rounded-2xl border border-indigo-500/30 p-6 shadow-2xl relative animate-in zoom-in-95">
-            <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <span className="w-5 h-5 rounded bg-[#5059C9] flex items-center justify-center text-white text-[10px] font-bold">T</span>
+        <div className="fixed inset-0 z-50 bg-foreground backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="glass-card max-w-lg w-full rounded-2xl border border-primary/30 p-6 shadow-2xl relative animate-in zoom-in-95">
+            <div className="flex items-center justify-between mb-4 pb-3 border-b border-border">
+              <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                <span className="w-5 h-5 rounded bg-background flex items-center justify-center text-foreground text-[10px] font-bold">T</span>
                 Microsoft Teams Webhook Connector
               </h3>
               <button
                 type="button"
                 onClick={() => setActiveModal(null)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg"
+                className="text-muted-foreground hover:text-foreground p-1 rounded-lg"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1440,13 +1440,13 @@ export function IntegrationsManager({
 
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Teams Webhook URL *</label>
+                <label className="block text-xs font-semibold text-muted-foreground mb-1">Teams Webhook URL *</label>
                 <input
                   type="url"
                   placeholder="https://outlook.office.com/webhook/..."
                   value={teamsForm.webhook}
                   onChange={(e) => setTeamsForm({ ...teamsForm, webhook: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs text-foreground font-mono focus:outline-none focus:border-primary/30"
                 />
               </div>
 
@@ -1456,18 +1456,18 @@ export function IntegrationsManager({
                   id="teams_enabled"
                   checked={teamsForm.enabled}
                   onChange={(e) => setTeamsForm({ ...teamsForm, enabled: e.target.checked })}
-                  className="rounded text-indigo-600 focus:ring-0"
+                  className="rounded text-primary focus:ring-0"
                 />
-                <label htmlFor="teams_enabled" className="text-xs text-slate-300 font-semibold cursor-pointer">
+                <label htmlFor="teams_enabled" className="text-xs text-muted-foreground font-semibold cursor-pointer">
                   Enable Microsoft Teams arrival notifications
                 </label>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+              <div className="flex justify-end gap-2 pt-2 border-t border-border">
                 <button
                   type="button"
                   onClick={() => setActiveModal(null)}
-                  className="px-3 py-1.5 rounded-xl text-xs text-slate-400 hover:text-white"
+                  className="px-3 py-1.5 rounded-xl text-xs text-muted-foreground hover:text-foreground"
                 >
                   Cancel
                 </button>
@@ -1480,7 +1480,7 @@ export function IntegrationsManager({
                       events: teamsForm.events.join(","),
                     })
                   }
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold"
+                  className="px-4 py-2 bg-primary hover:bg-primary text-primary-foreground rounded-xl text-xs font-bold"
                 >
                   Save Settings
                 </button>

@@ -11,24 +11,24 @@ export default function TermsOfServicePage() {
   return (
     <div className="space-y-10">
       {/* Header section */}
-      <div className="border-b border-slate-800 pb-8">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-950/80 border border-indigo-800/40 text-indigo-400 text-xs font-semibold uppercase tracking-wider mb-4">
+      <div className="border-b border-border pb-8">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/30 text-primary text-xs font-semibold uppercase tracking-wider mb-4">
           <FileText className="w-3.5 h-3.5" />
           <span>Legal Agreement — Version 1.0</span>
         </div>
-        <h1 className="text-3xl md:text-4xl font-extrabold text-white tracking-tight">
+        <h1 className="text-3xl md:text-4xl font-extrabold text-foreground tracking-tight">
           Terms of Service
         </h1>
-        <p className="text-sm text-slate-400 mt-2">
+        <p className="text-sm text-muted-foreground mt-2">
           Effective Date: October 31, 2026 • Last Updated: October 31, 2026
         </p>
       </div>
 
       {/* Notice Banner */}
-      <div className="glass-card p-5 rounded-2xl border border-indigo-500/20 bg-indigo-950/20 flex gap-4 items-start">
-        <ShieldCheck className="w-6 h-6 text-indigo-400 flex-shrink-0 mt-0.5" />
-        <div className="text-xs text-slate-300 leading-relaxed space-y-1">
-          <p className="font-semibold text-white">
+      <div className="glass-card p-5 rounded-2xl border border-primary/30 bg-primary/10 flex gap-4 items-start">
+        <ShieldCheck className="w-6 h-6 text-primary flex-shrink-0 mt-0.5" />
+        <div className="text-xs text-muted-foreground leading-relaxed space-y-1">
+          <p className="font-semibold text-foreground">
             Enterprise Workplace Management Agreement
           </p>
           <p>
@@ -41,11 +41,11 @@ export default function TermsOfServicePage() {
       </div>
 
       {/* Sections */}
-      <div className="space-y-8 text-sm text-slate-300 leading-relaxed">
+      <div className="space-y-8 text-sm text-muted-foreground leading-relaxed">
         {/* Section 1 */}
         <section className="space-y-3">
-          <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <span className="w-6 h-6 rounded-lg bg-slate-800 text-slate-300 flex items-center justify-center text-xs font-mono">1</span>
+          <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
+            <span className="w-6 h-6 rounded-lg bg-muted text-muted-foreground flex items-center justify-center text-xs font-mono">1</span>
             Service Description & Enterprise Licensing
           </h2>
           <p>
@@ -62,8 +62,8 @@ export default function TermsOfServicePage() {
 
         {/* Section 2 */}
         <section className="space-y-3">
-          <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <span className="w-6 h-6 rounded-lg bg-slate-800 text-slate-300 flex items-center justify-center text-xs font-mono">2</span>
+          <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
+            <span className="w-6 h-6 rounded-lg bg-muted text-muted-foreground flex items-center justify-center text-xs font-mono">2</span>
             Tenant Isolation & Role-Based Access Control (RBAC)
           </h2>
           <p>
@@ -71,23 +71,23 @@ export default function TermsOfServicePage() {
             is allocated an isolated tenant environment scoped to its Organization ID. Users must access the platform
             strictly within their assigned role:
           </p>
-          <ul className="list-disc pl-6 space-y-1.5 text-xs text-slate-400">
-            <li><strong className="text-slate-200">SUPER_ADMIN:</strong> Platform-wide maintenance and system-level operations.</li>
-            <li><strong className="text-slate-200">ORG_ADMIN:</strong> Tenant configuration, integration webhooks, branch office management, and employee lifecycle controls.</li>
-            <li><strong className="text-slate-200">RECEPTIONIST:</strong> Visitor check-ins, badge printing, walk-in registration, and pre-scheduled guest assistance.</li>
-            <li><strong className="text-slate-200">SECURITY_GUARD:</strong> Physical access point verification, turnstile validation, blacklist enforcement, and security incident logging.</li>
-            <li><strong className="text-slate-200">EMPLOYEE:</strong> Hosting invitations, managing personal visit approvals, and receiving host notifications.</li>
+          <ul className="list-disc pl-6 space-y-1.5 text-xs text-muted-foreground">
+            <li><strong className="text-muted-foreground">SUPER_ADMIN:</strong> Platform-wide maintenance and system-level operations.</li>
+            <li><strong className="text-muted-foreground">ORG_ADMIN:</strong> Tenant configuration, integration webhooks, branch office management, and employee lifecycle controls.</li>
+            <li><strong className="text-muted-foreground">RECEPTIONIST:</strong> Visitor check-ins, badge printing, walk-in registration, and pre-scheduled guest assistance.</li>
+            <li><strong className="text-muted-foreground">SECURITY_GUARD:</strong> Physical access point verification, turnstile validation, blacklist enforcement, and security incident logging.</li>
+            <li><strong className="text-muted-foreground">EMPLOYEE:</strong> Hosting invitations, managing personal visit approvals, and receiving host notifications.</li>
           </ul>
         </section>
 
         {/* Section 3 */}
         <section className="space-y-3">
-          <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <span className="w-6 h-6 rounded-lg bg-slate-800 text-slate-300 flex items-center justify-center text-xs font-mono">3</span>
+          <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
+            <span className="w-6 h-6 rounded-lg bg-muted text-muted-foreground flex items-center justify-center text-xs font-mono">3</span>
             Acceptable Use Policy & Security Guardrails
           </h2>
           <p>Users and subscribing organizations shall not:</p>
-          <ul className="list-disc pl-6 space-y-1.5 text-xs text-slate-400">
+          <ul className="list-disc pl-6 space-y-1.5 text-xs text-muted-foreground">
             <li>Attempt to bypass, defeat, or circumvent tenant isolation, permission barriers, or RBAC controls.</li>
             <li>Craft, forge, or replay digital QR tokens, session cookies, or magic link authentication tokens.</li>
             <li>Configure integration webhooks targeting private internal networks, local loopback interfaces, or unauthorized domains (SSRF protection).</li>
@@ -98,8 +98,8 @@ export default function TermsOfServicePage() {
 
         {/* Section 4 */}
         <section className="space-y-3">
-          <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <span className="w-6 h-6 rounded-lg bg-slate-800 text-slate-300 flex items-center justify-center text-xs font-mono">4</span>
+          <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
+            <span className="w-6 h-6 rounded-lg bg-muted text-muted-foreground flex items-center justify-center text-xs font-mono">4</span>
             Visitor Responsibilities & Facility Access
           </h2>
           <p>
@@ -112,8 +112,8 @@ export default function TermsOfServicePage() {
 
         {/* Section 5 */}
         <section className="space-y-3">
-          <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <span className="w-6 h-6 rounded-lg bg-slate-800 text-slate-300 flex items-center justify-center text-xs font-mono">5</span>
+          <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
+            <span className="w-6 h-6 rounded-lg bg-muted text-muted-foreground flex items-center justify-center text-xs font-mono">5</span>
             Service Availability, Data Retention & SLAs
           </h2>
           <p>
@@ -125,8 +125,8 @@ export default function TermsOfServicePage() {
 
         {/* Section 6 */}
         <section className="space-y-3">
-          <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <span className="w-6 h-6 rounded-lg bg-slate-800 text-slate-300 flex items-center justify-center text-xs font-mono">6</span>
+          <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
+            <span className="w-6 h-6 rounded-lg bg-muted text-muted-foreground flex items-center justify-center text-xs font-mono">6</span>
             Limitation of Liability & Indemnification
           </h2>
           <p>
@@ -138,8 +138,8 @@ export default function TermsOfServicePage() {
 
         {/* Section 7 */}
         <section className="space-y-3">
-          <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <span className="w-6 h-6 rounded-lg bg-slate-800 text-slate-300 flex items-center justify-center text-xs font-mono">7</span>
+          <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
+            <span className="w-6 h-6 rounded-lg bg-muted text-muted-foreground flex items-center justify-center text-xs font-mono">7</span>
             Governing Law & Amendments
           </h2>
           <p>

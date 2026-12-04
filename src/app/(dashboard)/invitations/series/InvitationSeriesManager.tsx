@@ -178,128 +178,128 @@ export function InvitationSeriesManager({
 
   return (
     <div className="space-y-6">
-      {error && <div role="alert" className="rounded-lg border border-rose-800 bg-rose-950/60 p-3 text-sm text-rose-300">{error}</div>}
-      {notice && <div role="status" className="rounded-lg border border-emerald-800 bg-emerald-950/40 p-3 text-sm text-emerald-300">{notice}</div>}
-      <form onSubmit={createSeries} className="glass-card space-y-4 rounded-2xl border border-slate-800 p-5">
-        <h2 className="text-lg font-bold text-white">Create a recurring visit</h2>
+      {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
+      {notice && <div role="status" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</div>}
+      <form onSubmit={createSeries} className="glass-card space-y-4 rounded-2xl border border-border p-5">
+        <h2 className="text-lg font-bold text-foreground">Create a recurring visit</h2>
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="text-sm text-slate-300">Regular vendor
-            <select required value={visitorId} onChange={(event) => setVisitorId(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-white">
+          <label className="text-sm text-muted-foreground">Regular vendor
+            <select required value={visitorId} onChange={(event) => setVisitorId(event.target.value)} className="mt-1 w-full rounded-lg border border-border bg-card p-2 text-foreground">
               {visitors.map((visitor) => <option key={visitor.id} value={visitor.id}>{visitor.name} · {visitor.company || "Guest"}</option>)}
             </select>
           </label>
-          <label className="text-sm text-slate-300">Host
-            <select required value={hostEmployeeId} onChange={(event) => setHostEmployeeId(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-white">
+          <label className="text-sm text-muted-foreground">Host
+            <select required value={hostEmployeeId} onChange={(event) => setHostEmployeeId(event.target.value)} className="mt-1 w-full rounded-lg border border-border bg-card p-2 text-foreground">
               {employees.map((employee) => <option key={employee.id} value={employee.id}>{employee.name}</option>)}
             </select>
           </label>
-          <label className="text-sm text-slate-300">Frequency
-            <select value={frequency} onChange={(event) => setFrequency(event.target.value as typeof frequency)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-white">
+          <label className="text-sm text-muted-foreground">Frequency
+            <select value={frequency} onChange={(event) => setFrequency(event.target.value as typeof frequency)} className="mt-1 w-full rounded-lg border border-border bg-card p-2 text-foreground">
               <option value="WEEKLY">Weekly</option><option value="DAILY">Daily</option><option value="MONTHLY">Monthly</option>
             </select>
           </label>
-          <label className="text-sm text-slate-300">Starts
-            <input required type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-white" />
+          <label className="text-sm text-muted-foreground">Starts
+            <input required type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} className="mt-1 w-full rounded-lg border border-border bg-card p-2 text-foreground" />
           </label>
-          <label className="text-sm text-slate-300">Until
-            <input required type="date" min={startDate} value={endDate} onChange={(event) => setEndDate(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-white" />
+          <label className="text-sm text-muted-foreground">Until
+            <input required type="date" min={startDate} value={endDate} onChange={(event) => setEndDate(event.target.value)} className="mt-1 w-full rounded-lg border border-border bg-card p-2 text-foreground" />
           </label>
-          <label className="text-sm text-slate-300">Purpose
-            <input required maxLength={300} value={purpose} onChange={(event) => setPurpose(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-white" />
+          <label className="text-sm text-muted-foreground">Purpose
+            <input required maxLength={300} value={purpose} onChange={(event) => setPurpose(event.target.value)} className="mt-1 w-full rounded-lg border border-border bg-card p-2 text-foreground" />
           </label>
-          <label className="text-sm text-slate-300">Start time
-            <input required type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-white" />
+          <label className="text-sm text-muted-foreground">Start time
+            <input required type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} className="mt-1 w-full rounded-lg border border-border bg-card p-2 text-foreground" />
           </label>
-          <label className="text-sm text-slate-300">End time
-            <input required type="time" value={endTime} onChange={(event) => setEndTime(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-white" />
+          <label className="text-sm text-muted-foreground">End time
+            <input required type="time" value={endTime} onChange={(event) => setEndTime(event.target.value)} className="mt-1 w-full rounded-lg border border-border bg-card p-2 text-foreground" />
           </label>
         </div>
         {frequency === "WEEKLY" && (
           <fieldset>
-            <legend className="mb-2 text-sm text-slate-300">Repeat on</legend>
+            <legend className="mb-2 text-sm text-muted-foreground">Repeat on</legend>
             <div className="flex flex-wrap gap-2">
               {weekdays.map((day) => (
-                <label key={day.value} className="flex items-center gap-1 rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300">
+                <label key={day.value} className="flex items-center gap-1 rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground">
                   <input type="checkbox" checked={byWeekday.includes(day.value)} onChange={() => toggleWeekday(day.value)} />{day.label}
                 </label>
               ))}
             </div>
           </fieldset>
         )}
-        <label className="flex items-center gap-2 text-sm text-slate-300">
+        <label className="flex items-center gap-2 text-sm text-muted-foreground">
           <input type="checkbox" checked={skipHolidays} onChange={(event) => setSkipHolidays(event.target.checked)} />
           Skip organization holidays and dates blocked by working-hours policy
         </label>
-        <button disabled={busy || !visitorId || !hostEmployeeId || (frequency === "WEEKLY" && !byWeekday.length)} className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+        <button disabled={busy || !visitorId || !hostEmployeeId || (frequency === "WEEKLY" && !byWeekday.length)} className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">
           {busy ? "Creating…" : "Create series"}
         </button>
       </form>
 
       {skipped.length > 0 && (
-        <section className="rounded-xl border border-amber-700 bg-amber-950/40 p-4">
-          <h3 className="font-semibold text-amber-200">Skipped dates</h3>
-          <ul className="mt-2 list-inside list-disc text-sm text-amber-100">
+        <section className="rounded-xl border border-warning/30 bg-warning/10 p-4">
+          <h3 className="font-semibold text-warning">Skipped dates</h3>
+          <ul className="mt-2 list-inside list-disc text-sm text-warning">
             {skipped.map((item) => <li key={`${item.date}-${item.reason}`}>{item.date}: {item.reason}</li>)}
           </ul>
         </section>
       )}
       {warnings.length > 0 && (
-        <section className="rounded-xl border border-sky-700 bg-sky-950/40 p-4">
-          <h3 className="font-semibold text-sky-200">Created with schedule warnings</h3>
-          <ul className="mt-2 list-inside list-disc text-sm text-sky-100">
+        <section className="rounded-xl border border-info/30 bg-info/10 p-4">
+          <h3 className="font-semibold text-info">Created with schedule warnings</h3>
+          <ul className="mt-2 list-inside list-disc text-sm text-info">
             {warnings.map((item) => <li key={`${item.date}-${item.reason}`}>{item.date}: {item.reason}</li>)}
           </ul>
         </section>
       )}
 
       <section className="space-y-3">
-        <h2 className="text-lg font-bold text-white">Visit series</h2>
+        <h2 className="text-lg font-bold text-foreground">Visit series</h2>
         {series.map((item) => (
-          <article key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/70 p-4">
+          <article key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/70 p-4">
             <div>
-              <p className="font-semibold text-white">{item.visitor?.name || "Group"} · {item.hostEmployee.user.name}</p>
-              <p className="text-xs text-slate-400">{item.rule.frequency.toLowerCase()} · {item.startTime}-{item.endTime} · from {item.startDate.slice(0, 10)}</p>
-              <p className="text-xs text-slate-500">{item.status}</p>
-              <Link href={`/api/invitation-series/${item.id}/calendar`} prefetch={false} download className="text-xs text-indigo-300 underline">Download recurring .ics</Link>
+              <p className="font-semibold text-foreground">{item.visitor?.name || "Group"} · {item.hostEmployee.user.name}</p>
+              <p className="text-xs text-muted-foreground">{item.rule.frequency.toLowerCase()} · {item.startTime}-{item.endTime} · from {item.startDate.slice(0, 10)}</p>
+              <p className="text-xs text-muted-foreground">{item.status}</p>
+              <Link href={`/api/invitation-series/${item.id}/calendar`} prefetch={false} download className="text-xs text-primary underline">Download recurring .ics</Link>
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                <label className="text-xs text-slate-400">Apply changes to
-                  <select value={editScope} onChange={(event) => setEditScope(event.target.value as typeof editScope)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-white">
+                <label className="text-xs text-muted-foreground">Apply changes to
+                  <select value={editScope} onChange={(event) => setEditScope(event.target.value as typeof editScope)} className="mt-1 w-full rounded-lg border border-border bg-card p-2 text-foreground">
                     <option value="ONE">One occurrence</option>
                     <option value="THIS_AND_FUTURE">This and future</option>
                     <option value="SERIES">Whole series</option>
                   </select>
                 </label>
                 {editScope !== "SERIES" && (
-                  <label className="text-xs text-slate-400">Occurrence date
-                    <input type="date" value={occurrenceDate} onChange={(event) => setOccurrenceDate(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-white" />
+                  <label className="text-xs text-muted-foreground">Occurrence date
+                    <input type="date" value={occurrenceDate} onChange={(event) => setOccurrenceDate(event.target.value)} className="mt-1 w-full rounded-lg border border-border bg-card p-2 text-foreground" />
                   </label>
                 )}
-                <label className="text-xs text-slate-400">New start time
-                  <input type="time" value={editStartTime} onChange={(event) => setEditStartTime(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-white" />
+                <label className="text-xs text-muted-foreground">New start time
+                  <input type="time" value={editStartTime} onChange={(event) => setEditStartTime(event.target.value)} className="mt-1 w-full rounded-lg border border-border bg-card p-2 text-foreground" />
                 </label>
-                <label className="text-xs text-slate-400">New end time
-                  <input type="time" value={editEndTime} onChange={(event) => setEditEndTime(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-white" />
+                <label className="text-xs text-muted-foreground">New end time
+                  <input type="time" value={editEndTime} onChange={(event) => setEditEndTime(event.target.value)} className="mt-1 w-full rounded-lg border border-border bg-card p-2 text-foreground" />
                 </label>
-                <label className="text-xs text-slate-400 sm:col-span-2">New purpose
-                  <input maxLength={300} value={editPurpose} onChange={(event) => setEditPurpose(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-white" />
+                <label className="text-xs text-muted-foreground sm:col-span-2">New purpose
+                  <input maxLength={300} value={editPurpose} onChange={(event) => setEditPurpose(event.target.value)} className="mt-1 w-full rounded-lg border border-border bg-card p-2 text-foreground" />
                 </label>
                 <div className="flex flex-wrap gap-2 sm:col-span-2">
-                  <button type="button" onClick={() => updateOccurrence(item)} className="rounded-lg bg-indigo-700 px-3 py-2 text-xs text-white">Save edit</button>
-                  <button type="button" onClick={() => cancelSelected(item)} className="rounded-lg bg-rose-950 px-3 py-2 text-xs text-rose-200">Cancel selection</button>
+                  <button type="button" onClick={() => updateOccurrence(item)} className="rounded-lg bg-primary/10 px-3 py-2 text-xs text-primary-foreground">Save edit</button>
+                  <button type="button" onClick={() => cancelSelected(item)} className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">Cancel selection</button>
                 </div>
               </div>
             </div>
             <div className="flex gap-2">
               {item.status === "ACTIVE"
-                ? <button onClick={() => setStatus(item, "PAUSE")} className="rounded-lg bg-slate-800 px-3 py-2 text-xs text-white">Pause</button>
+                ? <button onClick={() => setStatus(item, "PAUSE")} className="rounded-lg bg-muted px-3 py-2 text-xs text-foreground">Pause</button>
                 : item.status === "PAUSED"
-                  ? <button onClick={() => setStatus(item, "RESUME")} className="rounded-lg bg-indigo-700 px-3 py-2 text-xs text-white">Resume</button>
+                  ? <button onClick={() => setStatus(item, "RESUME")} className="rounded-lg bg-primary/10 px-3 py-2 text-xs text-primary-foreground">Resume</button>
                   : null}
-              {item.status !== "ENDED" && <button onClick={() => setStatus(item, "CANCEL")} className="rounded-lg bg-rose-950 px-3 py-2 text-xs text-rose-200">Cancel all</button>}
+              {item.status !== "ENDED" && <button onClick={() => setStatus(item, "CANCEL")} className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">Cancel all</button>}
             </div>
           </article>
         ))}
-        {!series.length && <p className="text-sm text-slate-500">No recurring visits yet.</p>}
+        {!series.length && <p className="text-sm text-muted-foreground">No recurring visits yet.</p>}
       </section>
     </div>
   );

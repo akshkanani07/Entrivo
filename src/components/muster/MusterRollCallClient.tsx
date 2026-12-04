@@ -5,6 +5,19 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
 import { AlertTriangle, Check, ChevronLeft, Download, LoaderCircle, RefreshCw, Siren } from "lucide-react";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Alert } from "@/components/ui/alert";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/Dialog";
+import { Skeleton } from "@/components/ui/Feedback";
+import { Input } from "@/components/ui/input";
 import {
   getMusterRollCallCounts,
   groupUnaccountedMusterEntries,
@@ -281,22 +294,22 @@ export function MusterRollCallClient({
 
   if (loading) {
     return (
-      <div className="space-y-4" aria-label={t("loadingEvent")}>
-        <div className="h-8 w-64 animate-pulse rounded-lg bg-surface-secondary" />
-        <div className="h-28 animate-pulse rounded-xl bg-surface-glass" />
-        <div className="h-64 animate-pulse rounded-xl bg-surface-glass" />
+      <div className="space-y-4" role="status" aria-label={t("loadingEvent")}>
+        <Skeleton className="h-8 w-64 rounded-lg" />
+        <Skeleton className="h-28 rounded-2xl" />
+        <Skeleton className="h-64 rounded-2xl" />
       </div>
     );
   }
 
   if (!event) {
     return (
-      <section role="alert" className="rounded-xl border border-rose-500/30 bg-rose-950/20 p-5 text-sm text-rose-200">
+      <Alert variant="destructive" className="rounded-2xl border-destructive/30 bg-destructive/10 p-5">
         <p>{loadError || t("loadFailed")}</p>
-        <button type="button" onClick={() => void loadEvent()} className="mt-4 min-h-11 rounded-lg border border-rose-400/40 px-4 font-bold">
+        <Button type="button" variant="secondary" onClick={() => void loadEvent()} className="mt-4 h-10 rounded-xl">
           {t("retry")}
-        </button>
-      </section>
+        </Button>
+      </Alert>
     );
   }
 
@@ -309,40 +322,44 @@ export function MusterRollCallClient({
     <div className="space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <Link href="/muster" className="mb-3 inline-flex min-h-10 items-center gap-2 text-xs font-bold text-slate-400 hover:text-white">
+          <Link href="/muster" className="mb-3 inline-flex min-h-10 items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
             <ChevronLeft className="h-4 w-4" /> {t("backToMuster")}
           </Link>
-          <h1 className="flex flex-wrap items-center gap-2 text-2xl font-extrabold text-white">
-            <Siren className="h-6 w-6 text-rose-400" />
-            {event.type === "DRILL" && <span className="rounded bg-amber-500/20 px-2 py-1 text-xs font-black text-amber-200">{t("drill")}</span>}
+          <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight text-foreground">
+            <Siren className="h-6 w-6 text-destructive" />
+            {event.type === "DRILL" && <Badge tone="warning" className="rounded-full">{t("drill")}</Badge>}
             {kindLabels[event.kind]}
           </h1>
-          <p className="mt-2 max-w-3xl text-sm text-slate-300">{event.message}</p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-2 max-w-3xl text-sm text-muted-foreground">{event.message}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
             {scope || t("organizationScope")} · {new Date(event.startedAt).toLocaleString()}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className={`rounded-full px-3 py-1.5 text-xs font-extrabold ${isActive ? "bg-rose-500/15 text-rose-200" : "bg-emerald-500/15 text-emerald-200"}`}>
+          <Badge tone={isActive ? "danger" : "success"} dot className="rounded-full px-3 py-1.5">
             {eventStatusLabels[event.status]}
-          </span>
+          </Badge>
           {canExport && (
             <>
-              <a href={`/api/muster/events/${encodeURIComponent(eventId)}/export?format=csv`} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-700 px-3 text-xs font-bold text-slate-200">
-                <Download className="h-4 w-4" /> {t("exportCsv")}
-              </a>
-              <a href={`/api/muster/events/${encodeURIComponent(eventId)}/export?format=pdf`} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-700 px-3 text-xs font-bold text-slate-200">
-                <Download className="h-4 w-4" /> {t("exportPdf")}
-              </a>
+              <Button asChild variant="outline" className="h-10 rounded-xl">
+                <a href={`/api/muster/events/${encodeURIComponent(eventId)}/export?format=csv`}>
+                  <Download className="h-4 w-4" /> {t("exportCsv")}
+                </a>
+              </Button>
+              <Button asChild variant="outline" className="h-10 rounded-xl">
+                <a href={`/api/muster/events/${encodeURIComponent(eventId)}/export?format=pdf`}>
+                  <Download className="h-4 w-4" /> {t("exportPdf")}
+                </a>
+              </Button>
             </>
           )}
-          <button type="button" onClick={() => void loadEvent()} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-700 px-3 text-xs font-bold text-slate-200">
+          <Button type="button" variant="outline" onClick={() => void loadEvent()} className="h-10 rounded-xl">
             <RefreshCw className="h-4 w-4" /> {t("refresh")}
-          </button>
+          </Button>
         </div>
       </header>
 
-      {loadError && <p role="alert" className="rounded-lg border border-amber-500/30 bg-amber-950/20 px-4 py-3 text-xs text-amber-200">{loadError}</p>}
+      {loadError && <p role="alert" className="rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning">{loadError}</p>}
 
       <MusterOfflinePanel
         items={offline.eventItems}
@@ -370,16 +387,16 @@ export function MusterRollCallClient({
       </section>
 
       {unaccountedGroups.length > 0 ? (
-        <section aria-labelledby="unaccounted-title" className="space-y-4 rounded-2xl border-2 border-rose-500/50 bg-rose-950/15 p-4 sm:p-5">
-          <div className="sticky top-0 z-10 -mx-1 flex items-center justify-between gap-3 rounded-xl bg-rose-950/95 px-3 py-3 backdrop-blur">
-            <h2 id="unaccounted-title" className="flex items-center gap-2 text-base font-extrabold text-rose-100">
-              <AlertTriangle className="h-5 w-5 text-rose-300" /> {t("unaccountedTitle")}
+        <section aria-labelledby="unaccounted-title" className="space-y-4 rounded-2xl border border-destructive/40 bg-destructive/10 p-4 sm:p-5">
+          <div className="sticky top-0 z-10 -mx-1 flex items-center justify-between gap-3 rounded-xl bg-card/95 px-3 py-3 backdrop-blur">
+            <h2 id="unaccounted-title" className="flex items-center gap-2 text-base font-semibold text-destructive">
+              <AlertTriangle className="h-5 w-5" /> {t("unaccountedTitle")}
             </h2>
-            <span className="rounded-full bg-rose-500 px-3 py-1 text-sm font-black text-white">{counts.unaccounted}</span>
+            <Badge tone="danger" className="rounded-full tabular-nums">{counts.unaccounted}</Badge>
           </div>
           {unaccountedGroups.map((group) => (
             <section key={group.key} className="space-y-2">
-              <h3 className="text-xs font-bold uppercase tracking-wide text-rose-200">
+              <h3 className="text-xs font-semibold tracking-wide text-destructive">
                 {group.floorName} · {group.zoneName}
               </h3>
               <div className="space-y-2">
@@ -401,14 +418,14 @@ export function MusterRollCallClient({
           ))}
         </section>
       ) : (
-        <p className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-4 text-sm font-bold text-emerald-200">{t("allAccounted")}</p>
+        <p className="rounded-2xl border border-success/30 bg-success/10 p-4 text-sm font-semibold text-success">{t("allAccounted")}</p>
       )}
 
-      {entryError && <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-950/20 px-4 py-3 text-xs text-rose-200">{entryError}</p>}
+      {entryError && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{entryError}</p>}
 
       {accountedEntries.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-sm font-extrabold text-slate-200">{t("accountedTitle", { count: accountedEntries.length })}</h2>
+          <h2 className="text-sm font-semibold text-foreground">{t("accountedTitle", { count: accountedEntries.length })}</h2>
           {accountedEntries.map((entry) => (
             <EntryCard
               key={entry.id}
@@ -425,103 +442,115 @@ export function MusterRollCallClient({
         </section>
       )}
 
-      <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-950/40 p-4 sm:p-5">
-        <h2 className="text-sm font-extrabold text-slate-200">{t("reportTimelineTitle")}</h2>
-        <p className="text-xs text-slate-400">{t("reportFinalCounts")}</p>
+      <section className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
+        <h2 className="text-sm font-semibold text-foreground">{t("reportTimelineTitle")}</h2>
+        <p className="text-sm text-muted-foreground">{t("reportFinalCounts")}</p>
         {timeline.length > 0 ? (
           <ol className="space-y-2">
             {timeline.map((action) => (
-              <li key={action.id} className="rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-xs">
-                <p className="font-bold text-white">
+              <li key={action.id} className="rounded-xl border border-border bg-background p-3 text-sm">
+                <p className="font-semibold text-foreground">
                   {action.personName || t("unknownPerson")} · {statusLabels[action.status]}
                 </p>
-                <p className="mt-1 text-slate-400">
+                <p className="mt-1 text-muted-foreground">
                   {action.accountedBy?.name || t("unknownPerson")} · {new Date(action.accountedAt).toLocaleString()}
                   {action.musterPoint?.name ? ` · ${action.musterPoint.name}` : ""}
                 </p>
-                {action.note && <p className="mt-1 text-slate-300">{action.note}</p>}
+                {action.note && <p className="mt-1 text-muted-foreground">{action.note}</p>}
               </li>
             ))}
           </ol>
         ) : (
-          <p className="text-xs text-slate-400">{t("reportTimelineEmpty")}</p>
+          <p className="text-sm text-muted-foreground">{t("reportTimelineEmpty")}</p>
         )}
       </section>
 
       {event.status === "CLOSED" && (
-        <section className="space-y-2 rounded-2xl border border-amber-500/30 bg-amber-950/10 p-4">
-          <h2 className="text-sm font-extrabold text-amber-100">{t("reportUnaccountedAtClose")}</h2>
+        <section className="space-y-2 rounded-2xl border border-warning/30 bg-warning/10 p-4">
+          <h2 className="text-sm font-semibold text-warning">{t("reportUnaccountedAtClose")}</h2>
           {event.entries.filter((entry) => entry.status === "UNACCOUNTED").length > 0 ? (
-            <ul className="list-inside list-disc space-y-1 text-sm text-amber-100">
+            <ul className="list-inside list-disc space-y-1 text-sm text-warning">
               {event.entries.filter((entry) => entry.status === "UNACCOUNTED").map((entry) => {
                 const snapshot = readSnapshot(entry);
                 return <li key={entry.id}>{typeof snapshot.name === "string" ? snapshot.name : t("unknownPerson")}</li>;
               })}
             </ul>
           ) : (
-            <p className="text-xs text-amber-100">{t("reportNoUnaccountedAtClose")}</p>
+            <p className="text-sm text-warning">{t("reportNoUnaccountedAtClose")}</p>
           )}
         </section>
       )}
 
       {canDeclareAllClear && isActive && (
-        <section className="sticky bottom-4 z-20 rounded-xl border border-rose-500/40 bg-slate-950/95 p-4 shadow-xl backdrop-blur">
-          <button
+        <section className="sticky bottom-4 z-20 rounded-2xl border border-destructive/30 bg-card/95 p-4 shadow-lg backdrop-blur">
+          <Button
             type="button"
             onClick={() => { setAllClearStep("review"); setAllClearError(""); }}
-            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-extrabold text-white hover:bg-emerald-500"
+            variant="secondary"
+            className="h-12 w-full rounded-xl bg-success text-success-foreground hover:bg-success/90"
           >
             <Check className="h-5 w-5" /> {t("allClearButton")}
-          </button>
+          </Button>
         </section>
       )}
 
-      {allClearStep !== "closed" && (
-        <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/75 p-0 sm:items-center sm:p-4">
-          <section role="alertdialog" aria-modal="true" aria-labelledby="all-clear-title" className="w-full max-w-xl rounded-t-2xl border border-slate-700 bg-[#0b1020] p-5 shadow-2xl sm:rounded-2xl">
+      <Dialog
+        open={allClearStep !== "closed"}
+        onOpenChange={(open) => {
+          if (!open) closeAllClearDialog();
+        }}
+      >
+        {allClearStep !== "closed" && (
+          <DialogContent role="alertdialog" aria-describedby="all-clear-description" className="max-h-[92dvh] overflow-y-auto rounded-2xl border-border bg-card p-5 shadow-xl [&>button]:hidden sm:p-6">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="mt-1 h-5 w-5 shrink-0 text-amber-300" />
-              <div>
-                <h2 id="all-clear-title" className="text-lg font-extrabold text-white">{t("allClearDialogTitle")}</h2>
-                <p className="mt-1 text-sm text-slate-300">{t("allClearDialogDescription")}</p>
-              </div>
+              <AlertTriangle className="mt-1 h-5 w-5 shrink-0 text-warning" />
+              <DialogHeader className="space-y-1">
+                <DialogTitle className="text-lg font-semibold text-foreground">{t("allClearDialogTitle")}</DialogTitle>
+                <DialogDescription id="all-clear-description">{t("allClearDialogDescription")}</DialogDescription>
+              </DialogHeader>
+              <DialogClose asChild>
+                <Button type="button" variant="ghost" size="icon" aria-label={t("closeDialog")} disabled={allClearSaving} className="ml-auto h-10 w-10 shrink-0 rounded-xl">
+                  <span aria-hidden="true">×</span>
+                </Button>
+              </DialogClose>
             </div>
             {allClearStep === "review" ? (
               <div className="mt-5 space-y-4">
-                <div className="rounded-xl border border-rose-500/30 bg-rose-950/20 p-4">
-                  <p className="text-xs font-extrabold uppercase text-rose-200">{event.type === "DRILL" ? t("drill") : t("realEmergency")} · {kindLabels[event.kind]}</p>
-                  <p className="mt-2 text-sm text-white">{event.message}</p>
-                  <p className="mt-2 text-xs text-slate-400">{t("unaccountedCount", { count: counts.unaccounted })} · {t("missingCount", { count: counts.missing })} · {t("hospitalCount", { count: counts.hospital })}</p>
+                <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-4">
+                  <p className="text-xs font-semibold text-destructive">{event.type === "DRILL" ? t("drill") : t("realEmergency")} · {kindLabels[event.kind]}</p>
+                  <p className="mt-2 text-sm text-foreground">{event.message}</p>
+                  <p className="mt-2 text-xs text-muted-foreground">{t("unaccountedCount", { count: counts.unaccounted })} · {t("missingCount", { count: counts.missing })} · {t("hospitalCount", { count: counts.hospital })}</p>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <button type="button" onClick={closeAllClearDialog} className="min-h-12 rounded-xl border border-slate-700 text-sm font-bold text-slate-200">{t("cancel")}</button>
-                  <button type="button" onClick={() => setAllClearStep("confirm")} className="min-h-12 rounded-xl bg-amber-600 text-sm font-extrabold text-white hover:bg-amber-500">{t("reviewAndConfirm")}</button>
+                  <Button type="button" variant="outline" size="touch" className="rounded-xl px-3" onClick={closeAllClearDialog}>{t("cancel")}</Button>
+                  <Button type="button" variant="secondary" size="touch" className="rounded-xl bg-warning/10 px-3 text-warning hover:bg-warning/20 hover:text-warning" onClick={() => setAllClearStep("confirm")}>{t("reviewAndConfirm")}</Button>
                 </div>
               </div>
             ) : (
               <div className="mt-5 space-y-4">
-                <label className="block text-xs font-semibold text-slate-300">
-                  {t("typeToConfirm")} <span className="font-extrabold text-white">ALL CLEAR</span>
-                  <input
+                <label htmlFor="muster-all-clear-confirmation" className="block text-sm font-medium text-foreground">
+                  {t("typeToConfirm")} <span className="font-semibold">{t("allClearPhrase")}</span>
+                  <Input
+                    id="muster-all-clear-confirmation"
                     autoComplete="off"
                     value={allClearText}
                     onChange={(inputEvent) => setAllClearText(inputEvent.target.value.toUpperCase())}
-                    className="mt-1.5 min-h-12 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-lg font-bold tracking-widest text-white outline-none focus:border-emerald-400"
+                    className="mt-1.5 h-12 rounded-xl bg-background text-lg font-semibold tracking-widest"
                   />
                 </label>
-                {allClearError && <p role="alert" className="text-xs text-rose-300">{allClearError}</p>}
+                {allClearError && <p role="alert" className="text-sm text-destructive">{allClearError}</p>}
                 <div className="grid grid-cols-2 gap-2">
-                  <button type="button" disabled={allClearSaving} onClick={() => setAllClearStep("review")} className="min-h-12 rounded-xl border border-slate-700 text-sm font-bold text-slate-200 disabled:opacity-50">{t("back")}</button>
-                  <button type="button" disabled={allClearSaving || allClearText !== "ALL CLEAR"} onClick={() => void declareAllClear()} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-600 text-sm font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-50">
-                    {allClearSaving && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                  <Button type="button" variant="outline" size="touch" className="rounded-xl px-3" disabled={allClearSaving} onClick={() => setAllClearStep("review")}>{t("back")}</Button>
+                  <Button type="button" size="touch" className="rounded-xl bg-success px-3 text-success-foreground hover:bg-success/90" disabled={allClearSaving || allClearText !== "ALL CLEAR"} onClick={() => void declareAllClear()}>
+                    {allClearSaving && <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin" />}
                     {allClearSaving ? t("declaringAllClear") : t("confirmAllClear")}
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
-          </section>
-        </div>
-      )}
+          </DialogContent>
+        )}
+      </Dialog>
     </div>
   );
 }
@@ -564,27 +593,27 @@ export function MusterActiveEventNotice({ eventId }: { eventId: string }) {
   };
 
   return (
-    <section className="mx-auto max-w-2xl space-y-5 rounded-2xl border border-rose-500/40 bg-rose-950/20 p-5 sm:p-7">
-      <Link href="/" className="inline-flex min-h-10 items-center text-xs font-bold text-slate-300 hover:text-white">
+    <section className="mx-auto max-w-2xl space-y-5 rounded-2xl border border-destructive/30 bg-destructive/10 p-5 shadow-sm sm:p-7">
+      <Link href="/" className="inline-flex min-h-10 items-center text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
         <ChevronLeft className="mr-1 h-4 w-4" /> {t("backToDashboard")}
       </Link>
       {loading ? (
-        <div className="h-20 animate-pulse rounded-xl bg-slate-900" aria-hidden="true" />
+        <Skeleton label={t("loadingEvent")} className="h-20 rounded-xl" />
       ) : event ? (
         <>
-          <h1 className="flex flex-wrap items-center gap-2 text-xl font-extrabold text-white">
-            <Siren className="h-6 w-6 text-rose-300" />
-            {event.type === "DRILL" && <span className="rounded bg-amber-400 px-2 py-1 text-[10px] font-black text-amber-950">{t("drill")}</span>}
+          <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold text-foreground">
+            <Siren className="h-6 w-6 text-destructive" />
+            {event.type === "DRILL" && <Badge tone="warning" className="rounded-full">{t("drill")}</Badge>}
             {event.type === "DRILL" ? t("activeDrillBanner") : t("activeEmergencyBanner")}
           </h1>
-          <p className="text-sm font-bold text-rose-100">{kindLabels[event.kind]}</p>
-          <p className="text-xs text-slate-300">{new Date(event.startedAt).toLocaleString()}</p>
-          <p className="rounded-xl border border-slate-700 bg-slate-950/60 p-4 text-sm text-slate-200">{t("eventNoticeDescription")}</p>
+          <p className="text-sm font-semibold text-destructive">{kindLabels[event.kind]}</p>
+          <p className="text-sm text-muted-foreground">{new Date(event.startedAt).toLocaleString()}</p>
+          <p className="rounded-xl border border-border bg-card p-4 text-sm text-card-foreground">{t("eventNoticeDescription")}</p>
         </>
       ) : (
         <div role="status" className="space-y-2">
-          <h1 className="text-xl font-extrabold text-white">{t("eventNoticeTitle")}</h1>
-          <p className="text-sm text-slate-300">{t("activeEventUnavailable")}</p>
+          <h1 className="text-xl font-semibold text-foreground">{t("eventNoticeTitle")}</h1>
+          <p className="text-sm text-muted-foreground">{t("activeEventUnavailable")}</p>
         </div>
       )}
     </section>
@@ -593,9 +622,9 @@ export function MusterActiveEventNotice({ eventId }: { eventId: string }) {
 
 function CountTile({ label, value, emphasize = false }: { label: string; value: number; emphasize?: boolean }) {
   return (
-    <article className={`rounded-xl border p-3 ${emphasize ? "border-rose-500/40 bg-rose-950/20" : "border-slate-800 bg-slate-950/40"}`}>
-      <p className="text-[11px] font-semibold text-slate-400">{label}</p>
-      <p className={`mt-2 text-2xl font-extrabold ${emphasize ? "text-rose-200" : "text-white"}`}>{value}</p>
+    <article className={`rounded-2xl border bg-card p-4 shadow-sm ${emphasize ? "border-destructive/30 bg-destructive/10" : "border-border"}`}>
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <p className={`mt-2 text-2xl font-semibold tabular-nums ${emphasize ? "text-destructive" : "text-foreground"}`}>{value}</p>
     </article>
   );
 }
@@ -629,14 +658,14 @@ function EntryCard({
   const statuses: Exclude<MusterStatus, "UNACCOUNTED">[] = ["SAFE", "MISSING", "HOSPITAL"];
 
   return (
-    <article className="rounded-xl border border-slate-800 bg-slate-950/70 p-3 sm:p-4">
+    <article className="rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-sm font-extrabold text-white">{personName}</h3>
-          <p className="mt-1 truncate text-xs text-slate-400">
+          <h3 className="truncate text-sm font-semibold text-foreground">{personName}</h3>
+          <p className="mt-1 truncate text-sm text-muted-foreground">
             {[company, hostName ? t("hostName", { name: hostName }) : "", badgeNumber ? t("badgeNumber", { number: badgeNumber }) : "", [floorName, zoneName].filter(Boolean).join(" · ")].filter(Boolean).join(" · ")}
           </p>
-          <p className="mt-1 text-[11px] text-slate-500">
+          <p className="mt-1 text-xs text-muted-foreground">
             {entry.localPending
               ? `${statusLabels[entry.status]} · ${t("offlineMarkNotSynced")}`
               : `${statusLabels[entry.status]}${entry.accountedBy?.name ? ` · ${t("accountedBy", { name: entry.accountedBy.name })}` : ""}`}
@@ -645,20 +674,24 @@ function EntryCard({
         {canAccount && eventActive && (
           <div className="grid grid-cols-3 gap-1.5 sm:w-auto">
             {statuses.map((status) => (
-              <button
+              <Button
                 key={status}
                 type="button"
                 disabled={savingAny}
                 aria-pressed={entry.status === status}
                 onClick={() => onMark(status)}
-                className={`min-h-10 rounded-lg border px-3 text-[11px] font-extrabold disabled:cursor-wait disabled:opacity-50 ${
-                  entry.status === status
-                    ? "border-indigo-400 bg-indigo-500/20 text-indigo-100"
-                    : "border-slate-700 text-slate-300 hover:bg-slate-800"
+                variant="outline"
+                className={`h-10 rounded-xl px-3 text-xs ${entry.status === status
+                  ? status === "SAFE"
+                    ? "border-success/40 bg-success/10 text-success hover:bg-success/20 hover:text-success"
+                    : status === "MISSING"
+                      ? "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20 hover:text-destructive"
+                      : "border-warning/40 bg-warning/10 text-warning hover:bg-warning/20 hover:text-warning"
+                  : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                {saving && entry.status === status ? <LoaderCircle className="mx-auto h-4 w-4 animate-spin" /> : statusLabels[status]}
-              </button>
+                {saving && entry.status === status ? <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin" /> : statusLabels[status]}
+              </Button>
             ))}
           </div>
         )}

@@ -1,20 +1,29 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  QrCode,
-  Search,
-  CheckCircle2,
   AlertTriangle,
-  X,
-  ShieldAlert,
   ArrowRight,
-  Loader2,
   Camera,
   CameraOff,
+  CheckCircle2,
+  Loader2,
+  QrCode,
   RefreshCw,
+  Search,
+  ShieldAlert,
+  X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/Dialog";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/input";
 import { StatusPill } from "@/components/ui/StatusPill";
 
 interface QRScannerModalProps {
@@ -40,120 +49,187 @@ interface VerifiedPass {
   host: { name: string };
 }
 
+interface VerifyResponse {
+  error?: string;
+  data?: VerifiedPass;
+}
+
+interface DetectedBarcode {
+  rawValue?: string;
+}
+
+interface BarcodeDetectorLike {
+  detect(source: HTMLVideoElement): Promise<DetectedBarcode[]>;
+}
+
+interface BarcodeDetectorConstructor {
+  new (options?: { formats: string[] }): BarcodeDetectorLike;
+}
+
+type WindowWithBarcodeDetector = Window & { BarcodeDetector?: BarcodeDetectorConstructor };
+
+function getErrorName(error: unknown): string | undefined {
+  if (typeof error === "object" && error !== null && "name" in error) {
+    return String(error.name);
+  }
+  return undefined;
+}
+
+function isVerifyResponse(value: unknown): value is VerifyResponse {
+  return typeof value === "object" && value !== null;
+}
+
 export function QRScannerModal({ isOpen, onClose, onVerified }: QRScannerModalProps) {
   const t = useTranslations("checkin");
   const [tokenInput, setTokenInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [verifiedData, setVerifiedData] = useState<VerifiedPass | null>(null);
-
-  // Camera scanner state
   const [isCameraActive, setIsCameraActive] = useState(false);
   const [cameraLoading, setCameraLoading] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [hasBarcodeSupport, setHasBarcodeSupport] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const scanIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const scanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const isDetectingRef = useRef(false);
 
   useEffect(() => {
-    if (typeof window !== "undefined" && "BarcodeDetector" in window) {
-      setHasBarcodeSupport(true);
-    }
+    setHasBarcodeSupport(typeof window !== "undefined" && Boolean((window as WindowWithBarcodeDetector).BarcodeDetector));
   }, []);
 
-  // Cleanup camera stream when modal closes or unmounts
-  useEffect(() => {
-    return () => {
-      stopCamera();
-    };
-  }, []);
-
-  const stopCamera = () => {
-    if (scanIntervalRef.current) {
+  const stopCamera = useCallback(() => {
+    if (scanIntervalRef.current !== null) {
       clearInterval(scanIntervalRef.current);
       scanIntervalRef.current = null;
     }
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
-    }
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
-    }
+    isDetectingRef.current = false;
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
     setIsCameraActive(false);
     setCameraLoading(false);
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) stopCamera();
+  }, [isOpen, stopCamera]);
+
+  useEffect(() => () => {
+    if (scanIntervalRef.current !== null) clearInterval(scanIntervalRef.current);
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+  }, []);
+
+  const handleVerify = async (tokenToVerify?: string) => {
+    const token = tokenToVerify ?? tokenInput.trim();
+    if (!token) {
+      setError(t("tokenRequired"));
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    setVerifiedData(null);
+    try {
+      const response = await fetch("/api/invitations/verify-qr", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token }),
+      });
+      const responseBody: unknown = await response.json();
+      const data = isVerifyResponse(responseBody) ? responseBody : null;
+      if (!response.ok) {
+        setError(typeof data?.error === "string" ? data.error : t("invalidQrToken"));
+        return;
+      }
+      if (!data?.data) {
+        setError(t("passVerificationFailed"));
+        return;
+      }
+      setVerifiedData(data.data);
+    } catch {
+      setError(t("passVerificationFailed"));
+    } finally {
+      setLoading(false);
+    }
   };
 
   const startCamera = async () => {
+    stopCamera();
     setCameraLoading(true);
     setCameraError(null);
     try {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error(t("cameraUnsupported"));
-      }
-
-      // Stop existing stream if any
-      stopCamera();
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error(t("cameraUnsupported"));
 
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: false,
       });
-
       streamRef.current = stream;
       setIsCameraActive(true);
 
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play().catch(() => {});
-      }
-
-      // If BarcodeDetector is available, initiate barcode scanning loop
-      if ("BarcodeDetector" in window) {
+      const video = videoRef.current;
+      if (video) {
+        video.srcObject = stream;
         try {
-          const barcodeDetector = new (window as any).BarcodeDetector({
-            formats: ["qr_code", "code_128", "code_39", "ean_13"],
-          });
-
-          scanIntervalRef.current = setInterval(async () => {
-            if (!videoRef.current || videoRef.current.readyState < 2) return;
-            try {
-              const barcodes = await barcodeDetector.detect(videoRef.current);
-              if (barcodes && barcodes.length > 0) {
-                const rawValue = barcodes[0].rawValue;
-                if (rawValue) {
-                  // Vibrate if supported
-                  if ("vibrate" in navigator) {
-                    try {
-                      navigator.vibrate(100);
-                    } catch {}
-                  }
-                  stopCamera();
-                  setTokenInput(rawValue);
-                  void handleVerify(rawValue);
-                }
-              }
-            } catch {
-              // Ignore per-frame detection hiccups
-            }
-          }, 350);
+          await video.play();
         } catch {
-          // Barcode detector failed to initialize; camera will stay visible for manual capture
+          setCameraError(t("cameraPlaybackFailed"));
         }
       }
-    } catch (err: any) {
-      let msg = t("cameraUnavailable");
-      if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
-        msg = t("scannerCameraDenied");
-      } else if (err.name === "NotFoundError" || err.name === "DevicesNotFoundError") {
-        msg = t("scannerCameraMissing");
-      } else if (err.name === "NotReadableError" || err.name === "TrackStartError") {
-        msg = t("scannerCameraBusy");
-      } else if (err.message) {
-        msg = err.message;
+
+      const Detector = (window as WindowWithBarcodeDetector).BarcodeDetector;
+      if (!Detector) {
+        setCameraError(t("scannerNotSupported"));
+        return;
       }
-      setCameraError(msg);
+
+      let detector: BarcodeDetectorLike;
+      try {
+        detector = new Detector({ formats: ["qr_code", "code_128", "code_39", "ean_13"] });
+      } catch {
+        setCameraError(t("scannerNotSupported"));
+        return;
+      }
+
+      scanIntervalRef.current = setInterval(async () => {
+        const currentVideo = videoRef.current;
+        if (!currentVideo || currentVideo.readyState < 2 || isDetectingRef.current) return;
+        isDetectingRef.current = true;
+        try {
+          const barcodes = await detector.detect(currentVideo);
+          const rawValue = barcodes[0]?.rawValue;
+          if (rawValue) {
+            if ("vibrate" in navigator) {
+              try {
+                navigator.vibrate(100);
+              } catch {
+                // Haptic feedback is optional; keep scanning if the browser blocks it.
+              }
+            }
+            stopCamera();
+            setTokenInput(rawValue);
+            void handleVerify(rawValue);
+          }
+        } catch {
+          setCameraError(t("scannerDetectionFailed"));
+        } finally {
+          isDetectingRef.current = false;
+        }
+      }, 350);
+    } catch (cameraFailure: unknown) {
+      const errorName = getErrorName(cameraFailure);
+      if (errorName === "NotAllowedError" || errorName === "PermissionDeniedError") {
+        setCameraError(t("scannerCameraDenied"));
+      } else if (errorName === "NotFoundError" || errorName === "DevicesNotFoundError") {
+        setCameraError(t("scannerCameraMissing"));
+      } else if (errorName === "NotReadableError" || errorName === "TrackStartError") {
+        setCameraError(t("scannerCameraBusy"));
+      } else if (cameraFailure instanceof Error && cameraFailure.message === t("cameraUnsupported")) {
+        setCameraError(t("cameraUnsupported"));
+      } else {
+        setCameraError(t("cameraUnavailable"));
+      }
       stopCamera();
     } finally {
       setCameraLoading(false);
@@ -165,271 +241,209 @@ export function QRScannerModal({ isOpen, onClose, onVerified }: QRScannerModalPr
     onClose();
   };
 
-  if (!isOpen) return null;
-
-  const handleVerify = async (tokenToTest?: string) => {
-    const token = tokenToTest || tokenInput.trim();
-    if (!token) {
-      setError(t("tokenRequired"));
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
-    setVerifiedData(null);
-
-    try {
-      const res = await fetch("/api/invitations/verify-qr", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || t("invalidQrToken"));
-      }
-
-      setVerifiedData(data.data);
-    } catch (err: any) {
-      setError(err.message || t("passVerificationFailed"));
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleProceed = () => {
     if (verifiedData && !isBlocked && !verifiedData.visitor.isBlacklisted) {
       onVerified(verifiedData);
-      onClose();
+      handleModalClose();
     }
   };
 
   const isBlocked = Boolean(
     verifiedData &&
-    (verifiedData.visitor.isBlacklisted ||
-      verifiedData.status !== "APPROVED" ||
-      verifiedData.isCurrentlyCheckedIn)
+      (verifiedData.visitor.isBlacklisted ||
+        verifiedData.status !== "APPROVED" ||
+        verifiedData.isCurrentlyCheckedIn),
   );
   const hasWarning = Boolean(verifiedData && !isBlocked && !verifiedData.isPreRegistered);
 
-  const testCodes = [
-    { label: t("testApex", { name: "Rajesh Sharma" }), code: "ENTRIVO-INV-APEX-101" },
-    { label: t("testCandidate", { name: "Pooja Mehta" }), code: "ENTRIVO-INV-CAND-202" },
-    { label: t("testVip", { name: "Anita Desai" }), code: "ENTRIVO-INV-VIP-303" },
-  ];
+  const getResultMessage = () => {
+    if (!verifiedData) return "";
+    if (verifiedData.visitor.isBlacklisted) {
+      return t("entryBlockedReason", {
+        reason: verifiedData.visitor.blacklistReason || t("watchlistFallback"),
+      });
+    }
+    if (verifiedData.status !== "APPROVED") {
+      return t("invitationNotApproved", {
+        status: verifiedData.status.toLowerCase().replaceAll("_", " "),
+      });
+    }
+    if (verifiedData.isCurrentlyCheckedIn) return t("alreadyCheckedIn");
+    if (hasWarning) return t("preregistrationIncomplete");
+    return t("passVerified");
+  };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-2 backdrop-blur-sm animate-in fade-in sm:p-4">
-      <div role="dialog" aria-modal="true" aria-labelledby="qr-scanner-title" className="max-h-[calc(100dvh-1rem)] w-full max-w-lg overflow-y-auto rounded-2xl border border-surface-border bg-surface shadow-2xl sm:max-h-[calc(100dvh-2rem)]">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 flex items-center justify-center">
-              <QrCode className="w-5 h-5" />
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) handleModalClose();
+      }}
+    >
+      <DialogContent className="max-h-[calc(100dvh-1rem)] max-w-lg overflow-y-auto rounded-2xl p-0 sm:max-h-[calc(100dvh-2rem)] [&>button]:hidden">
+        <DialogHeader className="flex-row items-center justify-between border-b border-border px-5 py-4 text-left sm:px-6">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <QrCode aria-hidden="true" className="h-5 w-5" />
             </div>
             <div>
-              <h3 id="qr-scanner-title" className="text-base font-bold text-text">{t("scanVisitorPass")}</h3>
-              <p className="text-xs text-slate-400">{t("securityFastScanner")}</p>
+              <DialogTitle className="text-base">{t("scanVisitorPass")}</DialogTitle>
+              <DialogDescription className="mt-1 text-xs">{t("securityFastScanner")}</DialogDescription>
             </div>
           </div>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon"
             onClick={handleModalClose}
-            aria-label="Close pass scanner"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            aria-label={t("closeScanner")}
           >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+            <X aria-hidden="true" />
+          </Button>
+        </DialogHeader>
 
-        {/* Content */}
-        <div className="p-6 space-y-5">
-          {/* Scanner Viewfinder / Camera Feed */}
-          <div className="relative w-full h-52 rounded-xl bg-slate-950 border border-indigo-500/40 flex flex-col items-center justify-center overflow-hidden group">
+        <div className="space-y-5 p-5 sm:p-6">
+          <div className="relative flex h-52 w-full flex-col items-center justify-center overflow-hidden rounded-xl border border-border bg-muted">
             {isCameraActive ? (
               <>
-                <video
-                  ref={videoRef}
-                  playsInline
-                  muted
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute inset-x-8 top-1/2 -translate-y-1/2 h-0.5 bg-indigo-500 shadow-[0_0_12px_#6366f1] animate-pulse"></div>
-                <div className="absolute w-36 h-36 border-2 border-indigo-400/80 rounded-xl pointer-events-none flex items-center justify-center">
-                  <div className="w-full h-full border border-dashed border-white/40 rounded-lg animate-pulse" />
+                <video ref={videoRef} playsInline muted aria-label={t("scannerCameraPreview")} className="h-full w-full object-cover" />
+                <div aria-hidden="true" className="pointer-events-none absolute flex h-36 w-36 items-center justify-center rounded-xl border-2 border-primary/70">
+                  <div className="h-full w-full rounded-lg border border-dashed border-primary-foreground/50" />
                 </div>
-                <div className="absolute bottom-3 inset-x-4 flex items-center justify-between">
-                  <span className="text-[11px] bg-slate-900/80 backdrop-blur px-2 py-0.5 rounded text-emerald-400 border border-emerald-500/30 font-mono">
+                <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
+                  <span className="rounded-full bg-background/90 px-2.5 py-1 text-xs font-medium text-success">
                     {t("cameraScanning")}
                   </span>
-                  <button
-                    onClick={stopCamera}
-                    type="button"
-                    className="text-xs bg-slate-900/90 text-rose-300 hover:text-white hover:bg-rose-600 px-2.5 py-1 rounded-lg border border-rose-500/40 flex items-center gap-1 transition-colors"
-                  >
-                    <CameraOff className="w-3.5 h-3.5" /> {t("stop")}
-                  </button>
+                  <Button type="button" variant="destructive" size="sm" onClick={stopCamera}>
+                    <CameraOff aria-hidden="true" />
+                    {t("stop")}
+                  </Button>
                 </div>
               </>
             ) : (
               <>
-                <div className="w-24 h-24 border-2 border-dashed border-indigo-400/40 rounded-xl flex items-center justify-center">
-                  <QrCode className="w-10 h-10 text-indigo-400/60" />
+                <div aria-hidden="true" className="flex h-20 w-20 items-center justify-center rounded-xl border border-dashed border-border bg-card text-muted-foreground">
+                  <QrCode className="h-10 w-10" />
                 </div>
-                <span className="mt-3 text-xs text-slate-400 font-mono tracking-wide">
-                  {t("alignBarcode")}
-                </span>
-                <button
-                  onClick={startCamera}
-                  disabled={cameraLoading}
-                  type="button"
-                  className="mt-2 text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50"
-                >
-                  {cameraLoading ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Camera className="w-3.5 h-3.5" />
-                  )}
+                <span className="mt-3 text-center text-xs text-muted-foreground">{t("alignBarcode")}</span>
+                <Button type="button" className="mt-3" onClick={() => void startCamera()} disabled={cameraLoading}>
+                  {cameraLoading ? <Loader2 aria-hidden="true" className="animate-spin" /> : <Camera aria-hidden="true" />}
                   {cameraLoading ? t("activatingCamera") : t("scanWithCamera")}
-                </button>
+                </Button>
               </>
             )}
           </div>
 
-          {/* Camera Permission Error Notice */}
           {cameraError && (
-            <div className="p-3 rounded-xl bg-amber-950/60 border border-amber-800/80 text-amber-200 text-xs flex items-start justify-between gap-2">
+            <div role="alert" className="flex items-start justify-between gap-3 rounded-xl border border-warning/30 bg-warning/10 p-3 text-sm text-warning">
               <div className="flex items-start gap-2">
-                <AlertTriangle className="w-4 h-4 flex-shrink-0 text-amber-400 mt-0.5" />
+                <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
                 <div>
-                  <strong className="block font-semibold">{t("cameraAccessNotice")}</strong>
-                  <span>{cameraError}</span>
+                  <p className="font-semibold">{t("cameraAccessNotice")}</p>
+                  <p>{cameraError}</p>
                 </div>
               </div>
-              <button
-                onClick={startCamera}
-                type="button"
-                className="text-[11px] underline font-semibold flex items-center gap-1 flex-shrink-0 hover:text-white"
-              >
-                <RefreshCw className="w-3 h-3" /> {t("retry")}
-              </button>
+              <Button type="button" variant="outline" size="sm" onClick={() => void startCamera()} disabled={cameraLoading}>
+                <RefreshCw aria-hidden="true" />
+                {t("retry")}
+              </Button>
             </div>
           )}
 
-          {/* Quick Test Token Chips */}
-          <div>
-            <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-2">
-              {t("quickTestPasses")}
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {testCodes.map((tc) => (
-                <button
-                  key={tc.code}
-                  type="button"
-                  onClick={() => {
-                    setTokenInput(tc.code);
-                    void handleVerify(tc.code);
-                  }}
-                  className="px-2.5 py-1 text-xs rounded-lg bg-slate-800 hover:bg-indigo-950 hover:border-indigo-500 text-slate-300 border border-slate-700 transition-colors text-left"
-                >
-                  {tc.label}
-                </button>
-              ))}
-            </div>
-          </div>
+          {!hasBarcodeSupport && (
+            <p className="text-xs text-muted-foreground">{t("scannerNotSupported")}</p>
+          )}
 
-          {/* Manual Input */}
-          <div className="flex gap-2">
-            <div className="relative flex-1">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <input
+          <form
+            className="flex flex-col gap-2 sm:flex-row"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void handleVerify();
+            }}
+          >
+            <div className="relative min-w-0 flex-1">
+              <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                id="visitor-pass-token"
                 type="text"
+                autoComplete="off"
                 placeholder={t("passTokenPlaceholder")}
                 value={tokenInput}
-                onChange={(e) => setTokenInput(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleVerify()}
-                className="w-full pl-10 pr-4 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                onChange={(event) => setTokenInput(event.target.value)}
+                aria-label={t("passTokenLabel")}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? "pass-token-error" : undefined}
+                className="pl-10"
               />
             </div>
-            <button
-              onClick={() => handleVerify()}
-              disabled={loading}
-              className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-semibold text-sm transition-colors flex items-center gap-1.5 disabled:opacity-50"
-            >
-              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : t("verify")}
-            </button>
-          </div>
+            <Button type="submit" disabled={loading}>
+              {loading ? <Loader2 aria-hidden="true" className="animate-spin" /> : null}
+              {t("verify")}
+            </Button>
+          </form>
 
-          {/* Error Message */}
           {error && (
-            <div className="p-3.5 rounded-xl bg-rose-950/60 border border-rose-800/80 text-rose-300 text-xs flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 flex-shrink-0 text-rose-400" />
+            <div id="pass-token-error" role="alert" className="flex items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+              <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
-          {/* Verification Result Card */}
           {verifiedData && (
             <section
               aria-live="polite"
               className={`space-y-3 rounded-xl border p-4 ${
-                isBlocked ? "border-rose-700 bg-rose-950/40" : hasWarning ? "border-amber-700 bg-amber-950/30" : "border-emerald-700 bg-emerald-950/30"
+                isBlocked
+                  ? "border-destructive/30 bg-destructive/10"
+                  : hasWarning
+                    ? "border-warning/30 bg-warning/10"
+                    : "border-success/30 bg-success/10"
               }`}
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border ${
-                    isBlocked ? "border-rose-500/40 bg-rose-950 text-rose-300" : hasWarning ? "border-amber-500/40 bg-amber-950 text-amber-300" : "border-emerald-500/40 bg-emerald-950 text-emerald-300"
+                  <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                    isBlocked ? "bg-destructive/10 text-destructive" : hasWarning ? "bg-warning/10 text-warning" : "bg-success/10 text-success"
                   }`}>
-                    {isBlocked ? <ShieldAlert aria-hidden="true" className="h-5 w-5" /> : <CheckCircle2 aria-hidden="true" className="h-5 w-5" />}
+                    {isBlocked
+                      ? <ShieldAlert aria-hidden="true" className="h-5 w-5" />
+                      : <CheckCircle2 aria-hidden="true" className="h-5 w-5" />}
                   </div>
                   <div className="min-w-0">
                     <StatusPill tone={isBlocked ? "danger" : hasWarning ? "warning" : "success"}>
-                      {isBlocked ? "BLOCK" : hasWarning ? "WARN" : "PASS"}
+                      {isBlocked ? t("statusBlocked") : hasWarning ? t("statusWarning") : t("statusPassed")}
                     </StatusPill>
-                    <h4 className="break-words font-bold text-text">{verifiedData.visitor.name}</h4>
-                    <p className="break-words text-xs text-text-muted">
-                      {verifiedData.visitor.company || "Company not provided"} · Host: {verifiedData.host.name}
+                    <h3 className="break-words font-semibold text-foreground">{verifiedData.visitor.name}</h3>
+                    <p className="break-words text-xs text-muted-foreground">
+                      {t("visitorCompanyHost", {
+                        company: verifiedData.visitor.company || t("companyNotProvided"),
+                        host: verifiedData.host.name,
+                      })}
                     </p>
                   </div>
                 </div>
                 {verifiedData.visitor.visitorTypeName && (
-                  <span className="max-w-full break-words rounded-full px-2.5 py-1 text-xs font-semibold text-white" style={{ backgroundColor: verifiedData.visitor.badgeColor || "#4f46e5" }}>
+                  <span className="max-w-full break-words rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-foreground">
                     {verifiedData.visitor.visitorTypeName}
                   </span>
                 )}
               </div>
-              <p className="text-sm text-text">
-                {verifiedData.visitor.isBlacklisted
-                  ? `Entry blocked: ${verifiedData.visitor.blacklistReason || "This visitor is on the security watchlist."}`
-                  : verifiedData.status !== "APPROVED"
-                    ? `Entry blocked: this invitation is ${verifiedData.status.toLowerCase().replaceAll("_", " ")}.`
-                    : verifiedData.isCurrentlyCheckedIn
-                      ? "This visitor is already checked in. Do not issue another badge."
-                      : hasWarning
-                        ? "Pre-registration is incomplete. Check the visitor’s identity and required documents before continuing."
-                        : "Pass verified and invitation approved. Confirm the visitor before issuing a badge."}
-              </p>
+              <p className="text-sm text-foreground">{getResultMessage()}</p>
               {!isBlocked && (
-                <div className="flex flex-col gap-3 border-t border-surface-border pt-3 sm:flex-row sm:items-center sm:justify-between">
-                  <span className="break-words text-xs text-text-muted">
+                <div className="flex flex-col gap-3 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between">
+                  <span className="break-words text-xs text-muted-foreground">
                     {t("roomName", { room: verifiedData.meetingRoom || t("executiveSuite") })}
                   </span>
-                  <button
-                    type="button"
-                    onClick={handleProceed}
-                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
-                  >
-                    {hasWarning ? "Continue with manual checks" : t("proceedCheckin")}
-                    <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                  </button>
+                  <Button type="button" onClick={handleProceed}>
+                    {hasWarning ? t("continueManualChecks") : t("proceedCheckin")}
+                    <ArrowRight aria-hidden="true" />
+                  </Button>
                 </div>
               )}
             </section>
           )}
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

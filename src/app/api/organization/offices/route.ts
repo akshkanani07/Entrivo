@@ -5,6 +5,8 @@ import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/rbac";
 import { requireOrg } from "@/lib/tenant";
 import { requiredString, optionalString } from "@/lib/zod-helpers";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { audit } from "@/services/audit/audit.service";
 
 const officeSchema = z.object({
   name: requiredString("Office name is required"),
@@ -22,6 +24,8 @@ export async function GET(request: Request) {
     if (orgCheck.response) return orgCheck.response;
 
     const orgId = orgCheck.organizationId;
+    const limit = checkRateLimit(`org-office-create:${auth.user.id}`, { maxRequests: 30, windowMs: 60_000 });
+    if (!limit.allowed) return NextResponse.json({ success: false, error: "Too many office updates." }, { status: 429 });
     const { searchParams } = new URL(request.url);
     const branchId = searchParams.get("branchId");
 
@@ -88,16 +92,7 @@ export async function POST(request: Request) {
       include: { branch: true },
     });
 
-    await prisma.auditLog.create({
-      data: {
-        organizationId: orgId,
-        userId: auth.user.id,
-        action: "OFFICE_CREATED",
-        entity: "Office",
-        entityId: office.id,
-        details: JSON.stringify({ name: office.name, branch: branch.name }),
-      },
-    });
+    await audit({ organizationId: orgId, userId: auth.user.id, action: "OFFICE_CREATED", entity: "Office", entityId: office.id, before: null, after: { name: office.name, branchId: office.branchId, floor: office.floor, building: office.building } });
 
     return NextResponse.json({ success: true, data: office }, { status: 201 });
   } catch (error) {

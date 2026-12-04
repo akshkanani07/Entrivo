@@ -478,7 +478,7 @@ export function SettingsClientView({
   return (
     <div className="space-y-6">
       {/* 9-Tab Navigation Bar */}
-      <div className="flex overflow-x-auto pb-1 scrollbar-none p-1.5 rounded-2xl bg-slate-950/80 border border-slate-800 text-xs font-semibold gap-1">
+      <div className="flex overflow-x-auto pb-1 scrollbar-none p-1.5 rounded-2xl bg-card/80 border border-border text-xs font-semibold gap-1">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.key;
@@ -488,8 +488,8 @@ export function SettingsClientView({
               onClick={() => setActiveTab(tab.key)}
               className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl whitespace-nowrap transition-all ${
                 isActive
-                  ? "bg-indigo-600 text-white shadow-glow-sm font-bold"
-                  : "text-slate-400 hover:text-white hover:bg-slate-900/60"
+                  ? "bg-primary text-primary-foreground shadow-sm font-bold"
+                  : "text-muted-foreground hover:text-foreground hover:bg-card/60"
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -501,21 +501,21 @@ export function SettingsClientView({
 
       {/* TAB 1: General & Branding */}
       {activeTab === "GENERAL" && (
-        <form onSubmit={handleSaveProfile} className="glass-card rounded-2xl border border-indigo-950/70 p-6 space-y-6">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+        <form onSubmit={handleSaveProfile} className="glass-card rounded-2xl border border-primary/30 p-6 space-y-6">
+          <div className="flex items-center justify-between border-b border-border pb-4">
             <div>
-              <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-indigo-400" />
+              <h3 className="text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-primary" />
                 Workplace Facility & Branding
               </h3>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 Manage organization identity, primary address, brand color, and visitor terms.
               </p>
             </div>
             <button
               type="submit"
               disabled={savingProfile}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all shadow-glow-sm disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary hover:bg-primary text-primary-foreground text-xs font-bold transition-all shadow-glow-sm disabled:opacity-50"
             >
               {savingProfile ? (
                 <>
@@ -533,53 +533,53 @@ export function SettingsClientView({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div>
-              <label className="text-slate-400 block mb-1.5 font-medium">Company / Facility Name *</label>
+              <label className="text-muted-foreground block mb-1.5 font-medium">Company / Facility Name *</label>
               <input
                 type="text"
                 required
                 value={profileData.name}
                 onChange={(e) => setProfileData({ ...profileData, name: e.target.value })}
                 placeholder="e.g. Acme Technologies Ltd"
-                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white font-semibold focus:outline-none focus:border-indigo-500 transition-colors"
+                className="w-full px-3.5 py-2.5 bg-card border border-border rounded-xl text-foreground font-semibold focus:outline-none focus:border-primary/30 transition-colors"
               />
             </div>
 
             <div>
-              <label className="text-slate-400 block mb-1.5 font-medium">Logo URL</label>
+              <label className="text-muted-foreground block mb-1.5 font-medium">Logo URL</label>
               <input
                 type="text"
                 value={profileData.logo}
                 onChange={(e) => setProfileData({ ...profileData, logo: e.target.value })}
                 placeholder="https://example.com/logo.png"
-                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500 transition-colors"
+                className="w-full px-3.5 py-2.5 bg-card border border-border rounded-xl text-foreground focus:outline-none focus:border-primary/30 transition-colors"
               />
             </div>
 
             <div>
-              <label className="text-slate-400 block mb-1.5 font-medium">Brand Accent Color</label>
+              <label className="text-muted-foreground block mb-1.5 font-medium">Brand Accent Color</label>
               <div className="flex gap-2">
                 <input
                   type="color"
                   value={profileData.brandColor}
                   onChange={(e) => setProfileData({ ...profileData, brandColor: e.target.value })}
-                  className="w-10 h-10 rounded-xl border border-slate-800 bg-slate-950 cursor-pointer p-0.5"
+                  className="w-10 h-10 rounded-xl border border-border bg-card cursor-pointer p-0.5"
                 />
                 <input
                   type="text"
                   value={profileData.brandColor}
                   onChange={(e) => setProfileData({ ...profileData, brandColor: e.target.value })}
                   placeholder="#4f46e5"
-                  className="flex-1 px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white font-mono focus:outline-none focus:border-indigo-500 transition-colors"
+                  className="flex-1 px-3.5 py-2.5 bg-card border border-border rounded-xl text-foreground font-mono focus:outline-none focus:border-primary/30 transition-colors"
                 />
               </div>
             </div>
 
             <div>
-              <label className="text-slate-400 block mb-1.5 font-medium">Facility Timezone</label>
+              <label className="text-muted-foreground block mb-1.5 font-medium">Facility Timezone</label>
               <select
                 value={profileData.timezone}
                 onChange={(e) => setProfileData({ ...profileData, timezone: e.target.value })}
-                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500 transition-colors"
+                className="w-full px-3.5 py-2.5 bg-card border border-border rounded-xl text-foreground focus:outline-none focus:border-primary/30 transition-colors"
               >
                 <option value="Asia/Kolkata">Asia/Kolkata (IST +05:30)</option>
                 <option value="UTC">UTC (GMT +00:00)</option>
@@ -591,8 +591,8 @@ export function SettingsClientView({
             </div>
 
             <div>
-              <label className="text-slate-400 block mb-1.5 font-medium flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5 text-slate-500" />
+              <label className="text-muted-foreground block mb-1.5 font-medium flex items-center gap-1.5">
+                <Mail className="w-3.5 h-3.5 text-muted-foreground" />
                 Contact / Concierge Email
               </label>
               <input
@@ -600,13 +600,13 @@ export function SettingsClientView({
                 value={profileData.contactEmail}
                 onChange={(e) => setProfileData({ ...profileData, contactEmail: e.target.value })}
                 placeholder="contact@company.com"
-                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500 transition-colors"
+                className="w-full px-3.5 py-2.5 bg-card border border-border rounded-xl text-foreground focus:outline-none focus:border-primary/30 transition-colors"
               />
             </div>
 
             <div>
-              <label className="text-slate-400 block mb-1.5 font-medium flex items-center gap-1.5">
-                <Phone className="w-3.5 h-3.5 text-slate-500" />
+              <label className="text-muted-foreground block mb-1.5 font-medium flex items-center gap-1.5">
+                <Phone className="w-3.5 h-3.5 text-muted-foreground" />
                 Concierge Contact Phone
               </label>
               <input
@@ -614,46 +614,46 @@ export function SettingsClientView({
                 value={profileData.contactPhone}
                 onChange={(e) => setProfileData({ ...profileData, contactPhone: e.target.value })}
                 placeholder="+91 98000 00000"
-                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500 transition-colors"
+                className="w-full px-3.5 py-2.5 bg-card border border-border rounded-xl text-foreground focus:outline-none focus:border-primary/30 transition-colors"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="text-slate-400 block mb-1.5 font-medium">Facility Address / Headquarters</label>
+              <label className="text-muted-foreground block mb-1.5 font-medium">Facility Address / Headquarters</label>
               <input
                 type="text"
                 value={profileData.address}
                 onChange={(e) => setProfileData({ ...profileData, address: e.target.value })}
                 placeholder="Tower 4, Innovation Boulevard, Financial District"
-                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500 transition-colors"
+                className="w-full px-3.5 py-2.5 bg-card border border-border rounded-xl text-foreground focus:outline-none focus:border-primary/30 transition-colors"
               />
             </div>
 
             <div>
-              <label className="text-slate-400 block mb-1.5 font-medium">City</label>
+              <label className="text-muted-foreground block mb-1.5 font-medium">City</label>
               <input
                 type="text"
                 value={profileData.city}
                 onChange={(e) => setProfileData({ ...profileData, city: e.target.value })}
                 placeholder="Surat"
-                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500 transition-colors"
+                className="w-full px-3.5 py-2.5 bg-card border border-border rounded-xl text-foreground focus:outline-none focus:border-primary/30 transition-colors"
               />
             </div>
 
             <div>
-              <label className="text-slate-400 block mb-1.5 font-medium">Country</label>
+              <label className="text-muted-foreground block mb-1.5 font-medium">Country</label>
               <input
                 type="text"
                 value={profileData.country}
                 onChange={(e) => setProfileData({ ...profileData, country: e.target.value })}
                 placeholder="India"
-                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500 transition-colors"
+                className="w-full px-3.5 py-2.5 bg-card border border-border rounded-xl text-foreground focus:outline-none focus:border-primary/30 transition-colors"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="text-slate-400 block mb-1.5 font-medium flex items-center gap-1.5">
-                <FileText className="w-3.5 h-3.5 text-slate-500" />
+              <label className="text-muted-foreground block mb-1.5 font-medium flex items-center gap-1.5">
+                <FileText className="w-3.5 h-3.5 text-muted-foreground" />
                 Workplace Check-In Policy & Terms
               </label>
               <textarea
@@ -661,7 +661,7 @@ export function SettingsClientView({
                 value={profileData.checkInPolicy}
                 onChange={(e) => setProfileData({ ...profileData, checkInPolicy: e.target.value })}
                 placeholder="Policy displayed on kiosks and printed invitation passes..."
-                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500 transition-colors text-xs"
+                className="w-full px-3.5 py-2.5 bg-card border border-border rounded-xl text-foreground focus:outline-none focus:border-primary/30 transition-colors text-xs"
               />
             </div>
           </div>
@@ -670,14 +670,14 @@ export function SettingsClientView({
 
       {/* TAB 2: Notifications & Quiet Hours */}
       {activeTab === "NOTIFICATIONS" && (
-        <div className="glass-card rounded-2xl border border-indigo-950/70 p-6 space-y-6">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div className="glass-card rounded-2xl border border-primary/30 p-6 space-y-6">
+          <div className="flex items-center justify-between border-b border-border pb-4">
             <div>
-              <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                <Bell className="w-4 h-4 text-indigo-400" />
+              <h3 className="text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
+                <Bell className="w-4 h-4 text-primary" />
                 Notification Channels & Quiet Hours
               </h3>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 Enable alert delivery channels and schedule quiet hours to prevent off-hours disruptions.
               </p>
             </div>
@@ -685,7 +685,7 @@ export function SettingsClientView({
               type="button"
               onClick={() => handleSavePolicies("Notification settings")}
               disabled={savingPolicy}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all shadow-glow-sm disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary hover:bg-primary text-primary-foreground text-xs font-bold transition-all shadow-glow-sm disabled:opacity-50"
             >
               {savingPolicy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
               Save Channels
@@ -693,10 +693,10 @@ export function SettingsClientView({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-            <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between">
+            <div className="p-4 rounded-xl bg-card border border-border flex items-center justify-between">
               <div>
-                <span className="font-semibold text-white block">Email Notifications</span>
-                <span className="text-[11px] text-slate-400">
+                <span className="font-semibold text-foreground block">Email Notifications</span>
+                <span className="text-[11px] text-muted-foreground">
                   Transactional invitation emails and visitor arrival alerts via Mailjet.
                 </span>
               </div>
@@ -706,14 +706,14 @@ export function SettingsClientView({
                 onChange={(e) =>
                   setPolicyData({ ...policyData, emailNotificationsEnabled: e.target.checked })
                 }
-                className="w-4 h-4 rounded text-indigo-600"
+                className="w-4 h-4 rounded text-primary"
               />
             </div>
 
-            <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between">
+            <div className="p-4 rounded-xl bg-card border border-border flex items-center justify-between">
               <div>
-                <span className="font-semibold text-white block">Web Push Notifications</span>
-                <span className="text-[11px] text-slate-400">
+                <span className="font-semibold text-foreground block">Web Push Notifications</span>
+                <span className="text-[11px] text-muted-foreground">
                   Browser push notifications for front-desk and security staff.
                 </span>
               </div>
@@ -723,14 +723,14 @@ export function SettingsClientView({
                 onChange={(e) =>
                   setPolicyData({ ...policyData, webPushNotificationsEnabled: e.target.checked })
                 }
-                className="w-4 h-4 rounded text-indigo-600"
+                className="w-4 h-4 rounded text-primary"
               />
             </div>
 
-            <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between">
+            <div className="p-4 rounded-xl bg-card border border-border flex items-center justify-between">
               <div>
-                <span className="font-semibold text-white block">Slack Incoming Webhooks</span>
-                <span className="text-[11px] text-slate-400">
+                <span className="font-semibold text-foreground block">Slack Incoming Webhooks</span>
+                <span className="text-[11px] text-muted-foreground">
                   Dispatch visitor alerts and security alerts to connected Slack channel.
                 </span>
               </div>
@@ -740,14 +740,14 @@ export function SettingsClientView({
                 onChange={(e) =>
                   setPolicyData({ ...policyData, slackNotificationsEnabled: e.target.checked })
                 }
-                className="w-4 h-4 rounded text-indigo-600"
+                className="w-4 h-4 rounded text-primary"
               />
             </div>
 
-            <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between">
+            <div className="p-4 rounded-xl bg-card border border-border flex items-center justify-between">
               <div>
-                <span className="font-semibold text-white block">Microsoft Teams Connector</span>
-                <span className="text-[11px] text-slate-400">
+                <span className="font-semibold text-foreground block">Microsoft Teams Connector</span>
+                <span className="text-[11px] text-muted-foreground">
                   Send Adaptive Cards to Microsoft Teams channel on visitor events.
                 </span>
               </div>
@@ -757,19 +757,19 @@ export function SettingsClientView({
                 onChange={(e) =>
                   setPolicyData({ ...policyData, teamsNotificationsEnabled: e.target.checked })
                 }
-                className="w-4 h-4 rounded text-indigo-600"
+                className="w-4 h-4 rounded text-primary"
               />
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800 space-y-4 text-xs">
+          <div className="p-4 rounded-xl bg-card/70 border border-border space-y-4 text-xs">
             <div className="flex items-center justify-between">
               <div>
-                <span className="font-semibold text-white flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-indigo-400" />
+                <span className="font-semibold text-foreground flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-primary" />
                   Enable Notification Quiet Hours
                 </span>
-                <span className="text-[11px] text-slate-400 block mt-0.5">
+                <span className="text-[11px] text-muted-foreground block mt-0.5">
                   Non-critical notifications sent during quiet hours are queued and delivered when quiet hours end.
                 </span>
               </div>
@@ -777,28 +777,28 @@ export function SettingsClientView({
                 type="checkbox"
                 checked={policyData.quietHoursEnabled}
                 onChange={(e) => setPolicyData({ ...policyData, quietHoursEnabled: e.target.checked })}
-                className="w-4 h-4 rounded text-indigo-600"
+                className="w-4 h-4 rounded text-primary"
               />
             </div>
 
             {policyData.quietHoursEnabled && (
-              <div className="grid grid-cols-2 gap-4 pt-2 border-t border-slate-800">
+              <div className="grid grid-cols-2 gap-4 pt-2 border-t border-border">
                 <div>
-                  <label className="text-slate-400 block mb-1 font-medium">Quiet Hours Start</label>
+                  <label className="text-muted-foreground block mb-1 font-medium">Quiet Hours Start</label>
                   <input
                     type="time"
                     value={policyData.quietHoursStart}
                     onChange={(e) => setPolicyData({ ...policyData, quietHoursStart: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2 bg-card border border-border rounded-xl text-foreground focus:outline-none focus:border-primary/30"
                   />
                 </div>
                 <div>
-                  <label className="text-slate-400 block mb-1 font-medium">Quiet Hours End</label>
+                  <label className="text-muted-foreground block mb-1 font-medium">Quiet Hours End</label>
                   <input
                     type="time"
                     value={policyData.quietHoursEnd}
                     onChange={(e) => setPolicyData({ ...policyData, quietHoursEnd: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2 bg-card border border-border rounded-xl text-foreground focus:outline-none focus:border-primary/30"
                   />
                 </div>
               </div>
@@ -809,14 +809,14 @@ export function SettingsClientView({
 
       {/* TAB 3: Visitor Policies & Dynamic Required Fields */}
       {activeTab === "VISITORS" && (
-        <div className="glass-card rounded-2xl border border-indigo-950/70 p-6 space-y-6">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div className="glass-card rounded-2xl border border-primary/30 p-6 space-y-6">
+          <div className="flex items-center justify-between border-b border-border pb-4">
             <div>
-              <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                <Sliders className="w-4 h-4 text-indigo-400" />
+              <h3 className="text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
+                <Sliders className="w-4 h-4 text-primary" />
                 Visitor Policies & Dynamic Required Fields
               </h3>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 Configure admission limits, verification requirements, and dynamic form fields enforced on kiosks and staff desks.
               </p>
             </div>
@@ -824,7 +824,7 @@ export function SettingsClientView({
               type="button"
               onClick={() => handleSavePolicies("Visitor policies")}
               disabled={savingPolicy}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all shadow-glow-sm disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary hover:bg-primary text-primary-foreground text-xs font-bold transition-all shadow-glow-sm disabled:opacity-50"
             >
               {savingPolicy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
               Save Policies
@@ -833,7 +833,7 @@ export function SettingsClientView({
 
           {/* Section A: Dynamic Form Required Fields */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold text-cyan-400 uppercase tracking-wider">
+            <h4 className="text-xs font-bold text-info uppercase tracking-wider">
               Dynamic Form Required Fields (Enforced Across Kiosk & Staff Desks)
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs">
@@ -847,29 +847,29 @@ export function SettingsClientView({
               ].map((field) => (
                 <label
                   key={field.key}
-                  className="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer hover:border-slate-700 transition-colors"
+                  className="flex items-center justify-between p-3 rounded-xl bg-card border border-border cursor-pointer hover:border-border transition-colors"
                 >
-                  <span className="text-slate-300 font-medium">{field.label}</span>
+                  <span className="text-muted-foreground font-medium">{field.label}</span>
                   <input
                     type="checkbox"
                     checked={(policyData as any)[field.key]}
                     onChange={(e) =>
                       setPolicyData({ ...policyData, [field.key]: e.target.checked })
                     }
-                    className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+                    className="w-4 h-4 rounded text-primary focus:ring-ring"
                   />
                 </label>
               ))}
             </div>
           </div>
 
-          <div className="space-y-3 pt-2 border-t border-slate-800">
-            <h4 className="text-xs font-bold text-cyan-400 uppercase tracking-wider">
+          <div className="space-y-3 pt-2 border-t border-border">
+            <h4 className="text-xs font-bold text-info uppercase tracking-wider">
               Visitor Pre-registration
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <label className="flex flex-col gap-2 p-3 rounded-xl bg-slate-950 border border-slate-800">
-                <span className="font-semibold text-white">Check-in requirement</span>
+              <label className="flex flex-col gap-2 p-3 rounded-xl bg-card border border-border">
+                <span className="font-semibold text-foreground">Check-in requirement</span>
                 <select
                   value={policyData.preRegistrationRequired}
                   onChange={(e) =>
@@ -878,15 +878,15 @@ export function SettingsClientView({
                       preRegistrationRequired: e.target.value as OrgPolicy["preRegistrationRequired"],
                     })
                   }
-                  className="rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-slate-200"
+                  className="rounded-lg bg-card border border-border px-3 py-2 text-muted-foreground"
                 >
                   <option value="OFF">Off</option>
                   <option value="WARN">Warn but allow check-in</option>
                   <option value="BLOCK">Require an approved pre-registration</option>
                 </select>
               </label>
-              <label className="flex flex-col gap-2 p-3 rounded-xl bg-slate-950 border border-slate-800">
-                <span className="font-semibold text-white">Link expiry after visit ends (hours)</span>
+              <label className="flex flex-col gap-2 p-3 rounded-xl bg-card border border-border">
+                <span className="font-semibold text-foreground">Link expiry after visit ends (hours)</span>
                 <input
                   type="number"
                   min={1}
@@ -898,19 +898,19 @@ export function SettingsClientView({
                       preRegistrationTokenTtlHours: Math.min(720, Math.max(1, Number(e.target.value) || 24)),
                     })
                   }
-                  className="rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-slate-200"
+                  className="rounded-lg bg-card border border-border px-3 py-2 text-muted-foreground"
                 />
               </label>
             </div>
           </div>
 
-          <div className="space-y-3 pt-2 border-t border-slate-800">
-            <h4 className="text-xs font-bold text-cyan-400 uppercase tracking-wider">
+          <div className="space-y-3 pt-2 border-t border-border">
+            <h4 className="text-xs font-bold text-info uppercase tracking-wider">
               Self Check-in
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <label className="flex flex-col gap-2 p-3 rounded-xl bg-slate-950 border border-slate-800">
-                <span className="font-semibold text-white">Confirmation policy</span>
+              <label className="flex flex-col gap-2 p-3 rounded-xl bg-card border border-border">
+                <span className="font-semibold text-foreground">Confirmation policy</span>
                 <select
                   value={policyData.selfCheckinMode}
                   onChange={(e) =>
@@ -919,7 +919,7 @@ export function SettingsClientView({
                       selfCheckinMode: e.target.value as OrgPolicy["selfCheckinMode"],
                     })
                   }
-                  className="rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-slate-200"
+                  className="rounded-lg bg-card border border-border px-3 py-2 text-muted-foreground"
                 >
                   <option value="OFF">Off</option>
                   <option value="HOST_CONFIRM">Host confirms</option>
@@ -927,8 +927,8 @@ export function SettingsClientView({
                   <option value="AUTO_IF_PREREGISTERED">Auto-confirm pre-registered visitors; host confirms walk-ins</option>
                 </select>
               </label>
-              <label className="flex flex-col gap-2 p-3 rounded-xl bg-slate-950 border border-slate-800">
-                <span className="font-semibold text-white">Escalate to reception after (minutes)</span>
+              <label className="flex flex-col gap-2 p-3 rounded-xl bg-card border border-border">
+                <span className="font-semibold text-foreground">Escalate to reception after (minutes)</span>
                 <input
                   type="number"
                   min={1}
@@ -940,87 +940,87 @@ export function SettingsClientView({
                       selfCheckinEscalationMinutes: Math.min(60, Math.max(1, Number(e.target.value) || 5)),
                     })
                   }
-                  className="rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-slate-200"
+                  className="rounded-lg bg-card border border-border px-3 py-2 text-muted-foreground"
                 />
               </label>
             </div>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[11px] text-muted-foreground">
               A rotating desk QR is required. Self check-in is disabled unless an active desk point is configured.
             </p>
           </div>
 
           {/* Section B: Verification & NDA */}
-          <div className="space-y-3 pt-2 border-t border-slate-800">
-            <h4 className="text-xs font-bold text-cyan-400 uppercase tracking-wider">
+          <div className="space-y-3 pt-2 border-t border-border">
+            <h4 className="text-xs font-bold text-info uppercase tracking-wider">
               Verification & NDA Policies
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <label className="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer">
+              <label className="flex items-center justify-between p-3 rounded-xl bg-card border border-border cursor-pointer">
                 <div>
-                  <span className="font-semibold text-white block">Require Live Photo Verification</span>
-                  <span className="text-[11px] text-slate-400">Capture webcam snapshot before printing badge.</span>
+                  <span className="font-semibold text-foreground block">Require Live Photo Verification</span>
+                  <span className="text-[11px] text-muted-foreground">Capture webcam snapshot before printing badge.</span>
                 </div>
                 <input
                   type="checkbox"
                   checked={policyData.requirePhoto}
                   onChange={(e) => setPolicyData({ ...policyData, requirePhoto: e.target.checked })}
-                  className="w-4 h-4 rounded text-indigo-600"
+                  className="w-4 h-4 rounded text-primary"
                 />
               </label>
 
-              <label className="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer">
+              <label className="flex items-center justify-between p-3 rounded-xl bg-card border border-border cursor-pointer">
                 <div>
-                  <span className="font-semibold text-white block">Require Government ID Proof</span>
-                  <span className="text-[11px] text-slate-400">Requires Aadhaar / Passport / License selection.</span>
+                  <span className="font-semibold text-foreground block">Require Government ID Proof</span>
+                  <span className="text-[11px] text-muted-foreground">Requires Aadhaar / Passport / License selection.</span>
                 </div>
                 <input
                   type="checkbox"
                   checked={policyData.requireIdProof}
                   onChange={(e) => setPolicyData({ ...policyData, requireIdProof: e.target.checked })}
-                  className="w-4 h-4 rounded text-indigo-600"
+                  className="w-4 h-4 rounded text-primary"
                 />
               </label>
 
-              <label className="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer">
+              <label className="flex items-center justify-between p-3 rounded-xl bg-card border border-border cursor-pointer">
                 <div>
-                  <span className="font-semibold text-white block">Require Digital NDA Signature</span>
-                  <span className="text-[11px] text-slate-400">Requires e-signature on touchscreen or canvas.</span>
+                  <span className="font-semibold text-foreground block">Require Digital NDA Signature</span>
+                  <span className="text-[11px] text-muted-foreground">Requires e-signature on touchscreen or canvas.</span>
                 </div>
                 <input
                   type="checkbox"
                   checked={policyData.requireNda}
                   onChange={(e) => setPolicyData({ ...policyData, requireNda: e.target.checked })}
-                  className="w-4 h-4 rounded text-indigo-600"
+                  className="w-4 h-4 rounded text-primary"
                 />
               </label>
 
-              <label className="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer">
+              <label className="flex items-center justify-between p-3 rounded-xl bg-card border border-border cursor-pointer">
                 <div>
-                  <span className="font-semibold text-white block">Allow NDA Multi-Visit Reuse</span>
-                  <span className="text-[11px] text-slate-400">Skips re-signing for returning visitors within validity period.</span>
+                  <span className="font-semibold text-foreground block">Allow NDA Multi-Visit Reuse</span>
+                  <span className="text-[11px] text-muted-foreground">Skips re-signing for returning visitors within validity period.</span>
                 </div>
                 <input
                   type="checkbox"
                   checked={policyData.ndaReuseEnabled}
                   onChange={(e) => setPolicyData({ ...policyData, ndaReuseEnabled: e.target.checked })}
-                  className="w-4 h-4 rounded text-indigo-600"
+                  className="w-4 h-4 rounded text-primary"
                 />
               </label>
             </div>
           </div>
 
           {/* Section C: Numeric Bounds */}
-          <div className="space-y-3 pt-2 border-t border-slate-800">
-            <h4 className="text-xs font-bold text-cyan-400 uppercase tracking-wider">
+          <div className="space-y-3 pt-2 border-t border-border">
+            <h4 className="text-xs font-bold text-info uppercase tracking-wider">
               Admission Limits & Booking Bounds
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
               <div>
-                <label className="text-slate-400 block mb-1 font-medium">Allow Unscheduled Walk-Ins</label>
+                <label className="text-muted-foreground block mb-1 font-medium">Allow Unscheduled Walk-Ins</label>
                 <select
                   value={policyData.allowWalkIn ? "true" : "false"}
                   onChange={(e) => setPolicyData({ ...policyData, allowWalkIn: e.target.value === "true" })}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 bg-card border border-border rounded-xl text-foreground focus:outline-none focus:border-primary/30"
                 >
                   <option value="true">Enabled (Walk-in permitted)</option>
                   <option value="false">Disabled (Pre-booked only)</option>
@@ -1028,7 +1028,7 @@ export function SettingsClientView({
               </div>
 
               <div>
-                <label className="text-slate-400 block mb-1 font-medium">Advance Booking (Days)</label>
+                <label className="text-muted-foreground block mb-1 font-medium">Advance Booking (Days)</label>
                 <input
                   type="number"
                   min={1}
@@ -1037,12 +1037,12 @@ export function SettingsClientView({
                   onChange={(e) =>
                     setPolicyData({ ...policyData, advanceBookingDays: parseInt(e.target.value) || 30 })
                   }
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 bg-card border border-border rounded-xl text-foreground focus:outline-none focus:border-primary/30"
                 />
               </div>
 
               <div>
-                <label className="text-slate-400 block mb-1 font-medium">Max Visit Duration (Hours)</label>
+                <label className="text-muted-foreground block mb-1 font-medium">Max Visit Duration (Hours)</label>
                 <input
                   type="number"
                   min={1}
@@ -1051,12 +1051,12 @@ export function SettingsClientView({
                   onChange={(e) =>
                     setPolicyData({ ...policyData, maxVisitDurationHours: parseInt(e.target.value) || 8 })
                   }
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 bg-card border border-border rounded-xl text-foreground focus:outline-none focus:border-primary/30"
                 />
               </div>
 
               <div>
-                <label className="text-slate-400 block mb-1 font-medium">NDA Validity (Days)</label>
+                <label className="text-muted-foreground block mb-1 font-medium">NDA Validity (Days)</label>
                 <input
                   type="number"
                   min={1}
@@ -1065,7 +1065,7 @@ export function SettingsClientView({
                   onChange={(e) =>
                     setPolicyData({ ...policyData, ndaValidityDays: parseInt(e.target.value) || 365 })
                   }
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 bg-card border border-border rounded-xl text-foreground focus:outline-none focus:border-primary/30"
                 />
               </div>
             </div>
@@ -1075,14 +1075,14 @@ export function SettingsClientView({
 
       {/* TAB 4: Approval Rules */}
       {activeTab === "APPROVALS" && (
-        <div className="glass-card rounded-2xl border border-indigo-950/70 p-6 space-y-6">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div className="glass-card rounded-2xl border border-primary/30 p-6 space-y-6">
+          <div className="flex items-center justify-between border-b border-border pb-4">
             <div>
-              <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-indigo-400" />
+              <h3 className="text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-primary" />
                 Invitation Approval & Operating Hours Rules
               </h3>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 Configure auto-approval, timeout escalation, and operating hours policy enforcement.
               </p>
             </div>
@@ -1090,19 +1090,19 @@ export function SettingsClientView({
               type="button"
               onClick={() => handleSavePolicies("Approval rules")}
               disabled={savingPolicy}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all shadow-glow-sm disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary hover:bg-primary text-primary-foreground text-xs font-bold transition-all shadow-glow-sm disabled:opacity-50"
             >
               {savingPolicy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
               Save Rules
             </button>
           </div>
 
-          <section aria-labelledby="walkin-approval-heading" className="space-y-3 border-b border-slate-800 pb-5">
+          <section aria-labelledby="walkin-approval-heading" className="space-y-3 border-b border-border pb-5">
             <div>
-              <h4 id="walkin-approval-heading" className="text-xs font-bold uppercase tracking-wider text-cyan-400">
+              <h4 id="walkin-approval-heading" className="text-xs font-bold uppercase tracking-wider text-info">
                 Walk-in approval
               </h4>
-              <p className="mt-1 text-[11px] text-slate-400">
+              <p className="mt-1 text-[11px] text-muted-foreground">
                 Choose whether reception waits for the host or can complete check-in immediately.
               </p>
             </div>
@@ -1125,7 +1125,7 @@ export function SettingsClientView({
                   description: "Require host approval unless authorized staff record a reason.",
                 },
               ] as const).map((option) => (
-                <label key={option.value} className="flex min-h-28 cursor-pointer gap-3 rounded-xl border border-slate-800 bg-slate-950 p-4 hover:border-indigo-700">
+                <label key={option.value} className="flex min-h-28 cursor-pointer gap-3 rounded-xl border border-border bg-card p-4 hover:border-primary/30">
                   <input
                     type="radio"
                     name="walkinApprovalMode"
@@ -1135,14 +1135,14 @@ export function SettingsClientView({
                     className="mt-0.5 h-4 w-4 shrink-0 accent-indigo-500"
                   />
                   <span>
-                    <span className="block text-xs font-semibold text-white">{option.title}</span>
-                    <span className="mt-1 block text-[11px] leading-relaxed text-slate-400">{option.description}</span>
+                    <span className="block text-xs font-semibold text-foreground">{option.title}</span>
+                    <span className="mt-1 block text-[11px] leading-relaxed text-muted-foreground">{option.description}</span>
                   </span>
                 </label>
               ))}
             </fieldset>
             <div className="max-w-xs">
-              <label htmlFor="walkin-escalation-minutes" className="mb-1 block text-xs font-medium text-slate-300">
+              <label htmlFor="walkin-escalation-minutes" className="mb-1 block text-xs font-medium text-muted-foreground">
                 Escalate pending approvals after (minutes)
               </label>
               <input
@@ -1157,16 +1157,16 @@ export function SettingsClientView({
                     walkinApprovalEscalationMinutes: Math.min(1440, Math.max(1, Number(event.target.value) || 10)),
                   })
                 }
-                className="min-h-11 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                className="min-h-11 w-full rounded-lg border border-border bg-card px-3 text-sm text-foreground focus:border-primary/30 focus:outline-none"
               />
             </div>
           </section>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-            <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between">
+            <div className="p-4 rounded-xl bg-card border border-border flex items-center justify-between">
               <div>
-                <span className="font-semibold text-white block">Auto-Approval Enabled</span>
-                <span className="text-[11px] text-slate-400">
+                <span className="font-semibold text-foreground block">Auto-Approval Enabled</span>
+                <span className="text-[11px] text-muted-foreground">
                   Automatically approve invitations without requiring manual host confirmation.
                 </span>
               </div>
@@ -1174,14 +1174,14 @@ export function SettingsClientView({
                 type="checkbox"
                 checked={policyData.autoApprovalEnabled}
                 onChange={(e) => setPolicyData({ ...policyData, autoApprovalEnabled: e.target.checked })}
-                className="w-4 h-4 rounded text-indigo-600"
+                className="w-4 h-4 rounded text-primary"
               />
             </div>
 
-            <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between">
+            <div className="p-4 rounded-xl bg-card border border-border flex items-center justify-between">
               <div>
-                <span className="font-semibold text-white block">Escalate to Admin on Timeout</span>
-                <span className="text-[11px] text-slate-400">
+                <span className="font-semibold text-foreground block">Escalate to Admin on Timeout</span>
+                <span className="text-[11px] text-muted-foreground">
                   Route pending approval to reception/admin when host does not respond in time.
                 </span>
               </div>
@@ -1191,12 +1191,12 @@ export function SettingsClientView({
                 onChange={(e) =>
                   setPolicyData({ ...policyData, escalateToAdminOnTimeout: e.target.checked })
                 }
-                className="w-4 h-4 rounded text-indigo-600"
+                className="w-4 h-4 rounded text-primary"
               />
             </div>
 
             <div>
-              <label className="text-slate-400 block mb-1 font-medium">Approval Timeout (Minutes)</label>
+              <label className="text-muted-foreground block mb-1 font-medium">Approval Timeout (Minutes)</label>
               <input
                 type="number"
                 min={5}
@@ -1205,12 +1205,12 @@ export function SettingsClientView({
                 onChange={(e) =>
                   setPolicyData({ ...policyData, approvalTimeoutMinutes: parseInt(e.target.value) || 60 })
                 }
-                className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500"
+                className="w-full px-3 py-2 bg-card border border-border rounded-xl text-foreground focus:outline-none focus:border-primary/30"
               />
             </div>
 
             <div>
-              <label className="text-slate-400 block mb-1 font-medium">Working Hours Enforcement Mode</label>
+              <label className="text-muted-foreground block mb-1 font-medium">Working Hours Enforcement Mode</label>
               <select
                 value={policyData.workingHoursEnforcement}
                 onChange={(e) =>
@@ -1219,7 +1219,7 @@ export function SettingsClientView({
                     workingHoursEnforcement: e.target.value as "ALLOW" | "WARN" | "BLOCK",
                   })
                 }
-                className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500"
+                className="w-full px-3 py-2 bg-card border border-border rounded-xl text-foreground focus:outline-none focus:border-primary/30"
               >
                 <option value="ALLOW">ALLOW (No check / Permit anytime)</option>
                 <option value="WARN">WARN (Allow but log warning alert)</option>
@@ -1228,7 +1228,7 @@ export function SettingsClientView({
             </div>
 
             <div>
-              <label className="text-slate-400 block mb-1 font-medium">Parking Overstay Grace (Minutes)</label>
+              <label className="text-muted-foreground block mb-1 font-medium">Parking Overstay Grace (Minutes)</label>
               <input
                 type="number"
                 min={0}
@@ -1237,12 +1237,12 @@ export function SettingsClientView({
                 onChange={(e) =>
                   setPolicyData({ ...policyData, parkingOverstayGraceMinutes: parseInt(e.target.value) || 0 })
                 }
-                className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500"
+                className="w-full px-3 py-2 bg-card border border-border rounded-xl text-foreground focus:outline-none focus:border-primary/30"
               />
             </div>
 
             <div>
-              <label className="text-slate-400 block mb-1 font-medium">Unarrived Parking Reservation Grace (Minutes)</label>
+              <label className="text-muted-foreground block mb-1 font-medium">Unarrived Parking Reservation Grace (Minutes)</label>
               <input
                 type="number"
                 min={1}
@@ -1251,18 +1251,18 @@ export function SettingsClientView({
                 onChange={(e) =>
                   setPolicyData({ ...policyData, parkingNoShowGraceMinutes: parseInt(e.target.value) || 30 })
                 }
-                className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500"
+                className="w-full px-3 py-2 bg-card border border-border rounded-xl text-foreground focus:outline-none focus:border-primary/30"
               />
             </div>
 
             <div>
-              <label className="text-slate-400 block mb-1 font-medium">Blacklisted Vehicle Enforcement</label>
+              <label className="text-muted-foreground block mb-1 font-medium">Blacklisted Vehicle Enforcement</label>
               <select
                 value={policyData.parkingBlacklistEnforcement}
                 onChange={(e) =>
                   setPolicyData({ ...policyData, parkingBlacklistEnforcement: e.target.value as "WARN" | "BLOCK" })
                 }
-                className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500"
+                className="w-full px-3 py-2 bg-card border border-border rounded-xl text-foreground focus:outline-none focus:border-primary/30"
               >
                 <option value="BLOCK">BLOCK check-in and parking</option>
                 <option value="WARN">WARN and allow with security alert</option>
@@ -1270,13 +1270,13 @@ export function SettingsClientView({
             </div>
           </div>
 
-          <div className="pt-2 border-t border-slate-800">
-            <span className="text-xs font-semibold text-slate-300 block mb-2">Operating Hours Schedule</span>
+          <div className="pt-2 border-t border-border">
+            <span className="text-xs font-semibold text-muted-foreground block mb-2">Operating Hours Schedule</span>
             <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2 text-[11px]">
               {Object.entries(policyData.workingHours).map(([day, sched]) => (
-                <div key={day} className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-center">
-                  <span className="uppercase font-bold text-indigo-400 block">{day.slice(0, 3)}</span>
-                  <span className={`text-[10px] ${sched.isOpen ? "text-emerald-400" : "text-slate-500"}`}>
+                <div key={day} className="p-2.5 rounded-xl bg-card border border-border text-center">
+                  <span className="uppercase font-bold text-primary block">{day.slice(0, 3)}</span>
+                  <span className={`text-[10px] ${sched.isOpen ? "text-success" : "text-muted-foreground"}`}>
                     {sched.isOpen ? `${sched.openTime} - ${sched.closeTime}` : "Closed"}
                   </span>
                 </div>
@@ -1289,14 +1289,14 @@ export function SettingsClientView({
       {/* TAB 5: Security & Session */}
       {activeTab === "SECURITY" && (
         <div className="space-y-6">
-          <div className="glass-card rounded-2xl border border-indigo-950/70 p-6 space-y-6">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+          <div className="glass-card rounded-2xl border border-primary/30 p-6 space-y-6">
+            <div className="flex items-center justify-between border-b border-border pb-4">
               <div>
-                <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                  <Lock className="w-4 h-4 text-indigo-400" />
+                <h3 className="text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
+                  <Lock className="w-4 h-4 text-primary" />
                   Security Protocols & Password Policy
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   Configure session idle timeout, brute-force lockout, and password complexity.
                 </p>
               </div>
@@ -1304,7 +1304,7 @@ export function SettingsClientView({
                 type="button"
                 onClick={() => handleSavePolicies("Security policy")}
                 disabled={savingPolicy}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all shadow-glow-sm disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary hover:bg-primary text-primary-foreground text-xs font-bold transition-all shadow-glow-sm disabled:opacity-50"
               >
                 {savingPolicy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
                 Save Security
@@ -1313,7 +1313,7 @@ export function SettingsClientView({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-xs">
               <div>
-                <label className="text-slate-400 block mb-1 font-medium">Session Idle Timeout (Minutes)</label>
+                <label className="text-muted-foreground block mb-1 font-medium">Session Idle Timeout (Minutes)</label>
                 <input
                   type="number"
                   min={0}
@@ -1322,13 +1322,13 @@ export function SettingsClientView({
                   onChange={(e) =>
                     setPolicyData({ ...policyData, sessionIdleTimeoutMinutes: parseInt(e.target.value) || 30 })
                   }
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 bg-card border border-border rounded-xl text-foreground focus:outline-none focus:border-primary/30"
                 />
-                <span className="text-[10px] text-slate-500 mt-1 block">0 disables idle expiration.</span>
+                <span className="text-[10px] text-muted-foreground mt-1 block">0 disables idle expiration.</span>
               </div>
 
               <div>
-                <label className="text-slate-400 block mb-1 font-medium">Absolute Session Lifetime (Hours)</label>
+                <label className="text-muted-foreground block mb-1 font-medium">Absolute Session Lifetime (Hours)</label>
                 <input
                   type="number"
                   min={1}
@@ -1337,12 +1337,12 @@ export function SettingsClientView({
                   onChange={(e) =>
                     setPolicyData({ ...policyData, sessionAbsoluteLifetimeHours: parseInt(e.target.value) || 24 })
                   }
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 bg-card border border-border rounded-xl text-foreground focus:outline-none focus:border-primary/30"
                 />
               </div>
 
               <div>
-                <label className="text-slate-400 block mb-1 font-medium">Max Login Attempts (Brute Force)</label>
+                <label className="text-muted-foreground block mb-1 font-medium">Max Login Attempts (Brute Force)</label>
                 <input
                   type="number"
                   min={3}
@@ -1351,12 +1351,12 @@ export function SettingsClientView({
                   onChange={(e) =>
                     setPolicyData({ ...policyData, maxLoginAttempts: parseInt(e.target.value) || 5 })
                   }
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 bg-card border border-border rounded-xl text-foreground focus:outline-none focus:border-primary/30"
                 />
               </div>
 
               <div>
-                <label className="text-slate-400 block mb-1 font-medium">Minimum Password Length</label>
+                <label className="text-muted-foreground block mb-1 font-medium">Minimum Password Length</label>
                 <input
                   type="number"
                   min={8}
@@ -1365,12 +1365,12 @@ export function SettingsClientView({
                   onChange={(e) =>
                     setPolicyData({ ...policyData, passwordMinLength: parseInt(e.target.value) || 10 })
                   }
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 bg-card border border-border rounded-xl text-foreground focus:outline-none focus:border-primary/30"
                 />
               </div>
 
               <div>
-                <label className="text-slate-400 block mb-1 font-medium">Password History Count</label>
+                <label className="text-muted-foreground block mb-1 font-medium">Password History Count</label>
                 <input
                   type="number"
                   min={0}
@@ -1379,15 +1379,15 @@ export function SettingsClientView({
                   onChange={(e) =>
                     setPolicyData({ ...policyData, passwordHistoryCount: parseInt(e.target.value) || 5 })
                   }
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 bg-card border border-border rounded-xl text-foreground focus:outline-none focus:border-primary/30"
                 />
-                <span className="text-[10px] text-slate-500 mt-1 block">Prevents re-use of last N passwords.</span>
+                <span className="text-[10px] text-muted-foreground mt-1 block">Prevents re-use of last N passwords.</span>
               </div>
 
-              <div className="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <div className="flex items-center justify-between p-3 rounded-xl bg-card border border-border">
                 <div>
-                  <span className="font-semibold text-white block">Require Special Characters</span>
-                  <span className="text-[10px] text-slate-400">At least one symbol (@#$%^&*).</span>
+                  <span className="font-semibold text-foreground block">Require Special Characters</span>
+                  <span className="text-[10px] text-muted-foreground">At least one symbol (@#$%^&*).</span>
                 </div>
                 <input
                   type="checkbox"
@@ -1395,21 +1395,21 @@ export function SettingsClientView({
                   onChange={(e) =>
                     setPolicyData({ ...policyData, passwordRequireSpecial: e.target.checked })
                   }
-                  className="w-4 h-4 rounded text-indigo-600"
+                  className="w-4 h-4 rounded text-primary"
                 />
               </div>
             </div>
           </div>
 
           {/* Active Sessions List */}
-          <div className="glass-card rounded-2xl border border-indigo-950/70 p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+          <div className="glass-card rounded-2xl border border-primary/30 p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-border pb-4">
               <div>
-                <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                  <Laptop className="w-4 h-4 text-indigo-400" />
+                <h3 className="text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
+                  <Laptop className="w-4 h-4 text-primary" />
                   Active Device Sessions ({sessions.length})
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   Inspect currently logged-in devices and revoke sessions remotely.
                 </p>
               </div>
@@ -1418,14 +1418,14 @@ export function SettingsClientView({
                   type="button"
                   onClick={fetchSessions}
                   disabled={loadingSessions}
-                  className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 transition-colors"
+                  className="p-2 rounded-xl bg-card hover:bg-muted text-muted-foreground transition-colors"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${loadingSessions ? "animate-spin" : ""}`} />
                 </button>
                 <button
                   type="button"
                   onClick={triggerLogoutAllDevices}
-                  className="px-3 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-800 text-rose-300 text-xs font-bold transition-colors flex items-center gap-1.5"
+                  className="px-3 py-2 rounded-xl bg-destructive/10 hover:bg-destructive border border-destructive/30 text-destructive text-xs font-bold transition-colors flex items-center gap-1.5"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   Logout All Devices
@@ -1434,30 +1434,30 @@ export function SettingsClientView({
             </div>
 
             {loadingSessions ? (
-              <div className="p-8 text-center text-slate-500 text-xs">Loading active sessions...</div>
+              <div className="p-8 text-center text-muted-foreground text-xs">Loading active sessions...</div>
             ) : sessions.length === 0 ? (
-              <div className="p-6 text-center text-slate-500 text-xs">No active sessions found.</div>
+              <div className="p-6 text-center text-muted-foreground text-xs">No active sessions found.</div>
             ) : (
               <div className="space-y-2">
                 {sessions.map((s) => (
                   <div
                     key={s.id}
-                    className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs"
+                    className="p-3.5 rounded-xl bg-card border border-border flex items-center justify-between text-xs"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-indigo-950 text-indigo-400 flex items-center justify-center">
+                      <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
                         <Laptop className="w-4 h-4" />
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-white">{s.device || "Browser Session"}</span>
+                          <span className="font-semibold text-foreground">{s.device || "Browser Session"}</span>
                           {s.isCurrent && (
-                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-950 text-emerald-400 border border-emerald-800">
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-success/10 text-success border border-success/30">
                               Current Device
                             </span>
                           )}
                         </div>
-                        <span className="text-[11px] text-slate-500">
+                        <span className="text-[11px] text-muted-foreground">
                           IP: {s.ipAddress} • Logged in: {formatDateTime(s.createdAt)}
                         </span>
                       </div>
@@ -1467,7 +1467,7 @@ export function SettingsClientView({
                         type="button"
                         onClick={() => triggerRevokeSession(s.id, s.device)}
                         disabled={revokingId === s.id}
-                        className="px-3 py-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-900 text-[11px] font-semibold transition-colors"
+                        className="px-3 py-1.5 rounded-lg bg-destructive/10 hover:bg-destructive text-destructive border border-destructive/30 text-[11px] font-semibold transition-colors"
                       >
                         {revokingId === s.id ? "Revoking..." : "Revoke"}
                       </button>
@@ -1482,13 +1482,13 @@ export function SettingsClientView({
 
       {/* TAB 6: Integrations */}
       {activeTab === "INTEGRATIONS" && (
-        <div className="glass-card rounded-2xl border border-indigo-950/70 p-6 space-y-6">
-          <div className="border-b border-slate-800 pb-4">
-            <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-              <Webhook className="w-4 h-4 text-indigo-400" />
+        <div className="glass-card rounded-2xl border border-primary/30 p-6 space-y-6">
+          <div className="border-b border-border pb-4">
+            <h3 className="text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
+              <Webhook className="w-4 h-4 text-primary" />
               Enterprise Integrations & Webhooks
             </h3>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5">
               Connect Slack, Microsoft Teams, Google Calendar, and outbound webhooks for real-time dispatch.
             </p>
           </div>
@@ -1501,13 +1501,13 @@ export function SettingsClientView({
 
       {/* TAB 7: Lobby Kiosks */}
       {activeTab === "KIOSKS" && (
-        <div className="glass-card rounded-2xl border border-indigo-950/70 p-6 space-y-6">
-          <div className="border-b border-slate-800 pb-4">
-            <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-              <Tablet className="w-4 h-4 text-indigo-400" />
+        <div className="glass-card rounded-2xl border border-primary/30 p-6 space-y-6">
+          <div className="border-b border-border pb-4">
+            <h3 className="text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
+              <Tablet className="w-4 h-4 text-primary" />
               Lobby Kiosks & Hardware Terminal Management
             </h3>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5">
               Securely pair touchscreen lobby tablets via one-time 8-digit pairing codes with rotating device tokens.
             </p>
           </div>
@@ -1519,14 +1519,14 @@ export function SettingsClientView({
       {activeTab === "PRIVACY" && (
         <div className="space-y-6">
           {/* Section 1: Retention Periods */}
-          <div className="glass-card rounded-2xl border border-indigo-950/70 p-6 space-y-6">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+          <div className="glass-card rounded-2xl border border-primary/30 p-6 space-y-6">
+            <div className="flex items-center justify-between border-b border-border pb-4">
               <div>
-                <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                  <Database className="w-4 h-4 text-indigo-400" />
+                <h3 className="text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
+                  <Database className="w-4 h-4 text-primary" />
                   Data Retention & DPDP Act 2023 Lifecycle
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   Automated background purges and anonymization for biometric photos, ID proofs, and visitor records.
                 </p>
               </div>
@@ -1534,7 +1534,7 @@ export function SettingsClientView({
                 type="button"
                 onClick={() => handleSavePolicies("Data retention policy")}
                 disabled={savingPolicy}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all shadow-glow-sm disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary hover:bg-primary text-primary-foreground text-xs font-bold transition-all shadow-glow-sm disabled:opacity-50"
               >
                 {savingPolicy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
                 Save Retention Limits
@@ -1543,7 +1543,7 @@ export function SettingsClientView({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
               <div>
-                <label className="text-slate-400 block mb-1 font-medium">Visitor Photos Retention (Days)</label>
+                <label className="text-muted-foreground block mb-1 font-medium">Visitor Photos Retention (Days)</label>
                 <input
                   type="number"
                   min={1}
@@ -1552,13 +1552,13 @@ export function SettingsClientView({
                   onChange={(e) =>
                     setPolicyData({ ...policyData, retentionPhotosDays: parseInt(e.target.value) || 90 })
                   }
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 bg-card border border-border rounded-xl text-foreground focus:outline-none focus:border-primary/30"
                 />
-                <span className="text-[10px] text-slate-500 mt-1 block">Default: 90 days.</span>
+                <span className="text-[10px] text-muted-foreground mt-1 block">Default: 90 days.</span>
               </div>
 
               <div>
-                <label className="text-slate-400 block mb-1 font-medium">Digital Signatures Retention (Days)</label>
+                <label className="text-muted-foreground block mb-1 font-medium">Digital Signatures Retention (Days)</label>
                 <input
                   type="number"
                   min={1}
@@ -1567,13 +1567,13 @@ export function SettingsClientView({
                   onChange={(e) =>
                     setPolicyData({ ...policyData, retentionSignaturesDays: parseInt(e.target.value) || 180 })
                   }
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 bg-card border border-border rounded-xl text-foreground focus:outline-none focus:border-primary/30"
                 />
-                <span className="text-[10px] text-slate-500 mt-1 block">Default: 180 days.</span>
+                <span className="text-[10px] text-muted-foreground mt-1 block">Default: 180 days.</span>
               </div>
 
               <div>
-                <label className="text-slate-400 block mb-1 font-medium">ID Proof Documents Retention (Days)</label>
+                <label className="text-muted-foreground block mb-1 font-medium">ID Proof Documents Retention (Days)</label>
                 <input
                   type="number"
                   min={1}
@@ -1582,13 +1582,13 @@ export function SettingsClientView({
                   onChange={(e) =>
                     setPolicyData({ ...policyData, retentionIdProofsDays: parseInt(e.target.value) || 90 })
                   }
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 bg-card border border-border rounded-xl text-foreground focus:outline-none focus:border-primary/30"
                 />
-                <span className="text-[10px] text-slate-500 mt-1 block">Default: 90 days.</span>
+                <span className="text-[10px] text-muted-foreground mt-1 block">Default: 90 days.</span>
               </div>
 
               <div>
-                <label className="text-slate-400 block mb-1 font-medium">Visitor Record Anonymization (Days)</label>
+                <label className="text-muted-foreground block mb-1 font-medium">Visitor Record Anonymization (Days)</label>
                 <input
                   type="number"
                   min={30}
@@ -1600,21 +1600,21 @@ export function SettingsClientView({
                       retentionVisitorRecordsDays: parseInt(e.target.value) || 365,
                     })
                   }
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 bg-card border border-border rounded-xl text-foreground focus:outline-none focus:border-primary/30"
                 />
-                <span className="text-[10px] text-slate-500 mt-1 block">Preserves aggregate check-in stats.</span>
+                <span className="text-[10px] text-muted-foreground mt-1 block">Preserves aggregate check-in stats.</span>
               </div>
             </div>
           </div>
 
           {/* Section 2: Data Principal Tools (DPDP Act 2023 DSAR) */}
-          <div className="glass-card rounded-2xl border border-indigo-950/70 p-6 space-y-6">
-            <div className="border-b border-slate-800 pb-4">
-              <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                <Shield className="w-4 h-4 text-cyan-400" />
+          <div className="glass-card rounded-2xl border border-primary/30 p-6 space-y-6">
+            <div className="border-b border-border pb-4">
+              <h3 className="text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
+                <Shield className="w-4 h-4 text-info" />
                 Data Principal Rights & Subject Access Tools (DSAR)
               </h3>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 Look up a visitor by phone or email to export their complete data file (JSON or PDF) or execute right-to-be-forgotten erasure.
               </p>
             </div>
@@ -1625,12 +1625,12 @@ export function SettingsClientView({
                 placeholder="Search visitor by phone (+91...) or email..."
                 value={lookupQuery}
                 onChange={(e) => setLookupQuery(e.target.value)}
-                className="flex-1 px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-indigo-500"
+                className="flex-1 px-3.5 py-2.5 bg-card border border-border rounded-xl text-xs text-foreground focus:outline-none focus:border-primary/30"
               />
               <button
                 type="submit"
                 disabled={lookupLoading || !lookupQuery.trim()}
-                className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 disabled:opacity-50"
+                className="px-4 py-2.5 bg-primary hover:bg-primary text-primary-foreground rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 disabled:opacity-50"
               >
                 {lookupLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
                 Lookup Subject
@@ -1638,24 +1638,24 @@ export function SettingsClientView({
             </form>
 
             {lookupError && (
-              <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs">
+              <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-xs">
                 {lookupError}
               </div>
             )}
 
             {foundVisitor && (
-              <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-4 text-xs">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-900 pb-3">
+              <div className="p-4 rounded-xl bg-card border border-border space-y-4 text-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-3">
                   <div>
-                    <h4 className="text-sm font-bold text-white">{foundVisitor.name}</h4>
-                    <span className="text-[11px] text-slate-400">
+                    <h4 className="text-sm font-bold text-foreground">{foundVisitor.name}</h4>
+                    <span className="text-[11px] text-muted-foreground">
                       {foundVisitor.phone} {foundVisitor.email ? `• ${foundVisitor.email}` : ""} • {foundVisitor.company || "No company"}
                     </span>
                   </div>
-                  <div className="text-[11px] text-slate-400 sm:text-right">
+                  <div className="text-[11px] text-muted-foreground sm:text-right">
                     <span>Total Visits: {foundVisitor.totalVisits}</span>
                     {foundVisitor.lastVisitAt && (
-                      <span className="block text-slate-500">
+                      <span className="block text-muted-foreground">
                         Last entry: {formatDateTime(foundVisitor.lastVisitAt)}
                       </span>
                     )}
@@ -1666,18 +1666,18 @@ export function SettingsClientView({
                   <a
                     href={`/api/privacy/export?visitorId=${foundVisitor.id}&format=json`}
                     download
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-card hover:bg-muted border border-border text-muted-foreground text-xs font-semibold transition-colors"
                   >
-                    <Download className="w-3.5 h-3.5 text-cyan-400" />
+                    <Download className="w-3.5 h-3.5 text-info" />
                     Export Subject Data (JSON)
                   </a>
 
                   <a
                     href={`/api/privacy/export?visitorId=${foundVisitor.id}&format=pdf`}
                     download
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-card hover:bg-muted border border-border text-muted-foreground text-xs font-semibold transition-colors"
                   >
-                    <FileText className="w-3.5 h-3.5 text-indigo-400" />
+                    <FileText className="w-3.5 h-3.5 text-primary" />
                     Export Subject Report (PDF)
                   </a>
 
@@ -1685,7 +1685,7 @@ export function SettingsClientView({
                     type="button"
                     onClick={() => triggerEraseVisitor(foundVisitor.id, foundVisitor.name)}
                     disabled={erasing}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-800 text-rose-300 text-xs font-bold transition-colors ml-auto"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-destructive/10 hover:bg-destructive border border-destructive/30 text-destructive text-xs font-bold transition-colors ml-auto"
                   >
                     {erasing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserX className="w-3.5 h-3.5" />}
                     Erase Subject PII
@@ -1696,14 +1696,14 @@ export function SettingsClientView({
           </div>
 
           {/* Section 3: Consent Audit Records */}
-          <div className="glass-card rounded-2xl border border-indigo-950/70 p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+          <div className="glass-card rounded-2xl border border-primary/30 p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-border pb-4">
               <div>
-                <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <h3 className="text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-success" />
                   Consent Audit Log (DPDP Act 2023)
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   Immutable record of visitor consent captured at kiosk and invitation check-in.
                 </p>
               </div>
@@ -1711,32 +1711,32 @@ export function SettingsClientView({
                 type="button"
                 onClick={fetchConsents}
                 disabled={loadingConsents}
-                className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 transition-colors"
+                className="p-2 rounded-xl bg-card hover:bg-muted text-muted-foreground transition-colors"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${loadingConsents ? "animate-spin" : ""}`} />
               </button>
             </div>
 
             {loadingConsents ? (
-              <div className="p-8 text-center text-slate-500 text-xs">Loading consent entries...</div>
+              <div className="p-8 text-center text-muted-foreground text-xs">Loading consent entries...</div>
             ) : consents.length === 0 ? (
-              <div className="p-6 text-center text-slate-500 text-xs">No consent logs recorded yet.</div>
+              <div className="p-6 text-center text-muted-foreground text-xs">No consent logs recorded yet.</div>
             ) : (
               <div className="space-y-2">
                 {consents.map((c) => (
                   <div
                     key={c.id}
-                    className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs"
+                    className="p-3 rounded-xl bg-card border border-border flex items-center justify-between text-xs"
                   >
                     <div>
-                      <span className="font-semibold text-white">{c.visitorName}</span>
-                      <span className="text-[11px] text-slate-500 block">
+                      <span className="font-semibold text-foreground">{c.visitorName}</span>
+                      <span className="text-[11px] text-muted-foreground block">
                         {c.visitorPhone || c.visitorEmail || "Direct Check-In"} • Policy {c.version}
                       </span>
                     </div>
                     <div className="text-right">
-                      <span className="text-emerald-400 font-semibold text-[11px] block">Consent Granted</span>
-                      <span className="text-[10px] text-slate-500">{formatDateTime(c.consentedAt)}</span>
+                      <span className="text-success font-semibold text-[11px] block">Consent Granted</span>
+                      <span className="text-[10px] text-muted-foreground">{formatDateTime(c.consentedAt)}</span>
                     </div>
                   </div>
                 ))}
@@ -1748,34 +1748,34 @@ export function SettingsClientView({
 
       {/* TAB 9: Background Jobs & Workers */}
       {activeTab === "WORKERS" && (
-        <div className="glass-card rounded-2xl border border-indigo-950/70 p-6 space-y-6">
-          <div className="border-b border-slate-800 pb-4">
-            <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-              <Cpu className="w-4 h-4 text-indigo-400" />
+        <div className="glass-card rounded-2xl border border-primary/30 p-6 space-y-6">
+          <div className="border-b border-border pb-4">
+            <h3 className="text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
+              <Cpu className="w-4 h-4 text-primary" />
               Automated Background Workers & Cron Jobs
             </h3>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5">
               Execute recurring lifecycle tasks on-demand, including data retention purges and overdue checkouts.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
             {/* Worker 1: Data Retention */}
-            <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-4 flex flex-col justify-between">
+            <div className="p-5 rounded-2xl bg-card border border-border space-y-4 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <span className="font-bold text-white text-sm">Data Retention Purge</span>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-950 text-indigo-400 border border-indigo-800">
+                  <span className="font-bold text-foreground text-sm">Data Retention Purge</span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary border border-primary/30">
                     Cron Daily 02:00
                   </span>
                 </div>
-                <p className="text-slate-400 leading-relaxed text-[11px]">
+                <p className="text-muted-foreground leading-relaxed text-[11px]">
                   Purges biometric photos older than {policyData.retentionPhotosDays} days, signatures older than {policyData.retentionSignaturesDays} days, and anonymizes inactive visitor profiles while preserving analytics.
                 </p>
               </div>
 
               {workerMessages["Data Retention Purge"] && (
-                <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 text-[11px]">
+                <div className="p-2.5 rounded-xl bg-card border border-border text-muted-foreground text-[11px]">
                   {workerMessages["Data Retention Purge"]}
                 </div>
               )}
@@ -1784,7 +1784,7 @@ export function SettingsClientView({
                 type="button"
                 onClick={() => handleRunWorker("Data Retention Purge", "/api/cron/data-retention")}
                 disabled={workerRunning !== null}
-                className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
+                className="w-full py-2.5 rounded-xl bg-primary hover:bg-primary text-primary-foreground font-bold text-xs transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
               >
                 {workerRunning === "Data Retention Purge" ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1796,21 +1796,21 @@ export function SettingsClientView({
             </div>
 
             {/* Worker 2: Auto-Checkout */}
-            <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-4 flex flex-col justify-between">
+            <div className="p-5 rounded-2xl bg-card border border-border space-y-4 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <span className="font-bold text-white text-sm">Overstay Auto-Checkout</span>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-950 text-indigo-400 border border-indigo-800">
+                  <span className="font-bold text-foreground text-sm">Overstay Auto-Checkout</span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary border border-primary/30">
                     Cron Daily 23:00
                   </span>
                 </div>
-                <p className="text-slate-400 leading-relaxed text-[11px]">
+                <p className="text-muted-foreground leading-relaxed text-[11px]">
                   Scans open visits exceeding {policyData.maxVisitDurationHours} hours and marks them as auto-checked-out with departure security logs.
                 </p>
               </div>
 
               {workerMessages["Auto Checkout"] && (
-                <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 text-[11px]">
+                <div className="p-2.5 rounded-xl bg-card border border-border text-muted-foreground text-[11px]">
                   {workerMessages["Auto Checkout"]}
                 </div>
               )}
@@ -1819,7 +1819,7 @@ export function SettingsClientView({
                 type="button"
                 onClick={() => handleRunWorker("Auto Checkout", "/api/cron/auto-checkout")}
                 disabled={workerRunning !== null}
-                className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
+                className="w-full py-2.5 rounded-xl bg-primary hover:bg-primary text-primary-foreground font-bold text-xs transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
               >
                 {workerRunning === "Auto Checkout" ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1831,21 +1831,21 @@ export function SettingsClientView({
             </div>
 
             {/* Worker 3: Daily Activity Report */}
-            <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-4 flex flex-col justify-between">
+            <div className="p-5 rounded-2xl bg-card border border-border space-y-4 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <span className="font-bold text-white text-sm">Daily Activity Digest</span>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-950 text-indigo-400 border border-indigo-800">
+                  <span className="font-bold text-foreground text-sm">Daily Activity Digest</span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary border border-primary/30">
                     Cron Daily 19:30
                   </span>
                 </div>
-                <p className="text-slate-400 leading-relaxed text-[11px]">
+                <p className="text-muted-foreground leading-relaxed text-[11px]">
                   Aggregates total visitors, security flags, approvals, and badge issues, emailing an executive summary report to facility administrators.
                 </p>
               </div>
 
               {workerMessages["Daily Activity Digest"] && (
-                <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 text-[11px]">
+                <div className="p-2.5 rounded-xl bg-card border border-border text-muted-foreground text-[11px]">
                   {workerMessages["Daily Activity Digest"]}
                 </div>
               )}
@@ -1854,7 +1854,7 @@ export function SettingsClientView({
                 type="button"
                 onClick={() => handleRunWorker("Daily Activity Digest", "/api/cron/daily-report")}
                 disabled={workerRunning !== null}
-                className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
+                className="w-full py-2.5 rounded-xl bg-primary hover:bg-primary text-primary-foreground font-bold text-xs transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
               >
                 {workerRunning === "Daily Activity Digest" ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1866,21 +1866,21 @@ export function SettingsClientView({
             </div>
 
             {/* Worker 4: Imminent Reminders */}
-            <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-4 flex flex-col justify-between">
+            <div className="p-5 rounded-2xl bg-card border border-border space-y-4 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <span className="font-bold text-white text-sm">Imminent Visit Reminders</span>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-950 text-indigo-400 border border-indigo-800">
+                  <span className="font-bold text-foreground text-sm">Imminent Visit Reminders</span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary border border-primary/30">
                     Cron Every 15 Min
                   </span>
                 </div>
-                <p className="text-slate-400 leading-relaxed text-[11px]">
+                <p className="text-muted-foreground leading-relaxed text-[11px]">
                   Sends proactive reminders to hosts whose scheduled visitor arrivals are starting within the next 30 minutes.
                 </p>
               </div>
 
               {workerMessages["Imminent Visit Reminders"] && (
-                <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 text-[11px]">
+                <div className="p-2.5 rounded-xl bg-card border border-border text-muted-foreground text-[11px]">
                   {workerMessages["Imminent Visit Reminders"]}
                 </div>
               )}
@@ -1889,7 +1889,7 @@ export function SettingsClientView({
                 type="button"
                 onClick={() => handleRunWorker("Imminent Visit Reminders", "/api/cron/imminent-reminders")}
                 disabled={workerRunning !== null}
-                className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
+                className="w-full py-2.5 rounded-xl bg-primary hover:bg-primary text-primary-foreground font-bold text-xs transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
               >
                 {workerRunning === "Imminent Visit Reminders" ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />

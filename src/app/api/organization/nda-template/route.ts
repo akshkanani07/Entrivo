@@ -5,6 +5,8 @@ import { getOrSeedNdaTemplate } from "@/services/documents/nda.service";
 import { prisma } from "@/lib/db";
 import { requiredString, optionalString } from "@/lib/zod-helpers";
 import { z } from "zod";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { audit } from "@/services/audit/audit.service";
 
 const updateNdaTemplateSchema = z.object({
   title: requiredString("Template title is required"),
@@ -18,20 +20,22 @@ const updateNdaTemplateSchema = z.object({
 
 export async function GET() {
   try {
-    const auth = await requirePermission("documents.read");
+    const auth = await requirePermission("org.manage");
     if (auth.response) return auth.response;
 
     const org = requireOrg(auth.user);
     if (org.response) return org.response;
     const organizationId = org.organizationId;
+    const limit = checkRateLimit(`org-nda-update:${auth.user.id}`, { maxRequests: 30, windowMs: 60_000 });
+    if (!limit.allowed) return NextResponse.json({ success: false, error: "Too many NDA template updates." }, { status: 429 });
 
     const template = await getOrSeedNdaTemplate(organizationId);
 
     return NextResponse.json({ success: true, data: template });
-  } catch (error: any) {
-    console.error("NDA template GET error:", error);
+  } catch (error: unknown) {
+    console.error("NDA template GET failed:", error instanceof Error ? error.name : "UnknownError");
     return NextResponse.json(
-      { success: false, error: error.message || "Failed to load NDA template" },
+      { success: false, error: "Failed to load NDA template" },
       { status: 500 }
     );
   }
@@ -39,7 +43,7 @@ export async function GET() {
 
 export async function PUT(request: Request) {
   try {
-    const auth = await requirePermission("settings.manage");
+    const auth = await requirePermission("org.manage");
     if (auth.response) return auth.response;
 
     const org = requireOrg(auth.user);
@@ -78,15 +82,14 @@ export async function PUT(request: Request) {
     });
 
     // Audit Log
-    await prisma.auditLog.create({
-      data: {
-        organizationId,
-        userId: auth.user.id,
-        action: "NDA_TEMPLATE_UPDATE",
-        entity: "NDA_TEMPLATE",
-        entityId: updated.id,
-        details: `Updated NDA Template to version ${updated.version} (${updated.title}) with ${updated.validityDays} validity days.`,
-      },
+    await audit({
+      organizationId,
+      userId: auth.user.id,
+      action: "NDA_TEMPLATE_UPDATE",
+      entity: "NDA_TEMPLATE",
+      entityId: updated.id,
+      before: { title: current.title, content: current.content, version: current.version, validityDays: current.validityDays },
+      after: { title: updated.title, content: updated.content, version: updated.version, validityDays: updated.validityDays },
     });
 
     return NextResponse.json({
@@ -94,10 +97,10 @@ export async function PUT(request: Request) {
       data: updated,
       message: `NDA Template updated to v${updated.version} successfully.`,
     });
-  } catch (error: any) {
-    console.error("NDA template PUT error:", error);
+  } catch (error: unknown) {
+    console.error("NDA template PUT failed:", error instanceof Error ? error.name : "UnknownError");
     return NextResponse.json(
-      { success: false, error: error.message || "Failed to update NDA template" },
+      { success: false, error: "Failed to update NDA template" },
       { status: 500 }
     );
   }

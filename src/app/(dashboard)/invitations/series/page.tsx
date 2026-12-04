@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function InvitationSeriesPage() {
   const user = await requirePagePermission("invitations.series.manage");
   if (!user.organizationId) {
-    return <p className="p-8 text-slate-400">Organization context is required.</p>;
+    return <p className="p-8 text-muted-foreground">Organization context is required.</p>;
   }
   const organizationId = user.organizationId;
   const [{ timezone }, employees, visitors, series] = await Promise.all([
@@ -36,9 +36,9 @@ export default async function InvitationSeriesPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-5 p-4 sm:p-8">
       <div>
-        <Link href="/invitations" className="text-sm text-indigo-300 hover:text-indigo-200">← Invitations</Link>
-        <h1 className="mt-2 text-2xl font-extrabold text-white">Recurring visits</h1>
-        <p className="mt-1 text-sm text-slate-400">Schedule repeat visits for regular vendors. Times use {timezone}.</p>
+        <Link href="/invitations" className="text-sm text-primary hover:text-primary">← Invitations</Link>
+        <h1 className="mt-2 text-2xl font-extrabold text-foreground">Recurring visits</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Schedule repeat visits for regular vendors. Times use {timezone}.</p>
       </div>
       <InvitationSeriesManager
         initialSeries={series.map((item) => ({

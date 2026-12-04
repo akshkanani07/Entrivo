@@ -125,13 +125,13 @@ export function DeliveryManagementClient({
     <div className="space-y-6 p-4 md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">{canReadAll ? "Deliveries" : "My deliveries"}</h1>
-          <p className="text-sm text-slate-500">Courier reception and pickup management</p>
+          <h1 className="text-2xl font-bold text-muted-foreground">{canReadAll ? "Deliveries" : "My deliveries"}</h1>
+          <p className="text-sm text-muted-foreground">Courier reception and pickup management</p>
         </div>
         {canExport && (
           <button
             type="button"
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold"
+            className="rounded-lg border border-border px-3 py-2 text-sm font-semibold"
             onClick={() => window.location.assign("/api/deliveries/export")}
           >
             Export CSV
@@ -140,9 +140,9 @@ export function DeliveryManagementClient({
       </div>
 
       {canLog && (
-        <section className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 lg:grid-cols-2">
+        <section className="grid gap-4 rounded-2xl border border-border bg-white p-5 lg:grid-cols-2">
           <div className="space-y-3">
-            <h2 className="font-bold text-slate-900">Receive package</h2>
+            <h2 className="font-bold text-muted-foreground">Receive package</h2>
             <select className="w-full rounded-lg border p-2 text-sm" value={recipientEmployeeId} onChange={(e) => setRecipientEmployeeId(e.target.value)}>
               <option value="">Select recipient</option>
               {employees.map((employee) => <option key={employee.id} value={employee.id}>{employee.name} - {employee.email}</option>)}
@@ -154,13 +154,13 @@ export function DeliveryManagementClient({
               <input className="rounded-lg border p-2 text-sm" type="number" min="1" value={packageCount} onChange={(e) => setPackageCount(e.target.value)} />
               <input className="rounded-lg border p-2 text-sm" placeholder="Storage location" value={storageLocation} onChange={(e) => setStorageLocation(e.target.value)} />
             </div>
-            <button className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white" type="button" onClick={receiveDelivery}>Receive & notify</button>
+            <button className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground" type="button" onClick={receiveDelivery}>Receive & notify</button>
           </div>
           <CameraCapture onCapture={setPhotoDataUrl} onClear={() => setPhotoDataUrl(null)} autoStart={false} />
         </section>
       )}
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-4">
+      <section className="rounded-2xl border border-border bg-white p-4">
         <div className="mb-4 flex flex-wrap gap-3">
           <select className="rounded-lg border p-2 text-sm" value={status} onChange={(e) => setStatus(e.target.value)}>
             {["ALL", "RECEIVED", "NOTIFIED", "COLLECTED", "RETURNED", "UNCLAIMED"].map((item) => <option key={item}>{item}</option>)}
@@ -168,10 +168,10 @@ export function DeliveryManagementClient({
           <input className="rounded-lg border p-2 text-sm" placeholder="Filter courier" value={courierFilter} onChange={(e) => setCourierFilter(e.target.value)} />
           {canLog && <input className="rounded-lg border p-2 text-sm" placeholder="Pickup code" value={pickupCode} onChange={(e) => setPickupCode(e.target.value)} />}
         </div>
-        {loading ? <p className="text-sm text-slate-500">Loading...</p> : (
+        {loading ? <p className="text-sm text-muted-foreground">Loading...</p> : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead><tr className="border-b text-slate-500"><th className="p-2">Recipient</th><th>Courier</th><th>AWB</th><th>Location</th><th>Status</th><th>Received</th><th /></tr></thead>
+              <thead><tr className="border-b text-muted-foreground"><th className="p-2">Recipient</th><th>Courier</th><th>AWB</th><th>Location</th><th>Status</th><th>Received</th><th /></tr></thead>
               <tbody>
                 {deliveries.map((delivery) => (
                   <tr key={delivery.id} className="border-b">

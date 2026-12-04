@@ -2,8 +2,33 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { Bell, Check, ExternalLink, Loader2, Mail, ShieldAlert, UserCheck, CheckCircle2 } from "lucide-react";
+import { Bell, Check, ExternalLink, CheckCircle2 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { z } from "zod";
+import { useLocale, useTranslations } from "next-intl";
+import { IconButton, Button } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
+import { Card } from "@/components/ui/Card";
+import { EmptyState, Skeleton } from "@/components/ui/Feedback";
+import { formatNotificationCount } from "@/lib/dashboard/notification-format";
+
+const notificationItemSchema = z.object({
+  id: z.string(),
+  channel: z.string(),
+  event: z.string(),
+  title: z.string(),
+  body: z.string(),
+  data: z
+    .object({ url: z.string().optional(), qrPassUrl: z.string().optional() })
+    .nullable()
+    .catch(null),
+  readAt: z.string().nullable(),
+  createdAt: z.string(),
+});
+const notificationResponseSchema = z.object({
+  success: z.literal(true),
+  data: z.array(notificationItemSchema),
+});
 
 interface NotificationItem {
   id: string;
@@ -11,52 +36,108 @@ interface NotificationItem {
   event: string;
   title: string;
   body: string;
-  data: any;
+  data: { url?: string; qrPassUrl?: string } | null;
   readAt: string | null;
   createdAt: string;
 }
 
 export function NotificationBell() {
   const router = useRouter();
+  const locale = useLocale();
+  const t = useTranslations("notifications");
   const [unreadCount, setUnreadCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-
-  const fetchUnreadCount = async () => {
-    try {
-      const res = await fetch("/api/notifications/unread-count");
-      const data = await res.json();
-      if (data.success) {
-        setUnreadCount(data.count || 0);
-      }
-    } catch {}
-  };
-
-  const fetchRecent = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch("/api/notifications?limit=8");
-      const data = await res.json();
-      if (data.success) {
-        setNotifications(data.data || []);
-      }
-    } catch {} finally {
-      setLoading(false);
-    }
-  };
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const unreadControllerRef = useRef<AbortController | null>(null);
+  const recentControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
+    const fetchUnreadCount = async () => {
+      if (document.visibilityState !== "visible" || unreadControllerRef.current) return;
+      const controller = new AbortController();
+      unreadControllerRef.current = controller;
+      try {
+        const response = await fetch("/api/notifications/unread-count", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const payload: unknown = await response.json();
+        if (
+          !controller.signal.aborted &&
+          payload !== null &&
+          typeof payload === "object" &&
+          "success" in payload &&
+          payload.success === true &&
+          "count" in payload &&
+          typeof payload.count === "number"
+        ) {
+          setUnreadCount(payload.count);
+        }
+      } catch {
+        if (!controller.signal.aborted) return;
+      } finally {
+        if (unreadControllerRef.current === controller) unreadControllerRef.current = null;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        unreadControllerRef.current?.abort();
+        unreadControllerRef.current = null;
+      } else {
+        void fetchUnreadCount();
+      }
+    };
     void fetchUnreadCount();
-    const interval = setInterval(fetchUnreadCount, 15000);
-    return () => clearInterval(interval);
+    const interval = window.setInterval(() => void fetchUnreadCount(), 15_000);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      unreadControllerRef.current?.abort();
+      unreadControllerRef.current = null;
+    };
   }, []);
 
   useEffect(() => {
-    if (isOpen) {
-      void fetchRecent();
+    if (!isOpen) {
+      recentControllerRef.current?.abort();
+      recentControllerRef.current = null;
+      return;
     }
+
+    const controller = new AbortController();
+    recentControllerRef.current?.abort();
+    recentControllerRef.current = controller;
+    setLoading(true);
+    const fetchRecent = async () => {
+      try {
+        const response = await fetch("/api/notifications?limit=8", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const payload: unknown = await response.json();
+        const parsed = notificationResponseSchema.safeParse(payload);
+        if (!controller.signal.aborted && parsed.success) setNotifications(parsed.data.data);
+      } catch {
+        if (!controller.signal.aborted) return;
+      } finally {
+        if (recentControllerRef.current === controller) {
+          recentControllerRef.current = null;
+          setLoading(false);
+        }
+      }
+    };
+    void fetchRecent();
+    return () => {
+      controller.abort();
+      if (recentControllerRef.current === controller) recentControllerRef.current = null;
+    };
   }, [isOpen]);
 
   // Click outside to close
@@ -69,6 +150,19 @@ export function NotificationBell() {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setIsOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen]);
 
   const handleMarkAsRead = async (id: string, url?: string) => {
     try {
@@ -102,120 +196,123 @@ export function NotificationBell() {
     } catch {}
   };
 
-  const getChannelBadge = (channel: string) => {
-    switch (channel) {
-      case "WEB_PUSH":
-        return "bg-cyan-500/10 text-cyan-400 border-cyan-500/30";
-      case "EMAIL":
-        return "bg-indigo-500/10 text-indigo-400 border-indigo-500/30";
-      case "SLACK":
-        return "bg-amber-500/10 text-amber-400 border-amber-500/30";
-      case "TEAMS":
-        return "bg-purple-500/10 text-purple-400 border-purple-500/30";
-      default:
-        return "bg-slate-800 text-slate-300 border-slate-700";
-    }
+  const channelLabels: Record<string, string> = {
+    WEB_PUSH: t("channelWebPush"),
+    EMAIL: t("channelEmail"),
+    SLACK: t("channelSlack"),
+    TEAMS: t("channelTeams"),
   };
 
   return (
     <div className="relative" ref={menuRef}>
-      <button
+      <IconButton
+        ref={triggerRef}
         onClick={() => setIsOpen(!isOpen)}
-        aria-label="Notifications"
-        className="relative p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white transition-colors"
+        label={
+          unreadCount > 0
+            ? t("unreadAccessible", { count: unreadCount })
+            : t("title")
+        }
+        variant="secondary"
+        size="md"
+        aria-expanded={isOpen}
+        aria-haspopup="dialog"
+        className="relative"
       >
-        <Bell className="w-4 h-4" />
+        <Bell aria-hidden="true" className="h-5 w-5" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-rose-600 text-[10px] font-bold text-white shadow-glow-sm animate-pulse">
-            {unreadCount > 99 ? "99+" : unreadCount}
-          </span>
+          <Badge tone="danger" className="absolute -right-1 -top-1 min-h-5 min-w-5 justify-center px-1 py-0 text-[10px] leading-4 motion-safe:animate-pulse">
+            {formatNotificationCount(unreadCount)}
+          </Badge>
         )}
-      </button>
+      </IconButton>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl glass-card border border-indigo-950/80 bg-slate-950/95 shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-100">
-          <div className="p-3.5 border-b border-slate-800/80 flex items-center justify-between">
+        <Card
+          role="dialog"
+          aria-label={t("title")}
+          className="absolute right-0 z-50 mt-2 w-[min(24rem,calc(100vw-1.5rem))] overflow-hidden shadow-lg"
+        >
+          <div className="flex items-center justify-between gap-2 border-b border-border p-3.5">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-white">Notifications</span>
+              <span className="text-sm font-bold text-text">{t("title")}</span>
               {unreadCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/20 text-rose-400 border border-rose-500/30">
-                  {unreadCount} unread
-                </span>
+                <Badge tone="danger">{t("unreadCount", { count: unreadCount })}</Badge>
               )}
             </div>
             {unreadCount > 0 && (
-              <button
+              <Button
+                type="button"
                 onClick={handleMarkAllRead}
-                className="text-[11px] font-medium text-indigo-400 hover:text-indigo-300 transition-colors flex items-center gap-1"
+                variant="ghost"
+                size="sm"
+                className="shrink-0"
               >
-                <Check className="w-3 h-3" /> Mark all read
-              </button>
+                <Check aria-hidden="true" className="h-4 w-4" /> {t("markAllRead")}
+              </Button>
             )}
           </div>
 
-          <div className="max-h-96 overflow-y-auto divide-y divide-slate-800/60">
-            {loading ? (
-              <div className="p-6 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin text-indigo-400" />
-                Loading alerts...
+          <div className="max-h-[min(24rem,60vh)] divide-y divide-border overflow-y-auto">
+            {loading && notifications.length === 0 ? (
+              <div role="status" aria-label={t("loading")} className="space-y-3 p-5">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-3/4" />
               </div>
             ) : notifications.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-400">
-                <CheckCircle2 className="w-8 h-8 text-slate-600 mx-auto mb-2" />
-                You&apos;re all caught up! No recent notifications.
-              </div>
+              <EmptyState
+                title={t("emptyTitle")}
+                description={t("emptyDescription")}
+                icon={<CheckCircle2 aria-hidden="true" className="h-8 w-8" />}
+                className="py-8"
+              />
             ) : (
               notifications.map((n) => {
                 const isUnread = !n.readAt;
                 const targetUrl = n.data?.url || n.data?.qrPassUrl;
                 return (
-                  <div
+                  <Button
                     key={n.id}
+                    type="button"
+                    variant="ghost"
+                    size="sm"
                     onClick={() => handleMarkAsRead(n.id, targetUrl)}
-                    className={`p-3 text-left transition-colors cursor-pointer hover:bg-slate-900/60 ${
-                      isUnread ? "bg-indigo-950/20" : ""
+                    className={`block h-auto w-full justify-start rounded-none p-3 text-left whitespace-normal motion-safe:transition-colors hover:bg-surface-hover focus-visible:ring-inset ${
+                      isUnread ? "bg-brand/5" : "bg-surface"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className={`text-[9px] font-mono px-1.5 py-0.5 rounded border uppercase ${getChannelBadge(
-                            n.channel
-                          )}`}
-                        >
-                          {n.channel.replace("_", " ")}
-                        </span>
-                        <span className="text-[10px] font-semibold text-slate-400">
-                          {n.event.replace("_", " ")}
-                        </span>
-                      </div>
-                      <span className="text-[10px] text-slate-500">
-                        {new Date(n.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                      <Badge tone={n.channel === "WEB_PUSH" ? "info" : "neutral"}>
+                        {channelLabels[n.channel] || t("channelOther")}
+                      </Badge>
+                      <span className="text-xs text-text-muted">
+                        {new Date(n.createdAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}
                       </span>
                     </div>
 
-                    <h5 className="text-xs font-semibold text-white mt-1">
+                    <span className="mt-1 block text-sm font-semibold text-text">
                       {n.title}
-                    </h5>
-                    <p className="text-[11px] text-slate-300 line-clamp-2 mt-0.5">
+                    </span>
+                    <span className="mt-0.5 line-clamp-2 block text-sm leading-6 text-text-muted">
                       {n.body}
-                    </p>
-                  </div>
+                    </span>
+                  </Button>
                 );
               })
             )}
           </div>
 
-          <div className="p-2.5 bg-slate-900/50 border-t border-slate-800/80 text-center">
+          <div className="border-t border-border bg-surface-secondary p-2.5 text-center">
             <Link
               href="/notifications"
               onClick={() => setIsOpen(false)}
-              className="text-xs font-semibold text-indigo-400 hover:text-indigo-300 transition-colors inline-flex items-center gap-1"
+              className="inline-flex min-h-11 items-center gap-1 rounded-control px-3 text-sm font-semibold text-brand-fg motion-safe:transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
-              Open Notification Center <ExternalLink className="w-3 h-3" />
+              {t("openCenter")} <ExternalLink aria-hidden="true" className="h-4 w-4" />
             </Link>
           </div>
-        </div>
+        </Card>
       )}
     </div>
   );

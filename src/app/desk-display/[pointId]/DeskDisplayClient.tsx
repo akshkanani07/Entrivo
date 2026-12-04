@@ -48,16 +48,16 @@ export function DeskDisplayClient({ point }: { point: Point }) {
   const secondsLeft = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-slate-950 px-5 py-8 text-center text-white">
-      <p className="text-sm font-bold uppercase tracking-[0.3em] text-indigo-300">Entrivo reception</p>
+    <main className="flex min-h-screen flex-col items-center justify-center bg-card px-5 py-8 text-center text-foreground">
+      <p className="text-sm font-bold uppercase tracking-[0.3em] text-primary">Entrivo reception</p>
       <h1 className="mt-3 text-3xl font-bold">{point.name}</h1>
-      <p className="mt-1 text-slate-400">{point.office.name}</p>
-      {offline && <p role="status" className="mt-5 rounded-lg bg-amber-950 px-4 py-2 text-amber-200">Offline — the displayed QR may expire.</p>}
-      {error && <p role="alert" className="mt-5 text-rose-300">{error}</p>}
-      {qr ? <img src={qr} alt="Rotating self check-in QR code" className="mt-7 h-80 w-80 rounded-2xl bg-white p-3" /> : <div className="mt-7 h-80 w-80 animate-pulse rounded-2xl bg-slate-800" />}
+      <p className="mt-1 text-muted-foreground">{point.office.name}</p>
+      {offline && <p role="status" className="mt-5 rounded-lg bg-warning/10 px-4 py-2 text-warning">Offline — the displayed QR may expire.</p>}
+      {error && <p role="alert" className="mt-5 text-destructive">{error}</p>}
+      {qr ? <img src={qr} alt="Rotating self check-in QR code" className="mt-7 h-80 w-80 rounded-2xl bg-white p-3" /> : <div className="mt-7 h-80 w-80 animate-pulse rounded-2xl bg-muted" />}
       <p className="mt-5 text-lg font-semibold">Scan to check in</p>
-      {expiresAt > 0 && <p className="mt-2 text-sm text-slate-400">QR refreshes automatically · expires in about {secondsLeft}s</p>}
-      <p className="mt-5 max-w-md text-xs text-slate-500">Use only while physically present at this reception desk.</p>
+      {expiresAt > 0 && <p className="mt-2 text-sm text-muted-foreground">QR refreshes automatically · expires in about {secondsLeft}s</p>}
+      <p className="mt-5 max-w-md text-xs text-muted-foreground">Use only while physically present at this reception desk.</p>
     </main>
   );
 }

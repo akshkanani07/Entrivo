@@ -2,201 +2,232 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Tablet,
-  ShieldCheck,
-  KeyRound,
-  ArrowRight,
-  Loader2,
-  CheckCircle2,
-  Lock,
-} from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { ArrowRight, CheckCircle2, KeyRound, Loader2, ShieldCheck, Tablet } from "lucide-react";
 import { toast } from "sonner";
-import confetti from "canvas-confetti";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { DEFAULT_LOCALE, normalizeLocale } from "@/i18n/locale";
+import { persistLocalePreference } from "@/i18n/client";
 
 export function PairingClient() {
   const router = useRouter();
+  const requestLocale = useLocale();
+  const locale = normalizeLocale(requestLocale) ?? DEFAULT_LOCALE;
+  const t = useTranslations("kiosk");
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [successName, setSuccessName] = useState<string | null>(null);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // Keep only numbers and max 8 digits
-    const cleaned = e.target.value.replace(/\D/g, "").slice(0, 8);
-    setCode(cleaned);
+  const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setCode(event.target.value.replace(/\D/g, "").slice(0, 8));
+    setError(null);
   };
 
-  const handlePair = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const changeLocale = async (value: string) => {
+    const nextLocale = normalizeLocale(value);
+    if (!nextLocale) {
+      toast.error(t("localeSaveFailed"));
+      return;
+    }
+
+    try {
+      await persistLocalePreference(nextLocale);
+      router.refresh();
+    } catch {
+      toast.error(t("localeSaveFailed"));
+    }
+  };
+
+  const handlePair = async (event: React.FormEvent) => {
+    event.preventDefault();
     if (code.length !== 8) {
-      toast.error("Please enter the complete 8-digit pairing code");
+      const message = t("pairingCodeRequired");
+      setError(message);
+      toast.error(message);
       return;
     }
 
     setLoading(true);
+    setError(null);
     try {
-      const res = await fetch("/api/kiosk/pair", {
+      const response = await fetch("/api/kiosk/pair", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code }),
       });
 
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || "Failed to pair kiosk");
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || t("pairingFailed"));
       }
 
-      setSuccessName(data.kiosk?.name || "Lobby Terminal");
-
-      try {
-        void confetti({
-          particleCount: 70,
-          spread: 60,
-          origin: { y: 0.6 },
-          colors: ["#6366f1", "#06b6d4", "#10b981"],
-        });
-      } catch {}
-
-      toast.success(data.message || "Kiosk paired successfully!");
-
-      // Redirect to kiosk page
-      setTimeout(() => {
+      setSuccessName(data.kiosk?.name || t("pairingDefaultName"));
+      toast.success(data.message || t("pairingSuccessToast"));
+      window.setTimeout(() => {
         router.push("/kiosk");
         router.refresh();
       }, 1500);
-    } catch (err: any) {
-      toast.error(err.message || "Pairing failed. Please verify the code.");
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : t("pairingFailed");
+      setError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
   };
 
-  // Format code for display: "1234 - 5678"
-  const formattedDisplay =
-    code.length > 4 ? `${code.slice(0, 4)} - ${code.slice(4)}` : code;
-
   return (
-    <div className="min-h-screen bg-[#060a12] text-slate-100 flex flex-col justify-between p-6 md:p-12 relative overflow-hidden select-none">
-      {/* Background ambient lighting */}
-      <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-indigo-600/10 rounded-full blur-[140px] pointer-events-none"></div>
-      <div className="absolute bottom-0 right-1/4 w-[500px] h-[500px] bg-cyan-600/10 rounded-full blur-[140px] pointer-events-none"></div>
-
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-800/80 pb-6 relative z-10">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
-            <Tablet className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-black tracking-wider text-white">ENTRIVO</span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                KIOSK TERMINAL
-              </span>
+    <main className="min-h-dvh bg-background text-foreground">
+      <div className="mx-auto flex min-h-dvh max-w-6xl flex-col px-4 py-5 sm:px-8 sm:py-7">
+        <header className="flex flex-col gap-4 border-b border-border/70 pb-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <Tablet aria-hidden="true" className="size-6" />
             </div>
-            <p className="text-[11px] text-slate-500">Hardware Self-Service Check-in Station</p>
-          </div>
-        </div>
-
-        <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/60 border border-slate-800 text-xs text-slate-400">
-          <ShieldCheck className="w-4 h-4 text-emerald-400" />
-          <span>Encrypted One-Time Pairing</span>
-        </div>
-      </div>
-
-      {/* Main Container */}
-      <div className="max-w-md w-full mx-auto my-auto py-10 relative z-10">
-        {successName ? (
-          <div className="glass-card rounded-3xl border border-emerald-500/30 p-8 md:p-10 text-center space-y-6 shadow-glow-emerald">
-            <div className="w-16 h-16 rounded-2xl bg-emerald-950/80 border border-emerald-500/40 text-emerald-400 flex items-center justify-center mx-auto shadow-glow-emerald">
-              <CheckCircle2 className="w-8 h-8" />
-            </div>
-            <div>
-              <h2 className="text-xl font-black text-white">Terminal Paired!</h2>
-              <p className="text-xs text-slate-400 mt-1">
-                Connected to <strong className="text-indigo-400">{successName}</strong>.
-              </p>
-              <p className="text-[11px] text-slate-500 mt-2">
-                Launching self-service lobby screen...
-              </p>
-            </div>
-            <div className="flex justify-center items-center gap-2 text-xs text-slate-400">
-              <Loader2 className="w-4 h-4 animate-spin text-emerald-400" />
-              <span>Redirecting...</span>
-            </div>
-          </div>
-        ) : (
-          <div className="glass-card rounded-3xl border border-indigo-950/70 p-8 md:p-10 space-y-6 shadow-2xl backdrop-blur-xl">
-            <div className="text-center space-y-2">
-              <div className="w-14 h-14 rounded-2xl bg-indigo-950/80 border border-indigo-500/30 text-indigo-400 flex items-center justify-center mx-auto mb-4 shadow-glow-sm">
-                <KeyRound className="w-7 h-7" />
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-sm font-semibold tracking-wide text-foreground">{t("brand")}</p>
+                <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
+                  {t("pairingBadge")}
+                </span>
               </div>
-              <h2 className="text-2xl font-black text-white tracking-tight">Pair This Kiosk</h2>
-              <p className="text-xs text-slate-400 max-w-xs mx-auto leading-relaxed">
-                Enter the 8-digit one-time pairing code generated by your Administrator in{" "}
-                <span className="text-slate-200 font-semibold">Settings &gt; Lobby Kiosks</span>.
+              <p className="mt-1 text-sm text-muted-foreground">{t("pairingSubhead")}</p>
+            </div>
+          </div>
+
+          <Select value={locale} onValueChange={(value) => void changeLocale(value)}>
+            <SelectTrigger aria-label={t("language")} className="h-12 w-auto min-w-32 self-end bg-card sm:self-auto">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="en">{t("languageEnglish")}</SelectItem>
+              <SelectItem value="hi">{t("languageHindi")}</SelectItem>
+              <SelectItem value="gu">{t("languageGujarati")}</SelectItem>
+            </SelectContent>
+          </Select>
+        </header>
+
+        <section className="grid flex-1 items-center gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,28rem)] lg:gap-16">
+          <div className="mx-auto w-full max-w-2xl space-y-6">
+            <div className="inline-flex items-center gap-2 rounded-full bg-success/10 px-4 py-2 text-sm font-medium text-success">
+              <ShieldCheck aria-hidden="true" className="size-4" />
+              {t("pairingSecurity")}
+            </div>
+            <div className="space-y-3">
+              <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-5xl">
+                {successName ? t("pairingSuccess") : t("pairingTitle")}
+              </h1>
+              <p className="max-w-xl text-base leading-7 text-muted-foreground sm:text-lg">
+                {successName
+                  ? t("pairingConnected", { name: successName })
+                  : t("pairingDescription")}
               </p>
             </div>
+            <div className="flex items-start gap-4 rounded-2xl bg-card p-5 shadow-sm">
+              <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <KeyRound aria-hidden="true" className="size-5" />
+              </div>
+              <div className="space-y-1">
+                <p className="font-medium text-foreground">{t("pairingCodeLabel")}</p>
+                <p className="text-sm leading-6 text-muted-foreground">{t("pairingCodeHint")}</p>
+              </div>
+            </div>
+          </div>
 
-            <form onSubmit={handlePair} className="space-y-6">
-              <div className="space-y-2">
-                <label className="block text-center text-xs font-semibold text-slate-300">
-                  8-Digit Pairing Code
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
+          <Card className="mx-auto w-full max-w-md rounded-2xl border-border p-5 shadow-lg sm:p-7">
+            {successName ? (
+              <div className="space-y-6 py-6 text-center" role="status" aria-live="polite">
+                <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-success/10 text-success">
+                  <CheckCircle2 aria-hidden="true" className="size-8" />
+                </div>
+                <div className="space-y-2">
+                  <h2 className="text-xl font-semibold text-foreground">{t("pairingSuccess")}</h2>
+                  <p className="text-sm text-muted-foreground">{t("pairingRedirect")}</p>
+                </div>
+                <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />
+                  <span>{t("pairingRedirecting")}</span>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handlePair} className="space-y-6">
+                <div className="space-y-2">
+                  <h2 className="text-xl font-semibold text-foreground">{t("pairingTitle")}</h2>
+                  <p className="text-sm leading-6 text-muted-foreground">{t("pairingDescription")}</p>
+                </div>
+
+                <div className="space-y-3">
+                  <Label htmlFor="kiosk-pairing-code" className="text-sm">
+                    {t("pairingCodeLabel")}
+                  </Label>
+                  <Input
+                    id="kiosk-pairing-code"
+                    name="code"
                     inputMode="numeric"
-                    autoFocus
-                    required
-                    placeholder="12345678"
+                    autoComplete="one-time-code"
+                    maxLength={8}
+                    placeholder="00000000"
                     value={code}
                     onChange={handleInputChange}
-                    className="w-full text-center tracking-[0.25em] font-mono text-2xl font-black py-4 bg-slate-950/90 border-2 border-slate-700/80 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/20 rounded-2xl text-white outline-none transition-all placeholder:text-slate-700 placeholder:tracking-normal placeholder:font-sans placeholder:text-sm"
+                    aria-invalid={Boolean(error)}
+                    aria-describedby="kiosk-pairing-hint"
+                    className="h-16 text-center font-mono text-2xl tracking-[0.3em] sm:text-3xl"
                   />
-                </div>
-                {code.length > 0 && (
-                  <p className="text-center font-mono text-xs text-indigo-400 font-semibold">
-                    {formattedDisplay}
+                  <p id="kiosk-pairing-hint" className="text-sm leading-6 text-muted-foreground">
+                    {t("pairingExpiry")}
                   </p>
+                </div>
+
+                {error && (
+                  <Alert variant="destructive">
+                    <AlertDescription>{error}</AlertDescription>
+                  </Alert>
                 )}
-                <p className="text-center text-[11px] text-slate-500">
-                  Codes expire 10 minutes after generation and can only be used once.
+
+                <Button
+                  type="submit"
+                  size="touch"
+                  disabled={loading || code.length !== 8}
+                  className="h-14 w-full text-base"
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 aria-hidden="true" className="size-5 animate-spin motion-reduce:animate-none" />
+                      {t("pairingVerifying")}
+                    </>
+                  ) : (
+                    <>
+                      {t("pairingAction")}
+                      <ArrowRight aria-hidden="true" className="size-5" />
+                    </>
+                  )}
+                </Button>
+
+                <p className="flex items-center justify-center gap-2 text-center text-xs leading-5 text-muted-foreground">
+                  <ShieldCheck aria-hidden="true" className="size-4 shrink-0 text-success" />
+                  {t("pairingTokenNote")}
                 </p>
-              </div>
+              </form>
+            )}
+          </Card>
+        </section>
 
-              <button
-                type="submit"
-                disabled={loading || code.length !== 8}
-                className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold shadow-glow-sm flex items-center justify-center gap-2 transition-all"
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Verifying Code &amp; Linking Device...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Pair Kiosk Device</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </>
-                )}
-              </button>
-            </form>
-
-            <div className="pt-4 border-t border-slate-800/80 flex items-center justify-center gap-2 text-[11px] text-slate-500">
-              <Lock className="w-3.5 h-3.5 text-slate-400" />
-              <span>Token is stored securely via httpOnly hardware cookie.</span>
-            </div>
-          </div>
-        )}
+        <footer className="border-t border-border/70 pt-4 text-center text-xs text-muted-foreground">
+          {t("pairingFooter")}
+        </footer>
       </div>
-
-      {/* Footer */}
-      <div className="text-center text-[11px] text-slate-600 relative z-10">
-        Entrivo Workplace Concierge &bull; Enterprise Visitor Management Platform
-      </div>
-    </div>
+    </main>
   );
 }
-

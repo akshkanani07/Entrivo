@@ -310,19 +310,19 @@ export function EmployeesManager({
         <div
           className={`fixed top-6 right-6 z-50 p-4 rounded-xl shadow-2xl flex items-center gap-3 border backdrop-blur-xl animate-in slide-in-from-top duration-300 ${
             message.type === "success"
-              ? "bg-emerald-950/90 border-emerald-500/50 text-emerald-200"
-              : "bg-rose-950/90 border-rose-500/50 text-rose-200"
+              ? "bg-success/10 border-success/30 text-success"
+              : "bg-destructive/10 border-destructive/30 text-destructive"
           }`}
         >
           {message.type === "success" ? (
-            <CheckCircle2 className="w-5 h-5 text-emerald-400 flex-shrink-0" />
+            <CheckCircle2 className="w-5 h-5 text-success flex-shrink-0" />
           ) : (
-            <AlertCircle className="w-5 h-5 text-rose-400 flex-shrink-0" />
+            <AlertCircle className="w-5 h-5 text-destructive flex-shrink-0" />
           )}
           <span className="text-xs font-semibold">{message.text}</span>
           <button
             onClick={() => setMessage(null)}
-            className="text-slate-400 hover:text-white ml-2 text-xs"
+            className="text-muted-foreground hover:text-foreground ml-2 text-xs"
           >
             ✕
           </button>
@@ -333,14 +333,14 @@ export function EmployeesManager({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-black tracking-tight text-white flex items-center gap-2">
+            <h1 className="text-2xl font-black tracking-tight text-foreground flex items-center gap-2">
               Host Employee Directory
             </h1>
-            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-950 text-indigo-400 border border-indigo-800">
+            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/30">
               {employees.length} Hosts
             </span>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-muted-foreground mt-1">
             Workplace employee hosts eligible to invite visitors, authorize door access, and receive instant arrival alerts.
           </p>
         </div>
@@ -351,12 +351,12 @@ export function EmployeesManager({
             type="button"
             onClick={handleSeedSampleTeam}
             disabled={loadingSeed}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-indigo-300 hover:text-indigo-200 border border-indigo-500/30 text-xs font-semibold transition-all disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-card hover:bg-muted text-primary hover:text-primary border border-primary/30 text-xs font-semibold transition-all disabled:opacity-50"
           >
             {loadingSeed ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-400" />
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
             ) : (
-              <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+              <Sparkles className="w-3.5 h-3.5 text-primary" />
             )}
             <span>1-Click Sample Team</span>
           </button>
@@ -365,7 +365,7 @@ export function EmployeesManager({
           <button
             type="button"
             onClick={() => setShowAddModal(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-glow transition-all"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary hover:bg-primary text-primary-foreground text-xs font-bold shadow-glow transition-all"
           >
             <UserPlus className="w-4 h-4" />
             <span>Add Host Employee</span>
@@ -374,16 +374,16 @@ export function EmployeesManager({
       </div>
 
       {/* Search & Filter Toolbar */}
-      <div className="glass-card rounded-2xl border border-indigo-950/70 p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+      <div className="glass-card rounded-2xl border border-primary/30 p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         {/* Search Input */}
         <div className="relative flex-1">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search hosts by name, work email, code (EMP-1001), or designation..."
-            className="w-full pl-10 pr-4 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors"
+            className="w-full pl-10 pr-4 py-2 bg-card border border-border rounded-xl text-xs text-foreground placeholder-slate-500 focus:outline-none focus:border-primary/30 transition-colors"
           />
         </div>
 
@@ -392,7 +392,7 @@ export function EmployeesManager({
           <select
             value={selectedDept}
             onChange={(e) => setSelectedDept(e.target.value)}
-            className="px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-300 focus:outline-none focus:border-indigo-500"
+            className="px-3 py-2 bg-card border border-border rounded-xl text-xs text-muted-foreground focus:outline-none focus:border-primary/30"
           >
             <option value="ALL">All Departments</option>
             {departments.map((d) => (
@@ -406,7 +406,7 @@ export function EmployeesManager({
           <select
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
-            className="px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-300 focus:outline-none focus:border-indigo-500"
+            className="px-3 py-2 bg-card border border-border rounded-xl text-xs text-muted-foreground focus:outline-none focus:border-primary/30"
           >
             <option value="ALL">All Availability</option>
             <option value="AVAILABLE">Available</option>
@@ -418,14 +418,14 @@ export function EmployeesManager({
 
       {/* Empty State Banner (Shown when no employees exist at all) */}
       {employees.length === 0 ? (
-        <div className="glass-card rounded-2xl border border-dashed border-indigo-500/30 p-12 text-center max-w-2xl mx-auto space-y-5">
-          <div className="w-16 h-16 rounded-2xl bg-indigo-950/80 border border-indigo-500/40 text-indigo-400 flex items-center justify-center mx-auto shadow-glow-sm">
+        <div className="glass-card rounded-2xl border border-dashed border-primary/30 p-12 text-center max-w-2xl mx-auto space-y-5">
+          <div className="w-16 h-16 rounded-2xl bg-primary/10 border border-primary/30 text-primary flex items-center justify-center mx-auto shadow-glow-sm">
             <Users className="w-8 h-8" />
           </div>
 
           <div>
-            <h3 className="text-lg font-bold text-white">No Host Employees Added Yet</h3>
-            <p className="text-xs text-slate-400 mt-1 max-w-md mx-auto leading-relaxed">
+            <h3 className="text-lg font-bold text-foreground">No Host Employees Added Yet</h3>
+            <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto leading-relaxed">
               In Entrivo, visitors check in to meet specific employee hosts. Add your workplace team or initialize 4 sample hosts to start testing visitor pre-registrations and badge check-ins right now!
             </p>
           </div>
@@ -435,7 +435,7 @@ export function EmployeesManager({
               type="button"
               onClick={handleSeedSampleTeam}
               disabled={loadingSeed}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white font-bold text-xs shadow-glow transition-all"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r bg-primary bg-primary hover:bg-primary hover:bg-primary text-primary-foreground font-bold text-xs shadow-glow transition-all"
             >
               {loadingSeed ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -448,7 +448,7 @@ export function EmployeesManager({
             <button
               type="button"
               onClick={() => setShowAddModal(true)}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 text-xs font-semibold transition-colors"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-card hover:bg-muted text-muted-foreground border border-border text-xs font-semibold transition-colors"
             >
               <Plus className="w-4 h-4" />
               <span>Add First Employee Manually</span>
@@ -456,7 +456,7 @@ export function EmployeesManager({
           </div>
         </div>
       ) : filteredEmployees.length === 0 ? (
-        <div className="glass-card rounded-2xl border border-slate-800 p-8 text-center text-slate-400 text-xs">
+        <div className="glass-card rounded-2xl border border-border p-8 text-center text-muted-foreground text-xs">
           No host employees match your search filter &quot;{searchQuery}&quot;.
         </div>
       ) : (
@@ -469,62 +469,62 @@ export function EmployeesManager({
             return (
               <div
                 key={emp.id}
-                className="glass-card rounded-2xl border border-indigo-950/80 hover:border-indigo-500/40 p-5 space-y-4 transition-all duration-200 group relative flex flex-col justify-between"
+                className="glass-card rounded-2xl border border-primary/30 hover:border-primary/30 p-5 space-y-4 transition-all duration-200 group relative flex flex-col justify-between"
               >
                 <div className="space-y-4">
                   {/* Card Header: Avatar, Name, Employee Code */}
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
                       <div className="relative">
-                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-700 to-indigo-900 text-white border border-indigo-500/30 flex items-center justify-center font-black text-base shadow-sm">
+                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br bg-primary bg-primary text-primary-foreground border border-primary/30 flex items-center justify-center font-black text-base shadow-sm">
                           {emp.user.name.charAt(0).toUpperCase()}
                         </div>
                         <span
-                          className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-[#080c14] ${
+                          className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-border ${
                             isAvailable
-                              ? "bg-emerald-400 shadow-glow-sm"
+                              ? "bg-success shadow-glow-sm"
                               : isInMeeting
-                              ? "bg-amber-400"
-                              : "bg-slate-500"
+                              ? "bg-warning"
+                              : "bg-muted0"
                           }`}
                         />
                       </div>
 
                       <div className="min-w-0">
-                        <h3 className="text-sm font-bold text-white truncate group-hover:text-indigo-300 transition-colors">
+                        <h3 className="text-sm font-bold text-foreground truncate group-hover:text-primary transition-colors">
                           {emp.user.name}
                         </h3>
-                        <p className="text-xs text-indigo-400 font-medium truncate">
+                        <p className="text-xs text-primary font-medium truncate">
                           {emp.designation || "Workplace Host"}
                         </p>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[10px] font-mono font-bold text-slate-400 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
+                      <span className="text-[10px] font-mono font-bold text-muted-foreground bg-card px-2 py-0.5 rounded border border-border">
                         {emp.employeeCode}
                       </span>
                     </div>
                   </div>
 
                   {/* Host Details */}
-                  <div className="space-y-2 text-xs text-slate-400 border-t border-slate-800/80 pt-3">
+                  <div className="space-y-2 text-xs text-muted-foreground border-t border-border pt-3">
                     <div className="flex items-center gap-2 truncate">
-                      <Building2 className="w-3.5 h-3.5 text-slate-500 flex-shrink-0" />
-                      <span className="text-slate-300">{emp.department?.name || "General"}</span>
+                      <Building2 className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
+                      <span className="text-muted-foreground">{emp.department?.name || "General"}</span>
                       {emp.office && (
                         <>
-                          <span className="text-slate-600">•</span>
-                          <span className="text-slate-400 truncate">{emp.office.name}</span>
+                          <span className="text-muted-foreground">•</span>
+                          <span className="text-muted-foreground truncate">{emp.office.name}</span>
                         </>
                       )}
                     </div>
 
                     <div className="flex items-center gap-2 truncate">
-                      <Mail className="w-3.5 h-3.5 text-slate-500 flex-shrink-0" />
+                      <Mail className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
                       <a
                         href={`mailto:${emp.user.email}`}
-                        className="truncate text-slate-400 hover:text-indigo-300 transition-colors"
+                        className="truncate text-muted-foreground hover:text-primary transition-colors"
                       >
                         {emp.user.email}
                       </a>
@@ -532,10 +532,10 @@ export function EmployeesManager({
 
                     {emp.phone && (
                       <div className="flex items-center gap-2">
-                        <Phone className="w-3.5 h-3.5 text-slate-500 flex-shrink-0" />
+                        <Phone className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
                         <a
                           href={`tel:${emp.phone}`}
-                          className="text-slate-400 hover:text-indigo-300 transition-colors"
+                          className="text-muted-foreground hover:text-primary transition-colors"
                         >
                           {emp.phone}
                         </a>
@@ -545,18 +545,18 @@ export function EmployeesManager({
                 </div>
 
                 {/* Footer Controls & Quick Actions */}
-                <div className="pt-3 border-t border-slate-800/80 space-y-3">
+                <div className="pt-3 border-t border-border space-y-3">
                   <div className="flex items-center justify-between text-xs">
                     {/* Live Status Selector */}
                     <select
                       value={emp.status}
                       onChange={(e) => handleQuickStatusChange(emp.id, e.target.value)}
-                      className={`text-[11px] font-semibold rounded-lg px-2 py-1 border transition-colors cursor-pointer bg-slate-950 ${
+                      className={`text-[11px] font-semibold rounded-lg px-2 py-1 border transition-colors cursor-pointer bg-card ${
                         isAvailable
-                          ? "text-emerald-400 border-emerald-500/40"
+                          ? "text-success border-success/30"
                           : isInMeeting
-                          ? "text-amber-400 border-amber-500/40"
-                          : "text-slate-400 border-slate-800"
+                          ? "text-warning border-warning/30"
+                          : "text-muted-foreground border-border"
                       }`}
                     >
                       <option value="AVAILABLE">● Available</option>
@@ -565,11 +565,11 @@ export function EmployeesManager({
                     </select>
 
                     {emp.autoApproveVisitors ? (
-                      <span className="text-[10px] font-bold text-cyan-400 bg-cyan-950/70 border border-cyan-800/50 px-2 py-0.5 rounded">
+                      <span className="text-[10px] font-bold text-info bg-info/10 border border-info/30 px-2 py-0.5 rounded">
                         Auto-Approve ON
                       </span>
                     ) : (
-                      <span className="text-[10px] font-medium text-slate-500 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
+                      <span className="text-[10px] font-medium text-muted-foreground bg-card px-2 py-0.5 rounded border border-border">
                         Manual Approval
                       </span>
                     )}
@@ -579,7 +579,7 @@ export function EmployeesManager({
                   <div className="flex items-center justify-between gap-2 pt-1">
                     <Link
                       href={`/invitations?hostId=${emp.id}`}
-                      className="flex-1 py-1.5 px-3 rounded-lg bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white border border-indigo-500/30 text-[11px] font-bold text-center transition-all flex items-center justify-center gap-1.5"
+                      className="flex-1 py-1.5 px-3 rounded-lg bg-primary hover:bg-primary text-primary hover:text-primary-foreground border border-primary/30 text-[11px] font-bold text-center transition-all flex items-center justify-center gap-1.5"
                     >
                       <Calendar className="w-3.5 h-3.5" />
                       <span>Invite Visitor</span>
@@ -591,7 +591,7 @@ export function EmployeesManager({
                         setEditingEmp(emp);
                         setShowEditModal(true);
                       }}
-                      className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 transition-colors"
+                      className="p-1.5 rounded-lg bg-card hover:bg-muted text-muted-foreground hover:text-foreground border border-border transition-colors"
                       title="Edit Employee"
                     >
                       <Edit2 className="w-3.5 h-3.5" />
@@ -600,7 +600,7 @@ export function EmployeesManager({
                     <button
                       type="button"
                       onClick={() => handleDeleteEmployee(emp.id, emp.user.name)}
-                      className="p-1.5 rounded-lg bg-slate-900 hover:bg-rose-950 text-slate-500 hover:text-rose-400 border border-slate-800 hover:border-rose-800 transition-colors"
+                      className="p-1.5 rounded-lg bg-card hover:bg-destructive text-muted-foreground hover:text-destructive border border-border hover:border-destructive/30 transition-colors"
                       title="Remove Host"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -615,22 +615,22 @@ export function EmployeesManager({
 
       {/* MODAL 1: ADD EMPLOYEE */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="glass-card max-w-lg w-full rounded-2xl border border-indigo-500/30 p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between mb-5 border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 z-50 bg-foreground backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="glass-card max-w-lg w-full rounded-2xl border border-primary/30 p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between mb-5 border-b border-border pb-3">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-indigo-600/30 text-indigo-400 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-primary text-primary flex items-center justify-center">
                   <UserPlus className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-white">Add New Host Employee</h3>
-                  <p className="text-xs text-slate-400">Register employee eligible to host visitors</p>
+                  <h3 className="text-base font-bold text-foreground">Add New Host Employee</h3>
+                  <p className="text-xs text-muted-foreground">Register employee eligible to host visitors</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800"
+                className="text-muted-foreground hover:text-foreground p-1 rounded-lg hover:bg-muted"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -639,7 +639,7 @@ export function EmployeesManager({
             <form onSubmit={handleCreateEmployee} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-muted-foreground mb-1">
                     Full Name *
                   </label>
                   <input
@@ -648,12 +648,12 @@ export function EmployeesManager({
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     placeholder="e.g. Vikramaditya Sharma"
-                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs text-foreground placeholder-slate-500 focus:outline-none focus:border-primary/30"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-muted-foreground mb-1">
                     Work Email *
                   </label>
                   <input
@@ -662,14 +662,14 @@ export function EmployeesManager({
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder="vikram@company.com"
-                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs text-foreground placeholder-slate-500 focus:outline-none focus:border-primary/30"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-muted-foreground mb-1">
                     Job Title / Designation
                   </label>
                   <input
@@ -677,12 +677,12 @@ export function EmployeesManager({
                     value={formData.designation}
                     onChange={(e) => setFormData({ ...formData, designation: e.target.value })}
                     placeholder="e.g. Senior Product Manager"
-                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs text-foreground placeholder-slate-500 focus:outline-none focus:border-primary/30"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-muted-foreground mb-1">
                     Contact Phone Number
                   </label>
                   <input
@@ -690,14 +690,14 @@ export function EmployeesManager({
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     placeholder="+91 98000 00000"
-                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs text-foreground placeholder-slate-500 focus:outline-none focus:border-primary/30"
                   />
                 </div>
               </div>
 
               {/* Department Selector */}
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-muted-foreground mb-1">
                   Department
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -706,7 +706,7 @@ export function EmployeesManager({
                     onChange={(e) =>
                       setFormData({ ...formData, departmentId: e.target.value, newDepartmentName: "" })
                     }
-                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs text-muted-foreground focus:outline-none focus:border-primary/30"
                   >
                     <option value="">Select Existing...</option>
                     {departments.map((d) => (
@@ -723,14 +723,14 @@ export function EmployeesManager({
                       setFormData({ ...formData, newDepartmentName: e.target.value, departmentId: "" })
                     }
                     placeholder="Or type new department"
-                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs text-foreground placeholder-slate-500 focus:outline-none focus:border-primary/30"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-muted-foreground mb-1">
                     Employee Code (Optional)
                   </label>
                   <input
@@ -738,18 +738,18 @@ export function EmployeesManager({
                     value={formData.employeeCode}
                     onChange={(e) => setFormData({ ...formData, employeeCode: e.target.value })}
                     placeholder="Auto-generated if empty"
-                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs text-foreground placeholder-slate-500 focus:outline-none focus:border-primary/30"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-muted-foreground mb-1">
                     System Role
                   </label>
                   <select
                     value={formData.role}
                     onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs text-muted-foreground focus:outline-none focus:border-primary/30"
                   >
                     <option value="EMPLOYEE">Host Employee</option>
                     <option value="RECEPTIONIST">Receptionist</option>
@@ -760,10 +760,10 @@ export function EmployeesManager({
               </div>
 
               {/* Auto-Approve Toggle */}
-              <div className="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <div className="flex items-center justify-between p-3 rounded-xl bg-card border border-border">
                 <div>
-                  <h4 className="text-xs font-bold text-white">Auto-Approve Visitor Invitations</h4>
-                  <p className="text-[11px] text-slate-400">
+                  <h4 className="text-xs font-bold text-foreground">Auto-Approve Visitor Invitations</h4>
+                  <p className="text-[11px] text-muted-foreground">
                     Immediately approve meeting requests without manual host confirmation
                   </p>
                 </div>
@@ -777,18 +777,18 @@ export function EmployeesManager({
                 />
               </div>
 
-              <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-2">
+              <div className="pt-3 border-t border-border flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs font-semibold"
+                  className="px-4 py-2 rounded-xl bg-card hover:bg-muted text-muted-foreground text-xs font-semibold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-glow transition-all disabled:opacity-50"
+                  className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-primary hover:bg-primary text-primary-foreground font-bold text-xs shadow-glow transition-all disabled:opacity-50"
                 >
                   {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>Save Employee</span>
@@ -801,14 +801,14 @@ export function EmployeesManager({
 
       {/* MODAL 2: EDIT EMPLOYEE */}
       {showEditModal && editingEmp && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="glass-card max-w-md w-full rounded-2xl border border-indigo-500/30 p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between mb-4 border-b border-slate-800 pb-3">
-              <h3 className="text-base font-bold text-white">Edit Host: {editingEmp.user.name}</h3>
+        <div className="fixed inset-0 z-50 bg-foreground backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="glass-card max-w-md w-full rounded-2xl border border-primary/30 p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between mb-4 border-b border-border pb-3">
+              <h3 className="text-base font-bold text-foreground">Edit Host: {editingEmp.user.name}</h3>
               <button
                 type="button"
                 onClick={() => setShowEditModal(false)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg"
+                className="text-muted-foreground hover:text-foreground p-1 rounded-lg"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -816,27 +816,27 @@ export function EmployeesManager({
 
             <form onSubmit={handleUpdateEmployee} className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Designation</label>
+                <label className="block text-xs font-semibold text-muted-foreground mb-1">Designation</label>
                 <input
                   type="text"
                   value={editingEmp.designation || ""}
                   onChange={(e) => setEditingEmp({ ...editingEmp, designation: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs text-foreground focus:outline-none focus:border-primary/30"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Phone</label>
+                <label className="block text-xs font-semibold text-muted-foreground mb-1">Phone</label>
                 <input
                   type="tel"
                   value={editingEmp.phone || ""}
                   onChange={(e) => setEditingEmp({ ...editingEmp, phone: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs text-foreground focus:outline-none focus:border-primary/30"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Department</label>
+                <label className="block text-xs font-semibold text-muted-foreground mb-1">Department</label>
                 <select
                   value={editingEmp.department?.id || ""}
                   onChange={(e) => {
@@ -846,7 +846,7 @@ export function EmployeesManager({
                       department: dept || null,
                     });
                   }}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs text-muted-foreground focus:outline-none focus:border-primary/30"
                 >
                   <option value="">No Department</option>
                   {departments.map((d) => (
@@ -858,11 +858,11 @@ export function EmployeesManager({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Availability Status</label>
+                <label className="block text-xs font-semibold text-muted-foreground mb-1">Availability Status</label>
                 <select
                   value={editingEmp.status}
                   onChange={(e) => setEditingEmp({ ...editingEmp, status: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs text-muted-foreground focus:outline-none focus:border-primary/30"
                 >
                   <option value="AVAILABLE">Available for Visits</option>
                   <option value="IN_MEETING">In Meeting</option>
@@ -870,8 +870,8 @@ export function EmployeesManager({
                 </select>
               </div>
 
-              <div className="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800">
-                <span className="text-xs font-semibold text-white">Auto-Approve Visitors</span>
+              <div className="flex items-center justify-between p-3 rounded-xl bg-card border border-border">
+                <span className="text-xs font-semibold text-foreground">Auto-Approve Visitors</span>
                 <input
                   type="checkbox"
                   checked={editingEmp.autoApproveVisitors}
@@ -882,18 +882,18 @@ export function EmployeesManager({
                 />
               </div>
 
-              <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-2">
+              <div className="pt-3 border-t border-border flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowEditModal(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-900 text-slate-300 text-xs font-semibold"
+                  className="px-4 py-2 rounded-xl bg-card text-muted-foreground text-xs font-semibold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold text-xs shadow-glow"
+                  className="px-5 py-2 rounded-xl bg-primary text-primary-foreground font-bold text-xs shadow-glow"
                 >
                   Save Changes
                 </button>

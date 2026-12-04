@@ -7,6 +7,7 @@
  */
 
 import "server-only";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { generateUniqueBadgeNumber } from "@/lib/badge";
 import { notify } from "@/services/notifications/dispatcher";
@@ -22,7 +23,15 @@ import {
   maskIdNumber,
 } from "@/lib/preregistration";
 import { resolveCheckInLocation } from "@/services/muster/muster-core";
-import { normalizePlateNumber, preferredParkingSlotType } from "@/lib/parking";
+import { preferredParkingSlotType } from "@/lib/parking";
+import {
+  isValidForeignPlateNumber,
+  isValidIndianPlateNumber,
+  normalizePlateNumber,
+} from "@/lib/plate";
+import { activeVisitWhere } from "@/lib/visit-predicates";
+import { checkInVehicleSchema, type CheckInVehicleInput } from "@/lib/vehicle-input";
+import { findActiveVisitByPlate } from "@/services/parking/active-vehicle-visit.service";
 import {
   computeContractorComplianceStatus,
   evaluateContractorPolicy,
@@ -40,6 +49,7 @@ export interface CheckInInput {
   consentGiven?: boolean | null;
   consentVersion?: string | null;
   parkingSlotId?: string;
+  vehicle?: CheckInVehicleInput;
   complianceOverride?: boolean;
   complianceOverrideReason?: string;
   complianceOverrideAuthorized?: boolean;
@@ -83,6 +93,98 @@ export interface CheckInError {
   success: false;
   error: string;
   status: number;
+  conflict?: {
+    checkInId: string;
+    visitorId: string;
+    href: string;
+  };
+}
+
+type CheckinTransaction = Prisma.TransactionClient;
+
+async function assertPlateIsAvailable(
+  tx: CheckinTransaction,
+  organizationId: string,
+  plateNumber: string
+): Promise<void> {
+  await tx.$queryRaw<Array<{ locked: boolean }>>`
+    SELECT pg_advisory_xact_lock(hashtext(${organizationId}), hashtext(${plateNumber})) IS NULL AS locked
+  `;
+  const existing = await findActiveVisitByPlate(tx, organizationId, plateNumber);
+  if (existing) {
+    throw Object.assign(new Error("ACTIVE_VEHICLE_CONFLICT"), {
+      checkInId: existing.id,
+      visitorId: existing.visitorId,
+    });
+  }
+}
+
+export async function resolveCheckinVehicleForTransaction(
+  tx: CheckinTransaction,
+  organizationId: string,
+  visitorId: string,
+  vehicleInput?: CheckInVehicleInput
+): Promise<{ id: string; type: "CAR" | "BIKE" | "EV" | "OTHER" } | null> {
+  if (!vehicleInput) return null;
+  const parsed = checkInVehicleSchema.safeParse(vehicleInput);
+  if (!parsed.success) throw new Error("INVALID_VEHICLE_INPUT");
+
+  if ("vehicleId" in parsed.data) {
+    const vehicle = await tx.vehicle.findFirst({
+      where: {
+        id: parsed.data.vehicleId,
+        organizationId,
+        visitorId,
+      },
+      select: { id: true, type: true, plateNumber: true },
+    });
+    if (!vehicle) throw new Error("CHECKIN_VEHICLE_NOT_FOUND");
+    const normalized = normalizePlateNumber(vehicle.plateNumber);
+    if (!isValidIndianPlateNumber(normalized) && !isValidForeignPlateNumber(normalized)) {
+      throw new Error("INVALID_VEHICLE_INPUT");
+    }
+    await assertPlateIsAvailable(tx, organizationId, normalized);
+    return { id: vehicle.id, type: vehicle.type };
+  }
+
+  const plateNumber = normalizePlateNumber(parsed.data.plateNumber);
+  await assertPlateIsAvailable(tx, organizationId, plateNumber);
+  const visitorVehicles = await tx.vehicle.findMany({
+    where: { organizationId, visitorId },
+    select: { id: true, plateNumber: true, type: true },
+    orderBy: { createdAt: "asc" },
+  });
+  const existing = visitorVehicles.find(
+    (vehicle) => normalizePlateNumber(vehicle.plateNumber) === plateNumber
+  );
+  if (existing) return { id: existing.id, type: existing.type };
+
+  const created = await tx.vehicle.create({
+    data: {
+      organizationId,
+      visitorId,
+      plateNumber,
+      plateDisplay: parsed.data.plateDisplay,
+      type: parsed.data.type,
+      make: parsed.data.make ?? null,
+      color: parsed.data.color ?? null,
+    },
+    select: { id: true, type: true },
+  });
+  await tx.auditLog.create({
+    data: {
+      organizationId,
+      action: "VEHICLE_REGISTERED_AT_CHECKIN",
+      entity: "VEHICLE",
+      entityId: created.id,
+      details: JSON.stringify({
+        visitorId,
+        maskedPlate: `***${plateNumber.slice(-2)}`,
+        type: created.type,
+      }),
+    },
+  });
+  return created;
 }
 
 /** Compute the local date parts for a given IANA timezone. */
@@ -101,6 +203,17 @@ function localDateParts(tz: string): { year: number; month: number; day: number 
 
 export async function performCheckin(input: CheckInInput): Promise<CheckInResult | CheckInError> {
   const { invitationId, organizationId: orgId } = input;
+  const vehicleInputParse = input.vehicle
+    ? checkInVehicleSchema.safeParse(input.vehicle)
+    : null;
+  if (vehicleInputParse && !vehicleInputParse.success) {
+    return {
+      success: false,
+      error: vehicleInputParse.error.issues[0]?.message ?? "Invalid vehicle details.",
+      status: 400,
+    };
+  }
+  const vehicleInput = vehicleInputParse?.success ? vehicleInputParse.data : undefined;
 
   // Load organization with timezone
   const org = await prisma.organization.findUnique({
@@ -206,16 +319,30 @@ export async function performCheckin(input: CheckInInput): Promise<CheckInResult
     where: { organizationId: orgId, visitorId: selectedVisitorId },
     select: { plateNumber: true },
   });
-  if (input.parkingSlotId && visitorVehicles.length === 0) {
+  const requestedVehicle = vehicleInput && "vehicleId" in vehicleInput
+    ? await prisma.vehicle.findFirst({
+        where: { id: vehicleInput.vehicleId, organizationId: orgId, visitorId: selectedVisitorId },
+        select: { plateNumber: true },
+      })
+    : null;
+  if (vehicleInput && "vehicleId" in vehicleInput && !requestedVehicle) {
+    return { success: false, error: "Selected vehicle was not found for this visitor.", status: 404 };
+  }
+  if (input.parkingSlotId && visitorVehicles.length === 0 && !vehicleInput) {
     return { success: false, error: "A registered vehicle is required for a parking assignment.", status: 400 };
   }
-  if (visitorVehicles.length) {
+  const candidatePlate = vehicleInput && "vehicleId" in vehicleInput
+    ? requestedVehicle?.plateNumber
+    : vehicleInput?.plateNumber;
+  const vehiclePlates = [
+    ...visitorVehicles.map((vehicle) => normalizePlateNumber(vehicle.plateNumber)),
+    ...(candidatePlate ? [normalizePlateNumber(candidatePlate)] : []),
+  ];
+  if (vehiclePlates.length) {
     const blacklistedVehicle = await prisma.blacklistVisitor.findFirst({
       where: {
         organizationId: orgId,
-        vehiclePlateNumber: {
-          in: visitorVehicles.map((vehicle) => normalizePlateNumber(vehicle.plateNumber)),
-        },
+        vehiclePlateNumber: { in: [...new Set(vehiclePlates)] },
       },
       select: { vehiclePlateNumber: true },
     });
@@ -526,10 +653,8 @@ export async function performCheckin(input: CheckInInput): Promise<CheckInResult
           // Re-check inside the transaction (serializable isolation prevents races)
           const existing = await tx.checkIn.findFirst({
             where: {
+              ...activeVisitWhere(),
               visitorId: selectedVisitorId,
-              status: "CHECKED_IN",
-              checkInTime,
-              expectedCheckout,
               visitor: { organizationId: orgId },
             },
           });
@@ -538,6 +663,20 @@ export async function performCheckin(input: CheckInInput): Promise<CheckInResult
             throw Object.assign(new Error("ALREADY_CHECKED_IN"), {
               badgeNumber: existing.badgeNumber,
               visitorName: invitation.visitor.name,
+            });
+          }
+
+          let checkinVehicle = await resolveCheckinVehicleForTransaction(
+            tx,
+            orgId,
+            selectedVisitorId,
+            vehicleInput
+          );
+          if (!checkinVehicle && input.parkingSlotId) {
+            checkinVehicle = await tx.vehicle.findFirst({
+              where: { organizationId: orgId, visitorId: selectedVisitorId },
+              orderBy: { createdAt: "desc" },
+              select: { id: true, type: true },
             });
           }
 
@@ -585,6 +724,7 @@ export async function performCheckin(input: CheckInInput): Promise<CheckInResult
               visitorId: selectedVisitorId,
               invitationId: invitation.id,
               hostEmployeeId: invitation.hostEmployeeId,
+              vehicleId: checkinVehicle?.id,
               badgeNumber,
               badgeIssued: true,
               status: "CHECKED_IN",
@@ -622,11 +762,7 @@ export async function performCheckin(input: CheckInInput): Promise<CheckInResult
 
           let parkingSlot: { code: string; lotName: string } | undefined;
           if (input.parkingSlotId) {
-            const vehicle = await tx.vehicle.findFirst({
-              where: { organizationId: orgId, visitorId: selectedVisitorId },
-              orderBy: { createdAt: "desc" },
-              select: { id: true, type: true },
-            });
+            const vehicle = checkinVehicle;
             if (!vehicle) throw new Error("PARKING_VEHICLE_REQUIRED");
             await tx.$queryRaw<Array<{ id: string }>>`
               SELECT "id" FROM "Vehicle"
@@ -724,34 +860,63 @@ export async function performCheckin(input: CheckInInput): Promise<CheckInResult
         { isolationLevel: "Serializable" }
       );
       break;
-    } catch (err: any) {
-      if (err.message === "PARKING_VEHICLE_REQUIRED") {
+    } catch (err: unknown) {
+      const error = err instanceof Error ? err : new Error("Unknown check-in failure.");
+      const errorDetails = typeof err === "object" && err !== null
+        ? err as { code?: string; badgeNumber?: string | null; visitorName?: string; checkInId?: string; visitorId?: string }
+        : {};
+      if (error.message === "PARKING_VEHICLE_REQUIRED") {
         return { success: false, error: "A registered vehicle is required for a parking assignment.", status: 400 };
       }
-      if (err.message === "PARKING_VEHICLE_UNAVAILABLE") {
+      if (error.message === "PARKING_VEHICLE_UNAVAILABLE") {
         return { success: false, error: "The vehicle already has an active parking assignment.", status: 409 };
       }
-      if (err.message === "PARKING_SLOT_UNAVAILABLE") {
+      if (error.message === "PARKING_SLOT_UNAVAILABLE") {
         return { success: false, error: "The selected parking slot is no longer available.", status: 409 };
       }
-      if (err.message === "PARKING_SLOT_TYPE_MISMATCH") {
+      if (error.message === "PARKING_SLOT_TYPE_MISMATCH") {
         return { success: false, error: "The selected parking slot is not compatible with this vehicle.", status: 400 };
       }
-      if (err.message === "ALREADY_CHECKED_IN") {
+      if (error.message === "ALREADY_CHECKED_IN") {
         return {
           success: false,
-          error: `Visitor ${err.visitorName || "Guest"} is already checked in with Badge ${err.badgeNumber || ""}. Please check them out first.`,
+          error: `Visitor ${errorDetails.visitorName || "Guest"} is already checked in with Badge ${errorDetails.badgeNumber || ""}. Please check them out first.`,
           status: 400,
         };
       }
-      if (err.message === "WALKIN_OVERRIDE_CONFLICT") {
+      if (error.message === "ACTIVE_VEHICLE_CONFLICT") {
+        return {
+          success: false,
+          error: "This vehicle is already linked to an active visitor check-in.",
+          status: 409,
+          conflict: {
+            checkInId: errorDetails.checkInId ?? "",
+            visitorId: errorDetails.visitorId ?? "",
+            href: errorDetails.visitorId ? `/visitors/${errorDetails.visitorId}` : "/visitors",
+          },
+        };
+      }
+      if (error.message === "CHECKIN_VEHICLE_NOT_FOUND") {
+        return { success: false, error: "Selected vehicle was not found for this visitor.", status: 404 };
+      }
+      if (error.message === "INVALID_VEHICLE_INPUT") {
+        return { success: false, error: "Vehicle details are invalid.", status: 400 };
+      }
+      if (error.message === "WALKIN_OVERRIDE_CONFLICT") {
         return { success: false, error: "This walk-in approval was updated by another user.", status: 409 };
       }
+      if (errorDetails.code === "P2002" && vehicleInput && retries > 1) {
+        retries--;
+        continue;
+      }
+      if (errorDetails.code === "P2002") {
+        return { success: false, error: "This check-in already has an active parking assignment.", status: 409 };
+      }
       if (
-        (err.code === "P2034" ||
-          err.code === "40001" ||
-          err.message?.includes("could not serialize access") ||
-          err.message?.includes("deadlock detected")) &&
+        (errorDetails.code === "P2034" ||
+          errorDetails.code === "40001" ||
+          error.message.includes("could not serialize access") ||
+          error.message.includes("deadlock detected")) &&
         retries > 1
       ) {
         retries--;

@@ -1,5 +1,30 @@
 # Entrivo Application Security & Threat Model Guide (`docs/SECURITY.md`)
 
+## R8-A organization mutation hardening
+
+- Organization profile and organization sub-resource mutations derive `organizationId` only from the authenticated session context (`requireOrg`) and re-check `org.manage`.
+- Meeting-room mutations require `meetingRooms.manage`; room reads require `meetingRooms.read`.
+- Tenant-scoped list and detail queries include `organizationId` directly or traverse `branch.organizationId`.
+- Department names are checked case-insensitively inside the tenant. Department codes are checked case-insensitively in application validation and are backed by a partial unique database index for active rows.
+- The migration intentionally does not add a department-name unique index. The existing `Executive Leadership` duplicate (department codes `EXEC` and `MGMT`) must be resolved through the UI before a future migration adds the name index.
+- Branch main status is stored in `Branch.isMain`, with a partial unique index enforcing at most one active main branch per organization. Main status is switched transactionally.
+- Policy precedence:
+  1. `Setting` keys in `policy_<key>` or their stripped key form.
+  2. Existing `Organization.checkInPolicy` text or `Organization.workingHours` as legacy fallbacks.
+  3. `OrgPolicySchema` defaults.
+  Existing `Organization.checkInPolicy` text is descriptive only and is not merged into typed policy booleans.
+
+### R8-A policy enforcement status
+
+| Policy | Status | Evidence |
+|---|---|---|
+| Government ID required (`requireIdProof`) | Enforced | `src/app/api/public/self-checkin/route.ts`, `src/services/walkin/walkin.service.ts`, `src/services/visitors/checkin.service.ts` |
+| Government ID number required (`requireIdNumber`) | Enforced | `src/app/api/public/self-checkin/route.ts`, `src/services/walkin/walkin.service.ts`, `src/services/visitors/checkin.service.ts` |
+| NDA / e-signature required (`requireNda`) | Enforced | `src/services/visitors/checkin.service.ts`, `src/services/walkin/walkin.service.ts`, `src/app/api/public/self-checkin/route.ts` |
+| Visitor photo required (`requirePhoto`) | Enforced | `src/services/walkin/walkin.service.ts`, `src/app/api/public/self-checkin/route.ts` |
+| Digital pass / badge (`checkInPolicy` / badge issuance) | Enforced in existing check-in/badge code, not controlled by a new organization toggle | `src/app/api/visitors/checkin/route.ts`, `src/services/visitors/checkin.service.ts`, `src/app/api/visitors/walkin/route.ts` |
+| Host escort (`requiresEscort`) / real-time escort | Not enforced yet | `VisitorType.requiresEscort` exists, but no verified route currently rejects or blocks check-in on escort absence |
+
 ## Executive Summary
 
 Entrivo is an enterprise multi-tenant visitor management platform designed with zero-trust architecture, defense-in-depth principles, and strict tenant isolation. This document outlines the formal threat model, cryptographic controls, authorization guarantees, and security verification checklist implemented across the codebase.

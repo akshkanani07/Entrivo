@@ -68,61 +68,61 @@ export default function RegisterPage() {
 
       router.push(await getRoleHomeFromSession());
       router.refresh();
-    } catch (err: any) {
-      setError(err.message || t("register.createFailed"));
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error ? err.message : t("register.createFailed")
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  const inputClassName = `w-full rounded-xl border bg-slate-950/70 py-3 pl-11 pr-4 text-sm text-white placeholder-slate-500 transition focus:outline-none focus:ring-2 ${
+  const inputClassName = `w-full rounded-[10px] border bg-card py-3 pl-11 pr-4 text-sm text-foreground placeholder:text-muted-foreground transition focus:outline-none focus-visible:ring-2 ${
     error
-      ? "border-rose-500/70 focus:border-rose-400 focus:ring-rose-500/20"
-      : "border-slate-700/80 focus:border-indigo-400 focus:ring-indigo-500/25"
+      ? "border-destructive focus:ring-destructive/20"
+      : "border-input focus:border-primary focus:ring-ring/25"
   }`;
 
   return (
-    <main className="min-h-screen overflow-hidden bg-[#080c14] text-white lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(480px,0.9fr)]">
+    <main className="min-h-screen overflow-hidden bg-background text-foreground lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(480px,0.9fr)]">
       <aside
         aria-label={t("platformOverview")}
-        className="relative isolate flex min-h-[460px] flex-col overflow-hidden border-b border-white/[0.06] px-6 py-7 sm:px-10 sm:py-10 lg:min-h-screen lg:border-b-0 lg:border-r lg:border-white/[0.06] lg:px-12 lg:py-12 xl:px-16"
+        className="relative isolate flex min-h-[360px] flex-col overflow-hidden border-b border-navy/20 bg-navy text-navy-foreground px-6 py-7 sm:px-10 sm:py-10 lg:min-h-screen lg:border-b-0 lg:border-r lg:px-12 lg:py-12 xl:px-16"
       >
-        <div className="absolute inset-0 -z-20 bg-[radial-gradient(ellipse_at_18%_16%,rgba(79,70,229,0.28),transparent_44%),radial-gradient(ellipse_at_82%_78%,rgba(8,145,178,0.12),transparent_38%),linear-gradient(145deg,#111827_0%,#0b1020_52%,#080c14_100%)]" />
-        <div className="pointer-events-none absolute -left-24 top-20 -z-10 h-72 w-72 rounded-full bg-indigo-500/15 blur-3xl motion-safe:animate-pulse" />
-        <div className="pointer-events-none absolute -bottom-28 right-0 -z-10 h-80 w-80 rounded-full bg-violet-500/10 blur-3xl motion-safe:animate-pulse" />
+        <div className="pointer-events-none absolute inset-0 -z-10 opacity-30 [background-image:radial-gradient(hsl(var(--primary-foreground)/0.18)_1px,transparent_1px)] [background-size:24px_24px]" />
 
         <Link href="/" className="flex w-fit items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 bg-white/[0.08] shadow-lg shadow-indigo-950/30">
-            <ShieldCheck className="h-6 w-6 text-indigo-200" aria-hidden="true" />
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-primary-foreground/15 bg-primary-foreground/10 shadow-lg shadow-sm">
+            <ShieldCheck className="h-6 w-6 text-primary-foreground/80" aria-hidden="true" />
           </span>
-          <span className="text-xl font-bold tracking-tight text-white">Entrivo</span>
+          <span className="text-xl font-bold tracking-tight text-primary-foreground/80">Entrivo</span>
         </Link>
 
         <div className="my-12 max-w-xl sm:my-14 lg:my-auto lg:py-20">
-          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-indigo-200/80">
+          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-primary-foreground/80">
             {t("overviewTagline")}
           </p>
-          <h1 className="max-w-lg text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl xl:text-5xl">
+          <h1 className="max-w-lg text-3xl font-semibold leading-tight tracking-tight text-primary-foreground/80 sm:text-4xl xl:text-5xl">
             {t("overviewTitle")}
           </h1>
-          <p className="mt-5 max-w-lg text-sm leading-6 text-slate-300 sm:text-base">
+          <p className="mt-5 max-w-lg text-sm leading-6 text-primary-foreground/80 sm:text-base">
             {t("overviewDescription")}
           </p>
 
           <ul className="mt-9 grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
-            <li className="flex items-center gap-3 text-sm text-slate-200">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-indigo-300/15 bg-indigo-400/10 text-indigo-200">
+            <li className="flex items-center gap-3 text-sm text-primary-foreground/80">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-primary-foreground/15 bg-primary-foreground/10 text-primary-foreground/80">
                 <QrCode className="h-4 w-4" aria-hidden="true" />
               </span>
               <span>{t("featurePreregistration")}</span>
             </li>
-            <li className="flex items-center gap-3 text-sm text-slate-200">
+            <li className="flex items-center gap-3 text-sm text-primary-foreground/80">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-cyan-300/15 bg-cyan-400/10 text-cyan-200">
                 <BellRing className="h-4 w-4" aria-hidden="true" />
               </span>
               <span>{t("featureNotifications")}</span>
             </li>
-            <li className="flex items-center gap-3 text-sm text-slate-200">
+            <li className="flex items-center gap-3 text-sm text-primary-foreground/80">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-violet-300/15 bg-violet-400/10 text-violet-200">
                 <FileCheck2 className="h-4 w-4" aria-hidden="true" />
               </span>
@@ -131,11 +131,11 @@ export default function RegisterPage() {
           </ul>
         </div>
 
-        <div className="mt-auto border-t border-white/10 pt-5">
-          <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
+        <div className="mt-auto border-t border-primary-foreground/15 pt-5">
+          <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-primary-foreground/70">
             {t("trustLabel")}
           </p>
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-3 text-xs text-slate-300 sm:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-3 text-xs text-primary-foreground/80 sm:grid-cols-4">
             {[t("trustTls"), t("trustIsolation"), t("trustTwoFactor"), t("trustAudit")].map((item) => (
               <li key={item} className="flex items-center gap-2">
                 <Check className="h-3.5 w-3.5 shrink-0 text-emerald-300" aria-hidden="true" />
@@ -153,11 +153,10 @@ export default function RegisterPage() {
           transition={{ duration: shouldReduceMotion ? 0 : 0.45, ease: "easeOut" }}
           className="w-full max-w-[440px]"
         >
-          <div className="rounded-2xl border border-white/[0.12] bg-gradient-to-br from-white/[0.08] to-white/[0.025] p-px shadow-2xl shadow-black/40">
-            <div className="rounded-[15px] border border-white/[0.04] bg-[#0d1321]/95 p-5 backdrop-blur-2xl sm:p-8">
+          <div className="rounded-2xl border border-divider bg-card p-5 shadow-md sm:p-8">
               <header className="mb-7">
-                <h2 className="text-2xl font-semibold tracking-tight text-white">{t("register.title")}</h2>
-                <p className="mt-2 text-sm leading-6 text-slate-400">
+                <h2 className="text-2xl font-semibold tracking-tight text-foreground">{t("register.title")}</h2>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">
                   {t("register.description")}
                 </p>
               </header>
@@ -166,20 +165,20 @@ export default function RegisterPage() {
                 <div
                   id="register-error"
                   role="alert"
-                  className="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/[0.08] p-3 text-sm text-rose-200"
+                  className="mb-5 flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/[0.08] p-3 text-sm text-destructive"
                 >
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" aria-hidden="true" />
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
                   <span>{error}</span>
                 </div>
               )}
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label htmlFor="register-company" className="mb-2 block text-sm font-medium text-slate-200">
+                  <label htmlFor="register-company" className="mb-2 block text-sm font-medium text-muted-foreground">
                     {t("register.companyName")}
                   </label>
                   <div className="relative">
-                    <Building2 className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+                    <Building2 className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                     <input
                       id="register-company"
                       type="text"
@@ -197,11 +196,11 @@ export default function RegisterPage() {
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="register-name" className="mb-2 block text-sm font-medium text-slate-200">
+                    <label htmlFor="register-name" className="mb-2 block text-sm font-medium text-muted-foreground">
                       {t("register.adminName")}
                     </label>
                     <div className="relative">
-                      <User className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+                      <User className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                       <input
                         id="register-name"
                         type="text"
@@ -218,11 +217,11 @@ export default function RegisterPage() {
                   </div>
 
                   <div>
-                    <label htmlFor="register-phone" className="mb-2 block text-sm font-medium text-slate-200">
+                    <label htmlFor="register-phone" className="mb-2 block text-sm font-medium text-muted-foreground">
                       {t("register.contactPhone")}
                     </label>
                     <div className="relative">
-                      <Phone className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+                      <Phone className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                       <input
                         id="register-phone"
                         type="tel"
@@ -239,11 +238,11 @@ export default function RegisterPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="register-email" className="mb-2 block text-sm font-medium text-slate-200">
+                  <label htmlFor="register-email" className="mb-2 block text-sm font-medium text-muted-foreground">
                     {t("register.workEmail")}
                   </label>
                   <div className="relative">
-                    <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+                    <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                     <input
                       id="register-email"
                       type="email"
@@ -260,11 +259,11 @@ export default function RegisterPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="register-password" className="mb-2 block text-sm font-medium text-slate-200">
+                  <label htmlFor="register-password" className="mb-2 block text-sm font-medium text-muted-foreground">
                     {t("register.createPassword")}
                   </label>
                   <div className="relative">
-                    <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+                    <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                     <input
                       id="register-password"
                       type="password"
@@ -280,19 +279,19 @@ export default function RegisterPage() {
                   </div>
                 </div>
 
-                <label className="flex cursor-pointer items-start gap-2.5 pt-1 text-xs leading-5 text-slate-400">
+                <label className="flex cursor-pointer items-start gap-2.5 pt-1 text-xs leading-5 text-muted-foreground">
                   <input
                     type="checkbox"
                     checked={agreeTerms}
                     onChange={(e) => setAgreeTerms(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-600 bg-slate-950 accent-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d1321]"
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-border bg-card accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                   />
                   <span>
                     {t("register.agreePrefix")}{" "}
                     <Link
                       href="/terms"
                       target="_blank"
-                      className="text-indigo-300 hover:text-indigo-200 hover:underline"
+                      className="text-primary hover:text-primary-hover hover:underline"
                     >
                       {t("termsOfService")}
                     </Link>{" "}
@@ -300,7 +299,7 @@ export default function RegisterPage() {
                     <Link
                       href="/privacy"
                       target="_blank"
-                      className="text-indigo-300 hover:text-indigo-200 hover:underline"
+                      className="text-primary hover:text-primary-hover hover:underline"
                     >
                       {t("privacyPolicy")}
                     </Link>
@@ -311,7 +310,7 @@ export default function RegisterPage() {
                 <button
                   type="submit"
                   disabled={loading || !agreeTerms}
-                  className="mt-1 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-950/40 transition duration-200 hover:-translate-y-0.5 hover:from-indigo-400 hover:to-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d1321] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 motion-reduce:transform-none"
+                  className="mt-1 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 motion-reduce:transform-none"
                 >
                   {loading ? (
                     <>
@@ -329,25 +328,24 @@ export default function RegisterPage() {
 
               <GoogleSignInButton onError={(msg) => setError(msg)} />
 
-              <div className="mt-6 border-t border-white/[0.08] pt-5 text-center text-sm text-slate-400">
+              <div className="mt-6 border-t border-border pt-5 text-center text-sm text-muted-foreground">
                 {t("register.alreadyRegistered")}{" "}
                 <Link
                   href="/login"
-                  className="font-semibold text-indigo-300 transition-colors hover:text-indigo-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
+                  className="font-semibold text-primary transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {t("login.signIn")}
                 </Link>
-                <p className="mt-3 text-xs text-slate-500">
-                  <Link href="/terms" className="transition-colors hover:text-slate-300 hover:underline">
+                <p className="mt-3 text-xs text-muted-foreground">
+                  <Link href="/terms" className="transition-colors hover:text-muted-foreground hover:underline">
                     {t("termsOfService")}
                   </Link>
-                  <span className="mx-2 text-slate-700">·</span>
-                  <Link href="/privacy" className="transition-colors hover:text-slate-300 hover:underline">
+                  <span className="mx-2 text-muted-foreground">·</span>
+                  <Link href="/privacy" className="transition-colors hover:text-muted-foreground hover:underline">
                     {t("privacyPolicy")}
                   </Link>
                 </p>
               </div>
-            </div>
           </div>
         </motion.div>
       </section>

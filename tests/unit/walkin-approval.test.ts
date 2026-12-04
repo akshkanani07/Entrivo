@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   approvalFindFirst: vi.fn(),
   approvalUpdateMany: vi.fn(),
   performCheckin: vi.fn(),
+  resolveCheckinVehicleForTransaction: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -43,7 +44,10 @@ vi.mock("@/services/documents/nda.service", () => ({
 }));
 vi.mock("@/services/audit/audit.service", () => ({ audit: vi.fn(() => Promise.resolve()) }));
 vi.mock("@/services/webhooks/webhook.service", () => ({ dispatchWebhookEvent: vi.fn(() => Promise.resolve()) }));
-vi.mock("@/services/visitors/checkin.service", () => ({ performCheckin: mocks.performCheckin }));
+vi.mock("@/services/visitors/checkin.service", () => ({
+  performCheckin: mocks.performCheckin,
+  resolveCheckinVehicleForTransaction: mocks.resolveCheckinVehicleForTransaction,
+}));
 
 import { OrgPolicySchema } from "@/lib/settings-schema";
 import { approveWalkInOnDesk, performWalkIn } from "@/services/walkin/walkin.service";
@@ -137,10 +141,17 @@ describe("walk-in desk override check-in enforcement", () => {
         name: "Walk-in Guest",
         phone: "5550100",
         hostEmployeeId: "host-1",
+        vehicle: { plateNumber: "GJ03AB1234", type: "CAR" },
       });
 
       expect(result.success && result.approvalRequired).toBe(true);
       expect(mocks.transaction).toHaveBeenCalled();
+      expect(mocks.resolveCheckinVehicleForTransaction).toHaveBeenCalledWith(
+        expect.anything(),
+        "org-1",
+        "visitor-1",
+        expect.objectContaining({ plateNumber: "GJ03AB1234", type: "CAR" })
+      );
       expect(mocks.performCheckin).not.toHaveBeenCalled();
     }
   );
@@ -172,6 +183,7 @@ describe("walk-in desk override check-in enforcement", () => {
       name: "Walk-in Guest",
       phone: "5550100",
       hostEmployeeId: "host-1",
+      vehicle: { plateNumber: "GJ03AB1234", type: "CAR" },
     });
 
     expect(result).toEqual({
@@ -182,6 +194,7 @@ describe("walk-in desk override check-in enforcement", () => {
     expect(mocks.performCheckin).toHaveBeenCalledWith(expect.objectContaining({
       invitationId: "inv-1",
       organizationId: "org-1",
+      vehicle: expect.objectContaining({ plateNumber: "GJ03AB1234", type: "CAR" }),
     }));
   });
 

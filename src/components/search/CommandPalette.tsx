@@ -15,7 +15,14 @@ import {
   CornerDownLeft,
 } from "lucide-react";
 import type { CurrentUser } from "@/types";
-import { getAllowedNavGroups } from "@/components/layout/navigation";
+import {
+  getAllowedNavGroups,
+  type NavGroup,
+  type NavItem,
+} from "@/components/layout/navigation";
+import { Dialog } from "@/components/ui/Dialog";
+import { Badge } from "@/components/ui/Badge";
+import { Button, IconButton } from "@/components/ui/Button";
 
 export interface SearchResult {
   type: string;
@@ -52,40 +59,43 @@ export function CommandPalette({
   const [recentItems, setRecentItems] = useState<RecentSearchItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const navigationLabels = useMemo<Record<string, string>>(() => ({
-    Dashboard: t("itemDashboard"),
-    Visitors: t("itemVisitors"),
-    "New walk-in": t("itemNewWalkin"),
-    Invitations: t("itemInvitations"),
-    Series: t("itemSeries"),
-    Group: t("itemGroup"),
-    Bulk: t("itemBulk"),
-    "Pre-registrations review": t("itemPreregistrationReview"),
-    Approvals: t("itemApprovals"),
-    "Check-in desk": t("itemCheckinDesk"),
-    "Self check-in queue": t("itemSelfCheckinQueue"),
-    Deliveries: t("itemDeliveries"),
-    Parking: t("itemParking"),
-    "Meeting rooms": t("itemMeetingRooms"),
-    "Security gate": t("itemSecurityGate"),
-    "Emergency muster": t("itemEmergencyMuster"),
-    Contractors: t("itemContractors"),
-    Documents: t("itemDocuments"),
-    Analytics: t("itemAnalytics"),
-    Reports: t("itemReports"),
-    "Feedback inbox": t("itemFeedbackInbox"),
-    "Host employees": t("itemHostEmployees"),
-    Organization: t("itemOrganization"),
-    "Self check-in points": t("itemSelfCheckinPoints"),
-    Integrations: t("itemIntegrations"),
-    Notifications: t("itemNotifications"),
-    "Audit trail": t("itemAuditTrail"),
-    Settings: t("itemSettings"),
-    Overview: t("groupOverview"),
-    "Front desk": t("groupFrontDesk"),
-    "Safety & compliance": t("groupSafetyCompliance"),
-    Insights: t("groupInsights"),
-    "People & setup": t("groupPeopleSetup"),
+  const navigationLabels = useMemo<
+    Record<NavItem["labelKey"] | NavGroup["labelKey"], string>
+  >(() => ({
+    itemDashboard: t("itemDashboard"),
+    itemVisitors: t("itemVisitors"),
+    itemNewWalkin: t("itemNewWalkin"),
+    itemInvitations: t("itemInvitations"),
+    itemSeries: t("itemSeries"),
+    itemGroup: t("itemGroup"),
+    itemBulk: t("itemBulk"),
+    itemPreregistrationReview: t("itemPreregistrationReview"),
+    itemApprovals: t("itemApprovals"),
+    itemCheckinDesk: t("itemCheckinDesk"),
+    itemSelfCheckinQueue: t("itemSelfCheckinQueue"),
+    itemDeliveries: t("itemDeliveries"),
+    itemParking: t("itemParking"),
+    itemMeetingRooms: t("itemMeetingRooms"),
+    itemSecurityGate: t("itemSecurityGate"),
+    itemEmergencyMuster: t("itemEmergencyMuster"),
+    itemContractors: t("itemContractors"),
+    itemDocuments: t("itemDocuments"),
+    itemAnalytics: t("itemAnalytics"),
+    itemReports: t("itemReports"),
+    itemFeedbackInbox: t("itemFeedbackInbox"),
+    itemHostEmployees: t("itemHostEmployees"),
+    itemOrganization: t("itemOrganization"),
+    itemSelfCheckinPoints: t("itemSelfCheckinPoints"),
+    itemIntegrations: t("itemIntegrations"),
+    itemNotifications: t("itemNotifications"),
+    itemAuditTrail: t("itemAuditTrail"),
+    itemSettings: t("itemSettings"),
+    groupOverview: t("groupOverview"),
+    groupVisitors: t("groupVisitors"),
+    groupFrontDesk: t("groupFrontDesk"),
+    groupSafetyCompliance: t("groupSafetyCompliance"),
+    groupInsights: t("groupInsights"),
+    groupPeopleSetup: t("groupPeopleSetup"),
   }), [t]);
   const resultTypeLabels: Record<string, string> = {
     VISITOR: t("resultVisitor"),
@@ -94,6 +104,7 @@ export function CommandPalette({
     ACTIVE_BADGE: t("resultActiveBadge"),
     NAVIGATION: t("resultNavigation"),
     CREATE: t("resultCreate"),
+    OTHER: t("resultOther"),
   };
   const navigationItems: SearchResult[] = useMemo(
     () =>
@@ -102,14 +113,14 @@ export function CommandPalette({
         group.items.flatMap((item) => [
           {
             type: "NAVIGATION",
-            title: navigationLabels[item.label] || item.label,
-            subtitle: navigationLabels[group.label] || group.label,
+            title: navigationLabels[item.labelKey],
+            subtitle: navigationLabels[group.labelKey],
             url: item.href,
           },
           ...(item.subItems || []).map((subItem) => ({
             type: "CREATE",
-            title: navigationLabels[subItem.label] || subItem.label,
-            subtitle: `${navigationLabels[item.label] || item.label} · ${navigationLabels[group.label] || group.label}`,
+            title: navigationLabels[subItem.labelKey],
+            subtitle: `${navigationLabels[item.labelKey]} · ${navigationLabels[group.labelKey]}`,
             url: subItem.href,
           })),
         ])
@@ -275,151 +286,150 @@ export function CommandPalette({
   if (!isOpen) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-black/80 backdrop-blur-sm animate-in fade-in"
-      onClick={onClose}
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      title={t("search")}
+      closeLabel={t("close")}
+      className="!max-w-2xl !overflow-hidden !p-0"
     >
       <div
-        className="w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh] animate-in zoom-in-95 duration-150"
-        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[min(80vh,48rem)] flex-col overflow-hidden"
         onKeyDown={handleKeyDown}
       >
-        {/* Search Input Bar */}
-        <div className="relative border-b border-slate-800 p-4 flex items-center gap-3 bg-slate-950">
-          <Search className={`w-5 h-5 flex-shrink-0 ${isLoading ? "animate-pulse text-indigo-400" : "text-slate-400"}`} />
+        <div className="relative flex items-center gap-3 border-b border-border bg-surface-secondary p-4">
+          <Search className={`h-5 w-5 shrink-0 ${isLoading ? "motion-safe:animate-pulse text-brand-fg" : "text-text-muted"}`} />
           <input
             ref={inputRef}
             type="text"
             placeholder={t("searchPlaceholder")}
+            aria-label={t("search")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full bg-transparent text-sm text-white placeholder-slate-500 focus:outline-none"
+            className="min-h-11 w-full rounded-control border border-strong bg-surface px-3 text-base text-text placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           />
           {query ? (
-            <button
+            <IconButton
+              type="button"
               onClick={() => {
                 setQuery("");
                 inputRef.current?.focus();
               }}
-              className="text-slate-500 hover:text-slate-300"
+              label={t("clear")}
+              variant="ghost"
+              size="md"
             >
-              <X className="w-4 h-4" />
-            </button>
+              <X aria-hidden="true" className="h-4 w-4" />
+            </IconButton>
           ) : (
-            <span className="hidden sm:inline-block px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-900 text-slate-500 border border-slate-800">
+            <span className="hidden shrink-0 rounded-control border border-border bg-surface px-2 py-1 text-xs text-text-muted sm:inline-block">
               {t("escToClose")}
             </span>
           )}
         </div>
 
-        {/* Results / Recents Body */}
-        <div ref={resultsContainerRef} className="overflow-y-auto p-2 space-y-1 divide-y divide-slate-800/40">
+        <div ref={resultsContainerRef} className="space-y-1 divide-y divide-border overflow-y-auto p-2">
           {query.trim().length >= 1 ? (
-            /* Live Results */
             results.length === 0 ? (
-              <div className="p-8 text-center text-slate-500 text-xs">
+              <div className="p-8 text-center text-sm text-text-muted">
                 {isLoading ? t("searchingRecords") : t("noMatches", { query })}
               </div>
             ) : (
               <div>
-                <div className="px-3 py-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                <div className="px-3 py-2 text-xs font-bold uppercase tracking-wider text-text-muted">
                   {t("matches", { count: results.length })}
                 </div>
                 {results.map((r, idx) => {
                   const isSelected = selectedIndex === idx;
                   return (
-                    <div
+                    <button
                       key={r.url + idx}
+                      type="button"
                       data-selected={isSelected}
+                      aria-pressed={isSelected}
                       onClick={() => handleSelect(r)}
                       onMouseEnter={() => setSelectedIndex(idx)}
-                      className={`flex items-center justify-between p-3 rounded-xl cursor-pointer transition-colors ${
-                        isSelected ? "bg-indigo-600/20 border border-indigo-500/40" : "hover:bg-slate-800/60"
+                      className={`flex min-h-14 w-full items-center justify-between rounded-control border p-3 text-left motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
+                        isSelected ? "border-brand bg-brand/10" : "border-transparent hover:bg-surface-hover"
                       }`}
                     >
-                      <div className="flex items-center gap-3 truncate">
-                        <div className="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center flex-shrink-0">
-                          {r.type === "VISITOR" && <Users className="w-4 h-4 text-indigo-400" />}
-                          {r.type === "EMPLOYEE" && <UserCheck className="w-4 h-4 text-cyan-400" />}
-                          {r.type === "INVITATION" && <Calendar className="w-4 h-4 text-amber-400" />}
-                          {r.type === "ACTIVE_BADGE" && <ShieldCheck className="w-4 h-4 text-emerald-400" />}
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control border border-strong bg-surface-secondary">
+                          {r.type === "VISITOR" && <Users className="h-5 w-5 text-brand-fg" />}
+                          {r.type === "EMPLOYEE" && <UserCheck className="h-5 w-5 text-info-fg" />}
+                          {r.type === "INVITATION" && <Calendar className="h-5 w-5 text-warning-fg" />}
+                          {r.type === "ACTIVE_BADGE" && <ShieldCheck className="h-5 w-5 text-success-fg" />}
                         </div>
-                        <div className="truncate">
-                          <span className="text-xs font-bold text-white block truncate">{r.title}</span>
-                          <span className="text-[11px] text-slate-400 block truncate">{r.subtitle}</span>
+                        <div className="min-w-0">
+                          <span className="block truncate text-sm font-bold text-text">{r.title}</span>
+                          <span className="block truncate text-sm text-text-muted">{r.subtitle}</span>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 flex-shrink-0 ml-3">
-                        <span
-                          className={`text-[9px] font-mono px-2 py-0.5 rounded uppercase font-semibold ${
-                            r.type === "VISITOR"
-                              ? "bg-indigo-950 text-indigo-300 border border-indigo-800"
-                              : r.type === "EMPLOYEE"
-                              ? "bg-cyan-950 text-cyan-300 border border-cyan-800"
-                              : r.type === "INVITATION"
-                              ? "bg-amber-950 text-amber-300 border border-amber-800"
-                              : "bg-emerald-950 text-emerald-300 border border-emerald-800"
-                          }`}
-                        >
-                          {resultTypeLabels[r.type] || r.type.replace("_", " ")}
-                        </span>
-                        {isSelected && <CornerDownLeft className="w-3.5 h-3.5 text-indigo-400" />}
+                      <div className="ml-3 flex shrink-0 items-center gap-2">
+                        <Badge tone={r.type === "VISITOR" ? "info" : r.type === "INVITATION" ? "warning" : r.type === "ACTIVE_BADGE" ? "success" : "neutral"}>
+                          {resultTypeLabels[r.type] || resultTypeLabels.OTHER}
+                        </Badge>
+                        {isSelected && <CornerDownLeft aria-hidden="true" className="h-4 w-4 text-brand-fg" />}
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
             )
           ) : (
-            /* Recent Searches */
             <div>
-              <div className="px-3 py-1.5 flex items-center justify-between text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+              <div className="flex items-center justify-between px-3 py-2 text-xs font-bold uppercase tracking-wider text-text-muted">
                 <span className="flex items-center gap-1.5">
-                  <History className="w-3.5 h-3.5" /> {t("recentItems")}
+                  <History aria-hidden="true" className="h-4 w-4" /> {t("recentItems")}
                 </span>
                 {recentItems.length > 0 && (
-                  <button
+                  <Button
+                    type="button"
                     onClick={clearRecents}
-                    className="hover:text-rose-400 transition-colors flex items-center gap-1"
+                    variant="ghost"
+                    size="sm"
+                    className="text-danger-fg"
                   >
-                    <Trash2 className="w-3 h-3" /> {t("clear")}
-                  </button>
+                    <Trash2 aria-hidden="true" className="h-4 w-4" /> {t("clear")}
+                  </Button>
                 )}
               </div>
 
               {recentItems.length === 0 ? (
-                <div className="p-8 text-center text-slate-500 text-xs">
+                <div className="p-8 text-center text-sm text-text-muted">
                   {t("typeToSearch")}
                 </div>
               ) : (
                 recentItems.map((r, idx) => {
                   const isSelected = selectedIndex === idx;
                   return (
-                    <div
+                    <button
                       key={r.url + idx}
+                      type="button"
                       data-selected={isSelected}
+                      aria-pressed={isSelected}
                       onClick={() => handleSelect(r)}
                       onMouseEnter={() => setSelectedIndex(idx)}
-                      className={`flex items-center justify-between p-3 rounded-xl cursor-pointer transition-colors ${
-                        isSelected ? "bg-indigo-600/20 border border-indigo-500/40" : "hover:bg-slate-800/60"
+                      className={`flex min-h-14 w-full items-center justify-between rounded-control border p-3 text-left motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
+                        isSelected ? "border-brand bg-brand/10" : "border-transparent hover:bg-surface-hover"
                       }`}
                     >
-                      <div className="flex items-center gap-3 truncate">
-                        <History className="w-4 h-4 text-slate-500 flex-shrink-0" />
-                        <div className="truncate">
-                          <span className="text-xs font-semibold text-white block truncate">{r.title}</span>
-                          <span className="text-[10px] text-slate-400 block truncate">{r.query}</span>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <History aria-hidden="true" className="h-5 w-5 shrink-0 text-text-muted" />
+                        <div className="min-w-0">
+                          <span className="block truncate text-sm font-semibold text-text">{r.title}</span>
+                          <span className="block truncate text-sm text-text-muted">{r.query}</span>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 flex-shrink-0 ml-3">
-                        <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-slate-950 text-slate-400 border border-slate-800 uppercase">
-                          {resultTypeLabels[r.type] || r.type.replace("_", " ")}
-                        </span>
-                        {isSelected && <CornerDownLeft className="w-3.5 h-3.5 text-indigo-400" />}
+                      <div className="ml-3 flex shrink-0 items-center gap-2">
+                        <Badge tone="neutral">
+                          {resultTypeLabels[r.type] || resultTypeLabels.OTHER}
+                        </Badge>
+                        {isSelected && <CornerDownLeft aria-hidden="true" className="h-4 w-4 text-brand-fg" />}
                       </div>
-                    </div>
+                    </button>
                   );
                 })
               )}
@@ -427,22 +437,20 @@ export function CommandPalette({
           )}
         </div>
 
-        {/* Footer Navigation Hints */}
-        <div className="p-3 bg-slate-950 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-500">
-          <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-surface-secondary p-3 text-xs text-text-muted">
+          <div className="flex flex-wrap items-center gap-3">
             <span className="flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 font-mono text-[10px] text-slate-400">↑↓</kbd> {t("navigate")}
+              <kbd className="rounded-control border border-border bg-surface px-1.5 py-0.5 font-mono text-xs text-text">↑↓</kbd> {t("navigate")}
             </span>
             <span className="flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 font-mono text-[10px] text-slate-400">↵</kbd> {t("select")}
+              <kbd className="rounded-control border border-border bg-surface px-1.5 py-0.5 font-mono text-xs text-text">↵</kbd> {t("select")}
             </span>
             <span className="flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 font-mono text-[10px] text-slate-400">esc</kbd> {t("close")}
+              <kbd className="rounded-control border border-border bg-surface px-1.5 py-0.5 font-mono text-xs text-text">Esc</kbd> {t("close")}
             </span>
           </div>
-          <span className="font-mono text-[10px] text-slate-600">Entrivo Omnisearch</span>
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

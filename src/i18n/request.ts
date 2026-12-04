@@ -16,7 +16,9 @@ export default getRequestConfig(async () => {
   const [cookieStore, headerStore] = await Promise.all([cookies(), headers()]);
   const cookieLocale = cookieStore.get("NEXT_LOCALE")?.value;
   const hasExplicitLocale = normalizeLocale(cookieLocale) !== undefined;
-  const currentUser = hasExplicitLocale ? null : await getCurrentUser();
+  const isStyleGuide = headerStore.get("x-entrivo-styleguide") === "1";
+  const currentUser =
+    hasExplicitLocale || isStyleGuide ? null : await getCurrentUser();
 
   const locale = resolveLocale({
     cookieLocale,

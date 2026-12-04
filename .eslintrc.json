@@ -28,7 +28,41 @@
             "varsIgnorePattern": "^_"
           }
         ],
-        "@typescript-eslint/no-explicit-any": "warn"
+        "@typescript-eslint/no-explicit-any": "warn",
+        "no-restricted-syntax": [
+          "warn",
+          {
+            "selector": "JSXOpeningElement[name.name='select']",
+            "message": "Use the shadcn Select component instead of a native <select>."
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/app/**/*.tsx", "src/components/**/*.tsx"],
+      "excludedFiles": [
+        "src/app/kiosk/**/*.tsx",
+        "src/app/pass/**/*.tsx",
+        "src/app/(dashboard)/notifications/email-preview/**/*.tsx",
+        "src/components/notifications/TemplatesManager.tsx",
+        "src/components/auth/GoogleSignInButton.tsx"
+      ],
+      "rules": {
+        "no-restricted-syntax": [
+          "warn",
+          {
+            "selector": "JSXOpeningElement[name.name='select']",
+            "message": "Use the shadcn Select component instead of a native <select>."
+          },
+          {
+            "selector": "JSXAttribute[name.name='className'] Literal[value=/\\b(?:text-white|text-slate-|text-gray-|text-zinc-|text-neutral-|bg-slate-|bg-gray-|bg-zinc-|bg-neutral-|bg-black|bg-white\\/|border-white\\/|border-slate-|divide-white\\/|ring-white\\/|dark:|placeholder:text-slate-|bg-\\[#|text-\\[#)/]",
+            "message": "Use semantic theme tokens instead of raw palette colors."
+          },
+          {
+            "selector": "JSXAttribute[name.name='className'] TemplateElement[value.raw=/\\b(?:text-white|text-slate-|text-gray-|text-zinc-|text-neutral-|bg-slate-|bg-gray-|bg-zinc-|bg-neutral-|bg-black|bg-white\\/|border-white\\/|border-slate-|divide-white\\/|ring-white\\/|dark:|placeholder:text-slate-|bg-\\[#|text-\\[#)/]",
+            "message": "Use semantic theme tokens instead of raw palette colors."
+          }
+        ]
       }
     },
     {

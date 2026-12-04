@@ -10,6 +10,7 @@
 
 import "server-only";
 import { getRedisConnection } from "./queue";
+import { debugTiming } from "./debug-timing";
 
 interface RateLimitEntry {
   count: number;
@@ -56,6 +57,7 @@ export function checkRateLimit(
   identifier: string,
   config: RateLimitConfig
 ): RateLimitResult {
+  const startedAt = performance.now();
   const now = Date.now();
   pruneMemoryStore();
 
@@ -108,6 +110,7 @@ export function checkRateLimit(
       /* ignore */
     });
 
+  debugTiming("rateLimit.check", performance.now() - startedAt);
   return result;
 }
 

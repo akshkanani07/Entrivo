@@ -63,22 +63,22 @@ export function FeedbackForm({
 
   if (message?.startsWith("Thank you")) {
     return (
-      <main className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-6">
-        <div className="w-full max-w-lg rounded-3xl border border-slate-800 bg-slate-900 p-8 text-center">
+      <main className="min-h-screen bg-card text-foreground flex items-center justify-center p-6">
+        <div className="w-full max-w-lg rounded-3xl border border-border bg-card p-8 text-center">
           <div className="text-5xl mb-4">✓</div>
           <h1 className="text-2xl font-bold">Thank you</h1>
-          <p className="mt-3 text-slate-300">{message}</p>
+          <p className="mt-3 text-muted-foreground">{message}</p>
         </div>
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen bg-slate-950 text-white px-4 py-10">
-      <div className="mx-auto w-full max-w-2xl rounded-3xl border border-slate-800 bg-slate-900 p-6 md:p-8">
-        <p className="text-xs font-bold uppercase tracking-widest text-indigo-300">Visitor feedback</p>
+    <main className="min-h-screen bg-card text-foreground px-4 py-10">
+      <div className="mx-auto w-full max-w-2xl rounded-3xl border border-border bg-card p-6 md:p-8">
+        <p className="text-xs font-bold uppercase tracking-widest text-primary">Visitor feedback</p>
         <h1 className="mt-2 text-2xl font-bold">How was your visit?</h1>
-        <p className="mt-2 text-sm text-slate-400">Choose 0–10. Zero means not at all likely, 10 means extremely likely.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Choose 0–10. Zero means not at all likely, 10 means extremely likely.</p>
 
         <div className="mt-6 grid grid-cols-6 gap-2 sm:grid-cols-11" role="radiogroup" aria-label="Net promoter score">
           {Array.from({ length: 11 }, (_, value) => (
@@ -88,7 +88,7 @@ export function FeedbackForm({
               role="radio"
               aria-checked={score === value}
               onClick={() => setScore(value)}
-              className={`h-11 rounded-lg border text-sm font-bold ${score === value ? "border-indigo-400 bg-indigo-600" : "border-slate-700 bg-slate-950 hover:border-slate-500"}`}
+              className={`h-11 rounded-lg border text-sm font-bold ${score === value ? "border-primary/30 bg-primary" : "border-border bg-card hover:border-border"}`}
             >
               {value}
             </button>
@@ -105,7 +105,7 @@ export function FeedbackForm({
                   type="button"
                   key={value}
                   onClick={() => setSelected((current) => active ? current.filter((item) => item !== value) : [...current, value])}
-                  className={`rounded-full border px-3 py-2 text-xs ${active ? "border-indigo-400 bg-indigo-950 text-indigo-200" : "border-slate-700 text-slate-300"}`}
+                  className={`rounded-full border px-3 py-2 text-xs ${active ? "border-primary/30 bg-primary/10 text-primary" : "border-border text-muted-foreground"}`}
                 >
                   {label}
                 </button>
@@ -120,7 +120,7 @@ export function FeedbackForm({
           value={comment}
           maxLength={5000}
           onChange={(event) => setComment(event.target.value)}
-          className="mt-2 min-h-32 w-full resize-y rounded-xl border border-slate-700 bg-slate-950 p-3 text-sm outline-none focus:border-indigo-400"
+          className="mt-2 min-h-32 w-full resize-y rounded-xl border border-border bg-card p-3 text-sm outline-none focus:border-primary/30"
           placeholder="Share details about your experience"
         />
 
@@ -129,18 +129,18 @@ export function FeedbackForm({
         </div>
 
         {kind === "EMAIL" && (
-          <label className="mt-4 flex items-center gap-2 text-sm text-slate-300">
+          <label className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
             <input type="checkbox" checked={isAnonymous} onChange={(event) => setIsAnonymous(event.target.checked)} />
             Submit anonymously
           </label>
         )}
 
-        {message && <p className="mt-4 rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm text-slate-200">{message}</p>}
+        {message && <p className="mt-4 rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground">{message}</p>}
         <button
           type="button"
           disabled={submitting}
           onClick={submit}
-          className="mt-5 w-full rounded-xl bg-indigo-600 py-3 text-sm font-bold hover:bg-indigo-500 disabled:opacity-60"
+          className="mt-5 w-full rounded-xl bg-primary py-3 text-sm font-bold hover:bg-primary disabled:opacity-60"
         >
           {submitting ? "Submitting…" : "Submit feedback"}
         </button>

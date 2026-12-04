@@ -3,11 +3,41 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { CalendarDays, CarFront, ClipboardList, Download, FileText, ShieldAlert, ShieldCheck, Star, UserRound } from "lucide-react";
+import {
+  CalendarDays,
+  ClipboardList,
+  Download,
+  FileText,
+  ShieldAlert,
+  ShieldCheck,
+} from "lucide-react";
 import { getVisitorDocumentExpiryState } from "@/lib/visitor-profile";
 import { NextStepHint } from "@/components/ui/NextStepHint";
 import { StatusPill } from "@/components/ui/StatusPill";
+import { UserAvatar } from "@/components/ui/UserAvatar";
+import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
+import { VisitorStatusPill } from "@/components/ui/VisitorStatusPill";
+import { Button } from "@/components/ui/Button";
+import { Card, CardContent } from "@/components/ui/Card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/Dialog";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 
 type VisitorProfile = {
   id: string;
@@ -94,29 +124,39 @@ type VisitorProfile = {
 
 type VisitorNote = { id: string; content: string; createdAt: string; authorName: string };
 type AuditEvent = { id: string; action: string; createdAt: string; userName: string };
-type TabKey = "overview" | "visits" | "invitations" | "documents" | "vehicles" | "feedback" | "notes" | "audit";
+type TabKey = "overview" | "visits" | "documents" | "activity" | "badges";
 
-const tabs: Array<{ id: TabKey; label: string }> = [
-  { id: "overview", label: "Overview" },
-  { id: "visits", label: "Visits" },
-  { id: "invitations", label: "Invitations" },
-  { id: "documents", label: "Documents" },
-  { id: "vehicles", label: "Vehicles" },
-  { id: "feedback", label: "Feedback given" },
-  { id: "notes", label: "Notes" },
-  { id: "audit", label: "Audit" },
+const tabKeys: TabKey[] = [
+  "overview",
+  "visits",
+  "documents",
+  "activity",
+  "badges",
 ];
 
-function displayDate(value: string) {
-  return new Date(value).toLocaleString();
+function displayDate(value: string, locale: string) {
+  return new Date(value).toLocaleString(locale);
 }
 
-function Panel({ children }: { children: ReactNode }) {
-  return <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-6">{children}</section>;
+function formatStatus(value: string) {
+  return value.replaceAll("_", " ");
+}
+
+
+function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return (
+    <Card className={`rounded-xl bg-card shadow-sm ${className}`}>
+      <CardContent className="p-4 sm:p-5">{children}</CardContent>
+    </Card>
+  );
 }
 
 function EmptyState({ children }: { children: ReactNode }) {
-  return <p className="rounded-xl border border-dashed border-slate-700 px-4 py-8 text-center text-sm text-slate-400">{children}</p>;
+  return (
+    <p role="status" className="rounded-lg border border-dashed border-border bg-muted/40 px-4 py-8 text-center text-sm text-muted-foreground">
+      {children}
+    </p>
+  );
 }
 
 export function VisitorProfileClient({
@@ -146,7 +186,26 @@ export function VisitorProfileClient({
   };
 }) {
   const router = useRouter();
+  const t = useTranslations("visitorProfile");
+  const locale = useLocale();
+  const statusLabels: Record<string, string> = {
+    CHECKED_IN: t("states.checkedIn"), CHECKED_OUT: t("states.checkedOut"), OVERSTAYED: t("states.overstayed"),
+    PENDING: t("states.pending"), APPROVED: t("states.approved"), REJECTED: t("states.rejected"), CANCELLED: t("states.cancelled"),
+    COMPLETED: t("states.completed"), EXPIRED: t("states.expired"), EXPIRING: t("states.expiringSoon"), VALID: t("states.valid"),
+    INVITED: t("states.invited"), PREREGISTERED: t("states.preRegistered"), NO_SHOW: t("states.noShow"), NOT_STARTED: t("states.notStarted"),
+    IN_PROGRESS: t("states.inProgress"), SUBMITTED: t("states.submitted"), ACTIVE: t("states.active"), INACTIVE: t("states.inactive"),
+    SUSPENDED: t("states.suspended"), BLOCKED: t("states.blocked"), RESERVED: t("states.reserved"), OCCUPIED: t("states.occupied"), RELEASED: t("states.released"),
+  };
+  const localizedStatus = (value: string) => statusLabels[value.toUpperCase()] ?? formatStatus(value);
   const [activeTab, setActiveTab] = useState<TabKey>("overview");
+  const [visitSearch, setVisitSearch] = useState("");
+  const tabLabels: Record<TabKey, string> = {
+    overview: t("tabs.overview"),
+    visits: t("tabs.visits"),
+    documents: t("tabs.documents"),
+    activity: t("tabs.activity"),
+    badges: t("tabs.badges"),
+  };
   const [notes, setNotes] = useState(initialNotes);
   const [noteText, setNoteText] = useState("");
   const [savingNote, setSavingNote] = useState(false);
@@ -154,8 +213,17 @@ export function VisitorProfileClient({
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [mergeTarget, setMergeTarget] = useState("");
+  const visitColumns: DataTableColumn<VisitorProfile["checkIns"][number]>[] = [
+    { key: "visit", label: t("fields.date"), sortValue: (visit) => visit.checkInTime, render: (visit) => <time dateTime={visit.checkInTime}>{displayDate(visit.checkInTime, locale)}</time> },
+    { key: "host", label: t("fields.host"), sortValue: (visit) => visit.hostName, render: (visit) => <span className="whitespace-nowrap">{visit.hostName}</span> },
+    { key: "status", label: t("fields.status"), sortValue: (visit) => visit.status, render: (visit) => <VisitorStatusPill status={visit.status} label={localizedStatus(visit.status)} /> },
+    { key: "badge", label: t("fields.badge"), render: (visit) => visit.badgeNumber ? <span className="font-mono tabular-nums">{visit.badgeNumber}</span> : null },
+    { key: "checkout", label: t("fields.checkedOut"), sortValue: (visit) => visit.checkOutTime ?? "", render: (visit) => visit.checkOutTime ? <time dateTime={visit.checkOutTime}>{displayDate(visit.checkOutTime, locale)}</time> : <span className="text-muted-foreground">—</span> },
+  ];
+  const filteredVisitHistory = visitor.checkIns.filter((visit) => `${visit.hostName} ${visit.status} ${visit.badgeNumber ?? ""} ${visit.checkInTime}`.toLocaleLowerCase().includes(visitSearch.toLocaleLowerCase()));
 
-  const currentlyInside = visitor.checkIns[0]?.status === "CHECKED_IN";
+  const currentVisitStatus = visitor.checkIns[0]?.status ?? "CHECKED_OUT";
+  const currentlyInside = currentVisitStatus === "CHECKED_IN" || currentVisitStatus === "OVERSTAYED";
   const feedback = visitor.checkIns.flatMap((checkIn) =>
     checkIn.feedback.map((entry) => ({ ...entry, checkInId: checkIn.id }))
   );
@@ -172,13 +240,13 @@ export function VisitorProfileClient({
         }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not update blacklist status.");
-      toast.success(visitor.isBlacklisted ? "Visitor removed from the blacklist." : "Visitor added to the blacklist.");
+      if (!response.ok) throw new Error(result.error || t("errors.updateBlacklist"));
+      toast.success(visitor.isBlacklisted ? t("messages.removedBlacklist") : t("messages.addedBlacklist"));
       setModal(null);
       setReason("");
       router.refresh();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not update blacklist status.");
+      toast.error(error instanceof Error ? error.message : t("errors.updateBlacklist"));
     } finally {
       setBusy(false);
     }
@@ -193,11 +261,11 @@ export function VisitorProfileClient({
         body: JSON.stringify({ isVip: !visitor.isVip }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not update VIP status.");
-      toast.success(result.data.isVip ? "Visitor marked as VIP." : "VIP flag removed.");
+      if (!response.ok) throw new Error(result.error || t("errors.updateVip"));
+      toast.success(result.data.isVip ? t("messages.markedVip") : t("messages.removedVip"));
       router.refresh();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not update VIP status.");
+      toast.error(error instanceof Error ? error.message : t("errors.updateVip"));
     } finally {
       setBusy(false);
     }
@@ -215,20 +283,20 @@ export function VisitorProfileClient({
         body: JSON.stringify({ content }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not save note.");
+      if (!response.ok) throw new Error(result.error || t("errors.saveNote"));
       setNotes((current) => [
         {
           id: result.data.id,
           content: result.data.content,
           createdAt: result.data.createdAt,
-          authorName: result.data.author?.name || "You",
+          authorName: result.data.author?.name || t("you"),
         },
         ...current,
       ]);
       setNoteText("");
-      toast.success("Note added.");
+      toast.success(t("messages.noteAdded"));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not save note.");
+      toast.error(error instanceof Error ? error.message : t("errors.saveNote"));
     } finally {
       setSavingNote(false);
     }
@@ -244,12 +312,12 @@ export function VisitorProfileClient({
         body: JSON.stringify({ targetVisitorId: mergeTarget }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not merge visitor records.");
-      toast.success("Visitor records merged.");
+      if (!response.ok) throw new Error(result.error || t("errors.mergeVisitors"));
+      toast.success(t("messages.visitorsMerged"));
       router.push(`/visitors/${result.data.visitorId}`);
       router.refresh();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not merge visitor records.");
+      toast.error(error instanceof Error ? error.message : t("errors.mergeVisitors"));
     } finally {
       setBusy(false);
     }
@@ -264,148 +332,182 @@ export function VisitorProfileClient({
         body: JSON.stringify({ visitorId: visitor.id, reason: reason.trim() || undefined }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not erase visitor data.");
-      toast.success("Visitor data erased.");
+      if (!response.ok) throw new Error(result.error || t("errors.eraseVisitor"));
+      toast.success(t("messages.visitorErased"));
       router.push("/visitors");
       router.refresh();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not erase visitor data.");
+      toast.error(error instanceof Error ? error.message : t("errors.eraseVisitor"));
     } finally {
       setBusy(false);
     }
   };
 
+  const closeModal = () => {
+    setModal(null);
+    setReason("");
+  };
+
+  const dialogTitle = modal === "blacklist"
+    ? visitor.isBlacklisted ? t("dialog.removeBlacklistTitle") : t("dialog.blacklistTitle")
+    : modal === "erase"
+      ? t("dialog.eraseTitle")
+      : t("dialog.mergeTitle");
+  const dialogDescription = modal === "blacklist"
+    ? t("dialog.blacklistDescription")
+    : modal === "erase"
+      ? t("dialog.eraseDescription")
+      : t("dialog.mergeDescription");
+
   return (
     <div className="space-y-5">
       <Panel>
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-700 bg-slate-800 text-2xl font-bold text-indigo-300">
-            {visitor.avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={visitor.avatarUrl} alt="" className="h-full w-full object-cover" />
-            ) : (
-              <UserRound aria-hidden="true" />
-            )}
-          </div>
+          <UserAvatar name={visitor.name} src={visitor.avatarUrl ?? undefined} size="lg" seed={visitor.id} className="h-20 w-20 text-2xl" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-xl font-bold text-white">{visitor.name}</h2>
-              <span className="rounded-full border border-indigo-700 bg-indigo-950 px-2.5 py-1 text-xs font-semibold text-indigo-200">
-                {visitor.visitorType?.name || "General"}
-              </span>
-              <StatusPill tone={currentlyInside ? "success" : "neutral"}>
-                {currentlyInside ? "Checked in" : "Not on site"}
-              </StatusPill>
-              {visitor.isVip && <span className="inline-flex items-center gap-1 rounded-full border border-amber-800 bg-amber-950 px-2.5 py-1 text-xs font-semibold text-amber-200"><Star className="h-3 w-3" /> VIP</span>}
-              {visitor.isBlacklisted && <span className="inline-flex items-center gap-1 rounded-full border border-rose-800 bg-rose-950 px-2.5 py-1 text-xs font-semibold text-rose-200"><ShieldAlert className="h-3 w-3" /> Blacklisted</span>}
-              {visitor.isRegularVendor && <span className="rounded-full border border-sky-800 bg-sky-950 px-2.5 py-1 text-xs font-semibold text-sky-200">Regular vendor</span>}
+              <h2 className="text-2xl font-semibold tracking-tight text-foreground">{visitor.name}</h2>
+              {visitor.visitorType?.name && <StatusPill tone="info">{visitor.visitorType.name}</StatusPill>}
+              <VisitorStatusPill status={currentVisitStatus} label={currentVisitStatus === "OVERSTAYED" ? t("states.overstayed") : currentlyInside ? t("states.checkedIn") : t("states.notOnSite")} />
+              {visitor.isVip && <VisitorStatusPill status="VIP" label={t("states.vip")} />}
+              {visitor.isBlacklisted && <VisitorStatusPill status="WATCHLISTED" label={t("states.blacklisted")} />}
+              {visitor.isRegularVendor && <VisitorStatusPill status="REGULAR_VENDOR" label={t("states.regularVendor")} />}
             </div>
-            <p className="mt-1 text-sm text-slate-400">{visitor.company || "Independent visitor"}</p>
-            <p className="mt-2 break-all text-sm text-slate-300">{visitor.email} <span className="px-1 text-slate-600">·</span> {visitor.phone}</p>
-            {visitor.isBlacklisted && visitor.blacklistReason && <p className="mt-2 text-sm text-rose-300">Reason: {visitor.blacklistReason}</p>}
+            {visitor.company && <p className="mt-1 text-sm text-muted-foreground">{visitor.company}</p>}
+            <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-foreground">
+              <span className="break-all">{visitor.email}</span><span className="tabular-nums">{visitor.phone}</span>
+            </p>
+            {visitor.isBlacklisted && visitor.blacklistReason && (
+              <p className="mt-2 text-sm text-destructive">{t("blacklistReason", { reason: visitor.blacklistReason })}</p>
+            )}
           </div>
         </div>
-        <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-800 pt-4">
+        <div className="sticky top-16 z-20 mt-5 flex flex-wrap gap-2 border-t border-border bg-card/95 pt-4 backdrop-blur supports-[backdrop-filter]:bg-card/80">
           {permissions.canInvite && (
-            <Link href={`/invitations/new?visitorId=${encodeURIComponent(visitor.id)}`} className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500">Invite again</Link>
+            <Button asChild size="md">
+              <Link href={`/invitations/new?visitorId=${encodeURIComponent(visitor.id)}`}>{t("actions.inviteAgain")}</Link>
+            </Button>
           )}
-          {permissions.canCheckIn && <Link href={`/visitors/new?visitorId=${encodeURIComponent(visitor.id)}`} className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-700">Check in</Link>}
+          {permissions.canCheckIn && (
+            <Button asChild variant="outline" size="md">
+              <Link href={`/visitors/new?visitorId=${encodeURIComponent(visitor.id)}`}>{t("actions.checkIn")}</Link>
+            </Button>
+          )}
           {permissions.canManageBlacklist && (
-            <button type="button" onClick={() => setModal("blacklist")} className="inline-flex items-center gap-2 rounded-lg border border-rose-900 bg-rose-950/60 px-3 py-2 text-sm font-semibold text-rose-200 hover:bg-rose-900">
-              {visitor.isBlacklisted ? <ShieldCheck className="h-4 w-4" /> : <ShieldAlert className="h-4 w-4" />}
-              {visitor.isBlacklisted ? "Unblacklist" : "Blacklist"}
-            </button>
+            <Button type="button" variant="outline" size="md" onClick={() => setModal("blacklist")}>
+              {visitor.isBlacklisted ? <ShieldCheck aria-hidden="true" /> : <ShieldAlert aria-hidden="true" />}
+              {visitor.isBlacklisted ? t("actions.unblacklist") : t("actions.blacklist")}
+            </Button>
           )}
           {permissions.canManageVisitor && (
-            <button type="button" onClick={updateVip} disabled={busy} className="rounded-lg border border-amber-900 bg-amber-950/50 px-3 py-2 text-sm font-semibold text-amber-200 hover:bg-amber-900 disabled:opacity-50">
-              {visitor.isVip ? "Remove VIP flag" : "Mark VIP"}
-            </button>
+            <Button type="button" variant="outline" size="md" disabled={busy} onClick={updateVip}>
+              {visitor.isVip ? t("actions.removeVip") : t("actions.markVip")}
+            </Button>
           )}
-          <a href={`/api/privacy/export?visitorId=${encodeURIComponent(visitor.id)}&format=json`} className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-700">
-            <Download className="h-4 w-4" /> Export data
-          </a>
+          <Button asChild variant="outline" size="md">
+            <a href={`/api/privacy/export?visitorId=${encodeURIComponent(visitor.id)}&format=json`}>
+              <Download aria-hidden="true" />{t("actions.exportData")}
+            </a>
+          </Button>
           {permissions.canEraseVisitor && (
-            <button type="button" onClick={() => setModal("erase")} className="rounded-lg border border-rose-900 px-3 py-2 text-sm font-semibold text-rose-300 hover:bg-rose-950">Erase personal data</button>
+            <Button type="button" variant="outline" size="md" onClick={() => setModal("erase")}>{t("actions.erasePersonalData")}</Button>
           )}
         </div>
       </Panel>
 
       {currentlyInside ? (
-        <NextStepHint href="/checkin" actionLabel="Open check-in desk">
-          The visitor is on site. Check them out at reception when their meeting is over.
+        <NextStepHint title={t("nextStep.title")} href="/checkin" actionLabel={t("nextStep.openDesk")}>
+          {t("nextStep.insideDescription")}
         </NextStepHint>
       ) : permissions.canInvite ? (
         <NextStepHint
+          title={t("nextStep.title")}
           href={`/invitations/new?visitorId=${encodeURIComponent(visitor.id)}`}
-          actionLabel="Create invitation"
+          actionLabel={t("nextStep.createInvitation")}
         >
-          Invite this visitor before their next visit so they can complete pre-registration in advance.
+          {t("nextStep.inviteDescription")}
         </NextStepHint>
       ) : (
-        <NextStepHint>
-          If this visitor is expected, ask a host to send them an invitation before they arrive.
-        </NextStepHint>
+        <NextStepHint title={t("nextStep.title")}>{t("nextStep.noPermissionDescription")}</NextStepHint>
       )}
 
-      <div role="tablist" aria-label="Visitor profile sections" className="flex gap-1 overflow-x-auto rounded-xl border border-slate-800 bg-slate-950 p-1">
-        {tabs.filter((tab) => tab.id !== "audit" || permissions.canReadAudit).map((tab) => (
-          <button
-            key={tab.id}
-            id={`visitor-tab-${tab.id}`}
+      <div role="tablist" aria-label={t("tabs.label")} className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-muted/50 p-1">
+        {tabKeys.map((tab) => (
+          <Button
+            key={tab}
+            id={`visitor-tab-${tab}`}
             type="button"
             role="tab"
-            aria-selected={activeTab === tab.id}
-            aria-controls={`visitor-panel-${tab.id}`}
-            onClick={() => setActiveTab(tab.id)}
-            className={`shrink-0 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${activeTab === tab.id ? "bg-indigo-600 text-white" : "text-slate-400 hover:bg-slate-800 hover:text-white"}`}
+            aria-selected={activeTab === tab}
+            aria-controls={`visitor-panel-${tab}`}
+            onClick={() => setActiveTab(tab)}
+            variant="ghost"
+            size="md"
+            className={`shrink-0 rounded-lg focus-visible:ring-2 focus-visible:ring-ring ${activeTab === tab ? "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground" : "text-muted-foreground"}`}
           >
-            {tab.label}
-          </button>
+            {tabLabels[tab]}
+          </Button>
         ))}
       </div>
 
-      <div id={`visitor-panel-${activeTab}`} role="tabpanel" aria-labelledby={`visitor-tab-${activeTab}`}>
+      <div id={`visitor-panel-${activeTab}`} role="tabpanel" aria-labelledby={`visitor-tab-${activeTab}`} tabIndex={0} className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         {activeTab === "overview" && (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4 lg:grid-cols-2">
             <Panel>
-              <h3 className="mb-4 font-bold text-white">Personal information</h3>
+              <h2 className="mb-4 text-base font-semibold text-foreground">{t("sections.personalInformation")}</h2>
               <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
-                <Info label="Email" value={visitor.email} />
-                <Info label="Phone" value={visitor.phone} />
-                <Info label="Company" value={visitor.company || "Not provided"} />
-                <Info label="Visitor type" value={visitor.visitorType?.name || "General"} />
-                <Info label="ID proof" value={visitor.idProofType || "Not provided"} />
-                <Info label="ID number" value={visitor.idProofNumber || "Not provided"} />
-                <Info label="Profile created" value={displayDate(visitor.createdAt)} />
+                <Info label={t("fields.email")} value={visitor.email} />
+                <Info label={t("fields.phone")} value={visitor.phone} />
+                {visitor.company && <Info label={t("fields.company")} value={visitor.company} />}
+                {visitor.visitorType?.name && <Info label={t("fields.visitorType")} value={visitor.visitorType.name} />}
+                {visitor.idProofType && <Info label={t("fields.idProof")} value={visitor.idProofType} />}
+                {visitor.idProofNumber && <Info label={t("fields.idNumber")} value={visitor.idProofNumber} />}
+                <Info label={t("fields.profileCreated")} value={displayDate(visitor.createdAt, locale)} />
               </dl>
             </Panel>
             <Panel>
-              <h3 className="mb-4 font-bold text-white">Recent activity</h3>
-              {visitor.checkIns.length === 0 ? <EmptyState>No visits recorded yet.</EmptyState> : (
+              <h2 className="mb-4 text-base font-semibold text-foreground">{t("sections.recentActivity")}</h2>
+              {visitor.checkIns.length === 0 ? <EmptyState>{t("empty.noVisits")}</EmptyState> : (
                 <ul className="space-y-4">
                   {visitor.checkIns.slice(0, 4).map((visit) => (
-                    <li key={visit.id} className="border-l-2 border-indigo-500 pl-3">
-                      <p className="font-semibold text-slate-100">{displayDate(visit.checkInTime)}</p>
-                      <p className="mt-1 text-sm text-slate-400">{visit.hostName} · {visit.officeName || "Office not recorded"}</p>
-                      <p className="mt-1 text-xs text-slate-500">{visit.status.replaceAll("_", " ")}{visit.badgeNumber ? ` · Badge ${visit.badgeNumber}` : ""}</p>
+                    <li key={visit.id} className="border-l-2 border-primary pl-3">
+                      <p className="font-semibold text-foreground">{displayDate(visit.checkInTime, locale)}</p>
+                      <p className="mt-1 text-sm text-muted-foreground">{visit.hostName}{visit.officeName ? ` · ${visit.officeName}` : ""}</p>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <VisitorStatusPill status={visit.status} label={localizedStatus(visit.status)} />
+                        {visit.badgeNumber && <span className="text-xs text-muted-foreground">{t("badgeNumber", { number: visit.badgeNumber })}</span>}
+                      </div>
                     </li>
                   ))}
                 </ul>
               )}
             </Panel>
             {permissions.canMergeVisitor && (
-              <Panel>
-                <h3 className="mb-2 font-bold text-white">Merge duplicate record</h3>
-                <p className="mb-3 text-sm text-slate-400">Keep another record and transfer this visitor’s history. Overlapping records are rejected to prevent data loss.</p>
+              <Panel className="lg:col-span-2">
+                <h2 className="mb-2 text-base font-semibold text-foreground">{t("sections.mergeDuplicate")}</h2>
+                <p className="mb-4 text-sm text-muted-foreground">{t("mergeDescription")}</p>
                 {duplicateCandidates.length ? (
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    <select value={mergeTarget} onChange={(event) => setMergeTarget(event.target.value)} className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white">
-                      <option value="">Select matching visitor</option>
-                      {duplicateCandidates.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.name}{candidate.company ? ` · ${candidate.company}` : ""}</option>)}
-                    </select>
-                    <button type="button" disabled={!mergeTarget || busy} onClick={() => setModal("merge")} className="rounded-lg bg-rose-800 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">Merge into selected</button>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <Label id="merge-target-label" htmlFor="merge-target">{t("fields.matchingVisitor")}</Label>
+                      <Select value={mergeTarget} onValueChange={setMergeTarget}>
+                        <SelectTrigger id="merge-target" aria-labelledby="merge-target-label" className="min-h-10">
+                          <SelectValue placeholder={t("actions.selectVisitor")} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {duplicateCandidates.map((candidate) => (
+                            <SelectItem key={candidate.id} value={candidate.id}>
+                              {candidate.name}{candidate.company ? ` · ${candidate.company}` : ""}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <Button type="button" variant="outline" size="md" disabled={!mergeTarget || busy} onClick={() => setModal("merge")}>
+                      {t("actions.mergeSelected")}
+                    </Button>
                   </div>
-                ) : <p className="text-sm text-slate-400">No matching visitor records found by email or phone.</p>}
+                ) : <p className="text-sm text-muted-foreground">{t("empty.noDuplicateCandidates")}</p>}
               </Panel>
             )}
           </div>
@@ -413,41 +515,40 @@ export function VisitorProfileClient({
 
         {activeTab === "visits" && (
           <Panel>
-            <h3 className="mb-4 font-bold text-white">Visit timeline</h3>
-            {visitor.checkIns.length === 0 ? <EmptyState>No check-ins recorded.</EmptyState> : (
-              <ol className="space-y-5">
-                {visitor.checkIns.map((visit) => (
-                  <li key={visit.id} className="relative border-l border-slate-700 pl-5">
-                    <span className="absolute -left-1.5 top-1 h-3 w-3 rounded-full bg-indigo-500" />
-                    <p className="font-semibold text-white">{displayDate(visit.checkInTime)}</p>
-                    <p className="mt-1 text-sm text-slate-300">{visit.hostName} · {visit.officeName || "Office not recorded"}</p>
-                    <p className="mt-1 text-xs text-slate-400">Badge {visit.badgeNumber || "—"} · {visit.status.replaceAll("_", " ")}</p>
-                    {visit.checkOutTime && <p className="mt-1 text-xs text-slate-400">Checked out {displayDate(visit.checkOutTime)}</p>}
-                  </li>
-                ))}
-              </ol>
-            )}
+            <h2 className="mb-4 text-base font-semibold text-foreground">{t("sections.visitTimeline")}</h2>
+            <DataTable rows={filteredVisitHistory} columns={visitColumns} getRowKey={(visit) => visit.id} renderMobileCard={(visit) => <div className="space-y-2"><time className="font-semibold" dateTime={visit.checkInTime}>{displayDate(visit.checkInTime, locale)}</time><p className="text-sm text-muted-foreground">{visit.hostName}</p><VisitorStatusPill status={visit.status} label={localizedStatus(visit.status)} /></div>} searchValue={visitSearch} onSearchChange={setVisitSearch} onClearFilters={() => setVisitSearch("")} caption={t("visitHistoryCaption")} emptyTitle={t("empty.noCheckIns")} emptyDescription={t("empty.noCheckIns")} noResultsTitle={t("empty.noVisitMatches")} noResultsDescription={t("empty.noVisitMatches")} urlState pageSize={10} />
           </Panel>
         )}
 
-        {activeTab === "invitations" && (
+        {activeTab === "visits" && (
           <Panel>
-            <h3 className="mb-4 font-bold text-white">Invitations</h3>
-            {!permissions.canReadInvitations ? <EmptyState>You do not have permission to view invitations.</EmptyState> : visitor.invitations.length === 0 ? <EmptyState>No invitations found.</EmptyState> : (
+            <h2 className="mb-4 text-base font-semibold text-foreground">{t("sections.invitations")}</h2>
+            {!permissions.canReadInvitations ? <EmptyState>{t("permissions.invitations")}</EmptyState> : visitor.invitations.length === 0 ? <EmptyState>{t("empty.noInvitations")}</EmptyState> : (
               <ul className="space-y-3">
                 {visitor.invitations.map((invitation) => (
-                  <li key={invitation.id} className="rounded-xl border border-slate-800 p-4">
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                      <div>
-                        <p className="font-semibold text-white">{displayDate(invitation.scheduledDate)} · {invitation.startTime}–{invitation.endTime}</p>
-                        <p className="mt-1 text-sm text-slate-300">{invitation.purpose}</p>
-                        <p className="mt-1 text-xs text-slate-400">Host: {invitation.hostName} · {invitation.meetingRoom || "No room assigned"} · {invitation.status.replaceAll("_", " ")}</p>
-                        {invitation.preRegistration && <p className="mt-1 text-xs text-slate-400">Pre-registration: {invitation.preRegistration.status.replaceAll("_", " ")} · {invitation.preRegistration.completeness}%</p>}
-                        {invitation.groupMembers.length > 1 && <p className="mt-1 text-xs text-slate-400">Group: {invitation.groupMembers.map((member) => member.name).join(", ")}</p>}
+                  <li key={invitation.id} className="rounded-lg border border-border bg-card/60 p-4">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-foreground">{displayDate(invitation.scheduledDate, locale)} · {invitation.startTime}–{invitation.endTime}</p>
+                        <p className="mt-1 text-sm text-foreground">{invitation.purpose}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">{invitation.hostName}{invitation.meetingRoom ? ` · ${invitation.meetingRoom}` : ""}</p>
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          <VisitorStatusPill status={invitation.status} label={localizedStatus(invitation.status)} />
+                        </div>
+                        {invitation.preRegistration && (
+                          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                            <span>{t("preRegistration")}</span>
+                            <VisitorStatusPill status={invitation.preRegistration.status} label={localizedStatus(invitation.preRegistration.status)} />
+                            <span>{t("completeness", { completeness: invitation.preRegistration.completeness })}</span>
+                          </div>
+                        )}
+                        {invitation.groupMembers.length > 1 && <p className="mt-1 text-xs text-muted-foreground">{t("groupMembers", { members: invitation.groupMembers.map((member) => member.name).join(", ") })}</p>}
                       </div>
-                      <Link href={`/invitations/${invitation.id}`} className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-indigo-300 hover:text-indigo-200">
-                        <CalendarDays className="h-4 w-4" /> View invitation
-                      </Link>
+                      <Button asChild variant="outline" size="sm" className="shrink-0">
+                        <Link href={`/invitations/${invitation.id}`}>
+                          <CalendarDays aria-hidden="true" />{t("actions.viewInvitation")}
+                        </Link>
+                      </Button>
                     </div>
                   </li>
                 ))}
@@ -458,25 +559,31 @@ export function VisitorProfileClient({
 
         {activeTab === "documents" && (
           <Panel>
-            <h3 className="mb-4 font-bold text-white">Documents and expiry</h3>
-            {!permissions.canReadDocuments ? <EmptyState>You do not have permission to view visitor documents.</EmptyState> : visitor.documents.length === 0 ? <EmptyState>No visitor documents found.</EmptyState> : (
+            <h2 className="mb-4 text-base font-semibold text-foreground">{t("sections.documents")}</h2>
+            <section aria-label={t("fields.idProof")} className="mb-4 rounded-lg border border-border bg-muted/30 p-4">
+              <h3 className="text-sm font-medium text-foreground">{t("fields.idProof")}</h3>
+              {visitor.idProofType ? <p className="mt-1 text-sm text-muted-foreground">{visitor.idProofType}{visitor.idProofNumber ? ` · ${visitor.idProofNumber}` : ""}</p> : <p className="mt-1 text-sm text-warning">{t("notOnFile")}</p>}
+            </section>
+            {!permissions.canReadDocuments ? <EmptyState>{t("permissions.documents")}</EmptyState> : visitor.documents.length === 0 ? <EmptyState>{t("empty.noDocuments")}</EmptyState> : (
               <ul className="space-y-3">
                 {visitor.documents.map((document) => {
                   const expiryState = getVisitorDocumentExpiryState(
                     document.expiryDate ? new Date(document.expiryDate) : null
                   );
                   return (
-                    <li key={document.id} className="flex flex-col gap-2 rounded-xl border border-slate-800 p-4 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="flex items-start gap-3">
-                        <FileText className="mt-0.5 h-5 w-5 shrink-0 text-indigo-300" />
-                        <div>
-                          <p className="font-semibold text-white">{document.title}</p>
-                          <p className="text-xs text-slate-400">{document.docType.replaceAll("_", " ")} · {document.status.replaceAll("_", " ")}</p>
-                          <p className="mt-1 text-xs text-slate-500">{document.expiryDate ? `Expires ${displayDate(document.expiryDate)}` : "No expiry date"}</p>
+                    <li key={document.id} className="flex flex-col gap-3 rounded-lg border border-border bg-card/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex min-w-0 items-start gap-3">
+                        <FileText aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                        <div className="min-w-0">
+                          <p className="font-semibold text-foreground">{document.title}</p>
+                          <p className="text-xs text-muted-foreground">{formatStatus(document.docType)}</p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {document.expiryDate ? t("expiryDate", { date: displayDate(document.expiryDate, locale) }) : t("noExpiryDate")}
+                          </p>
                         </div>
                       </div>
                       <StatusPill tone={expiryState === "EXPIRED" ? "danger" : expiryState === "EXPIRING" ? "warning" : "success"}>
-                        {expiryState === "EXPIRED" ? "Expired" : expiryState === "EXPIRING" ? "Expiring soon" : document.status}
+                        {localizedStatus(expiryState === "VALID" ? document.status : expiryState)}
                       </StatusPill>
                     </li>
                   );
@@ -484,12 +591,19 @@ export function VisitorProfileClient({
               </ul>
             )}
             {permissions.canReadContractors && visitor.contractorPermits.length > 0 && (
-              <div className="mt-5 border-t border-slate-800 pt-4">
-                <h4 className="mb-3 text-sm font-semibold text-slate-200">Contractor permits</h4>
+              <div className="mt-5 border-t border-border pt-4">
+                <h3 className="mb-3 text-sm font-semibold text-foreground">{t("sections.contractorPermits")}</h3>
                 <ul className="space-y-2">
                   {visitor.contractorPermits.map((permit) => {
                     const expired = new Date(permit.validUntil).getTime() < Date.now();
-                    return <li key={permit.id} className="flex flex-col gap-1 rounded-lg border border-slate-800 p-3 text-sm sm:flex-row sm:items-center sm:justify-between"><span className="text-slate-200">{permit.vehiclePlate} · {displayDate(permit.validFrom)} – {displayDate(permit.validUntil)}</span><span className={expired || !permit.isActive ? "text-rose-300" : "text-emerald-300"}>{expired ? "Expired" : permit.isActive ? "Active" : "Inactive"}</span></li>;
+                    return (
+                      <li key={permit.id} className="flex flex-col gap-2 rounded-lg border border-border bg-card/60 p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+                        <span className="text-foreground">{permit.vehiclePlate} · {displayDate(permit.validFrom, locale)} – {displayDate(permit.validUntil, locale)}</span>
+                        <StatusPill tone={expired || !permit.isActive ? "danger" : "success"}>
+                          {expired ? t("states.expired") : permit.isActive ? t("states.active") : t("states.inactive")}
+                        </StatusPill>
+                      </li>
+                    );
                   })}
                 </ul>
               </div>
@@ -497,37 +611,30 @@ export function VisitorProfileClient({
           </Panel>
         )}
 
-        {activeTab === "vehicles" && (
+        {activeTab === "badges" && (
           <Panel>
-            <h3 className="mb-4 font-bold text-white">Vehicles and parking</h3>
-            {!permissions.canReadVehicles ? <EmptyState>You do not have permission to view vehicle or parking details.</EmptyState> : visitor.vehicles.length === 0 ? <EmptyState>No vehicles associated with this visitor.</EmptyState> : (
-              <ul className="space-y-4">
-                {visitor.vehicles.map((vehicle) => (
-                  <li key={vehicle.id} className="rounded-xl border border-slate-800 p-4">
-                    <div className="flex items-center gap-3">
-                      <CarFront className="h-5 w-5 text-indigo-300" />
-                      <div><p className="font-semibold text-white">{vehicle.plateDisplay}</p><p className="text-xs text-slate-400">{vehicle.type.replaceAll("_", " ")}{vehicle.make ? ` · ${vehicle.make}` : ""}{vehicle.color ? ` · ${vehicle.color}` : ""}</p></div>
-                    </div>
-                    {vehicle.assignments.length > 0 && <ul className="mt-3 space-y-2 border-t border-slate-800 pt-3">{vehicle.assignments.map((assignment) => <li key={assignment.id} className="text-sm text-slate-300">{assignment.lotName} · Slot {assignment.slotCode} · {assignment.status} · {displayDate(assignment.reservedFrom)} – {displayDate(assignment.reservedUntil)}</li>)}</ul>}
-                    {vehicle.events.length > 0 && <p className="mt-2 text-xs text-slate-400">{vehicle.events.map((event) => `${event.type} ${event.gate ? `at ${event.gate}` : ""} · ${displayDate(event.at)}`).join(" | ")}</p>}
-                  </li>
-                ))}
-              </ul>
+            <h2 className="mb-4 text-base font-semibold text-foreground">{t("sections.badges")}</h2>
+            {visitor.checkIns.filter((visit) => visit.badgeNumber).length === 0 ? <EmptyState>{t("empty.noBadges")}</EmptyState> : (
+              <ul className="space-y-3">{visitor.checkIns.filter((visit) => visit.badgeNumber).map((visit) => (
+                <li key={visit.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-4">
+                  <div><p className="font-mono font-semibold tabular-nums text-foreground">{visit.badgeNumber}</p><p className="mt-1 text-sm text-muted-foreground">{displayDate(visit.checkInTime, locale)}</p><VisitorStatusPill status={visit.status} label={localizedStatus(visit.status)} /></div>
+                  <Button asChild variant="outline"><Link href={`/badge/${visit.id}`}><Download aria-hidden="true" />{t("actions.viewBadge")}</Link></Button>
+                </li>
+              ))}</ul>
             )}
-            {permissions.canReadContractors && visitor.contractorWorkers.length > 0 && <p className="mt-4 text-sm text-slate-400">Contractor records: {visitor.contractorWorkers.map((worker) => `${worker.trade || "Worker"} (${worker.status})${worker.permitValidUntil ? ` · permit until ${displayDate(worker.permitValidUntil)}` : ""}`).join(", ")}</p>}
           </Panel>
         )}
 
-        {activeTab === "feedback" && (
+        {activeTab === "activity" && (
           <Panel>
-            <h3 className="mb-4 font-bold text-white">Feedback given</h3>
-            {!permissions.canReadFeedback ? <EmptyState>You do not have permission to view feedback responses.</EmptyState> : feedback.length === 0 ? <EmptyState>No feedback responses recorded.</EmptyState> : (
+            <h2 className="mb-4 text-base font-semibold text-foreground">{t("sections.feedback")}</h2>
+            {!permissions.canReadFeedback ? <EmptyState>{t("permissions.feedback")}</EmptyState> : feedback.length === 0 ? <EmptyState>{t("empty.noFeedback")}</EmptyState> : (
               <ul className="space-y-3">
                 {feedback.map((entry) => (
-                  <li key={entry.id} className="rounded-xl border border-slate-800 p-4">
-                    <p className="font-semibold text-white">NPS {entry.npsScore}{entry.csatScore !== null ? ` · CSAT ${entry.csatScore}` : ""}</p>
-                    {entry.comment && <p className="mt-2 whitespace-pre-wrap text-sm text-slate-300">{entry.comment}</p>}
-                    <p className="mt-2 text-xs text-slate-500">{displayDate(entry.createdAt)}</p>
+                  <li key={entry.id} className="rounded-lg border border-border bg-card/60 p-4">
+                    <p className="font-semibold text-foreground">{t("feedbackScores", { nps: entry.npsScore, csat: entry.csatScore === null ? "" : ` · ${t("csatScore", { score: entry.csatScore })}` })}</p>
+                    {entry.comment && <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{entry.comment}</p>}
+                    <p className="mt-2 text-xs text-muted-foreground">{displayDate(entry.createdAt, locale)}</p>
                   </li>
                 ))}
               </ul>
@@ -535,54 +642,114 @@ export function VisitorProfileClient({
           </Panel>
         )}
 
-        {activeTab === "notes" && (
+        {activeTab === "activity" && (
           <Panel>
-            <div className="mb-4 flex items-center gap-2"><ClipboardList className="h-5 w-5 text-indigo-300" /><h3 className="font-bold text-white">Internal notes</h3></div>
+            <div className="mb-4 flex items-center gap-2">
+              <ClipboardList aria-hidden="true" className="h-5 w-5 text-primary" />
+              <h2 className="text-base font-semibold text-foreground">{t("sections.internalNotes")}</h2>
+            </div>
             {permissions.canManageVisitor && (
-              <form onSubmit={addNote} className="mb-5 space-y-2">
-                <label htmlFor="visitor-note" className="sr-only">Add a note</label>
-                <textarea id="visitor-note" value={noteText} onChange={(event) => setNoteText(event.target.value)} maxLength={5000} rows={3} placeholder="Add an internal note..." className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-sm text-white placeholder:text-slate-500" />
-                <div className="flex justify-end"><button type="submit" disabled={savingNote || !noteText.trim()} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{savingNote ? "Saving…" : "Add note"}</button></div>
+              <form onSubmit={addNote} className="mb-5 space-y-3">
+                <Label htmlFor="visitor-note">{t("fields.addNote")}</Label>
+                <Textarea
+                  id="visitor-note"
+                  value={noteText}
+                  onChange={(event) => setNoteText(event.target.value)}
+                  maxLength={5000}
+                  rows={3}
+                  placeholder={t("actions.notePlaceholder")}
+                  className="min-h-24"
+                />
+                <div className="flex justify-end">
+                  <Button type="submit" disabled={savingNote || !noteText.trim()}>
+                    {savingNote ? t("actions.saving") : t("actions.addNote")}
+                  </Button>
+                </div>
               </form>
             )}
-            {notes.length === 0 ? <EmptyState>No notes have been added.</EmptyState> : (
-              <ul className="space-y-3">{notes.map((note) => <li key={note.id} className="rounded-xl border border-slate-800 p-4"><p className="whitespace-pre-wrap text-sm text-slate-200">{note.content}</p><p className="mt-2 text-xs text-slate-500">{note.authorName} · {displayDate(note.createdAt)}</p></li>)}</ul>
+            {notes.length === 0 ? <EmptyState>{t("empty.noNotes")}</EmptyState> : (
+              <ul className="space-y-3">
+                {notes.map((note) => (
+                  <li key={note.id} className="rounded-lg border border-border bg-card/60 p-4">
+                    <p className="whitespace-pre-wrap text-sm text-foreground">{note.content}</p>
+                    <p className="mt-2 text-xs text-muted-foreground">{note.authorName} · {displayDate(note.createdAt, locale)}</p>
+                  </li>
+                ))}
+              </ul>
             )}
           </Panel>
         )}
 
-        {activeTab === "audit" && permissions.canReadAudit && (
+        {activeTab === "activity" && permissions.canReadAudit && (
           <Panel>
-            <h3 className="mb-4 font-bold text-white">Audit history</h3>
-            {auditEvents.length === 0 ? <EmptyState>No audit events recorded for this visitor.</EmptyState> : (
-              <ol className="space-y-4">{auditEvents.map((entry) => <li key={entry.id} className="flex flex-col gap-1 border-b border-slate-800 pb-3 sm:flex-row sm:items-center sm:justify-between"><span className="font-semibold text-slate-200">{entry.action.replaceAll("_", " ")}</span><span className="text-xs text-slate-400">{entry.userName} · {displayDate(entry.createdAt)}</span></li>)}</ol>
+            <h2 className="mb-4 text-base font-semibold text-foreground">{t("sections.auditHistory")}</h2>
+            {auditEvents.length === 0 ? <EmptyState>{t("empty.noAuditEvents")}</EmptyState> : (
+              <ol className="space-y-4">
+                {auditEvents.map((entry) => (
+                  <li key={entry.id} className="flex flex-col gap-1 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
+                    <span className="font-semibold text-foreground">{formatStatus(entry.action)}</span>
+                    <span className="text-xs text-muted-foreground">{entry.userName} · {displayDate(entry.createdAt, locale)}</span>
+                  </li>
+                ))}
+              </ol>
             )}
           </Panel>
         )}
       </div>
 
-      {modal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="presentation">
-          <section role="dialog" aria-modal="true" aria-labelledby="visitor-action-title" className="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-950 p-5 shadow-2xl">
-            <h2 id="visitor-action-title" className="text-lg font-bold text-white">{modal === "blacklist" ? (visitor.isBlacklisted ? "Remove blacklist flag?" : "Blacklist visitor?") : modal === "erase" ? "Erase visitor personal data?" : "Merge duplicate visitor records?"}</h2>
-            <p className="mt-2 text-sm text-slate-400">{modal === "blacklist" ? "This change is recorded in the audit history." : modal === "erase" ? "This irreversibly anonymizes visitor information and removes associated documents." : "All related visit, invitation, document, vehicle, and note history will move to the selected record. This cannot be undone."}</p>
-            {(!visitor.isBlacklisted && modal === "blacklist" || modal === "erase") && (
-              <label className="mt-4 block text-sm font-medium text-slate-300">
-                {modal === "blacklist" ? "Reason (required)" : "Reason (optional)"}
-                <textarea value={reason} onChange={(event) => setReason(event.target.value)} maxLength={500} rows={3} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-white" />
-              </label>
-            )}
-            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button type="button" onClick={() => { setModal(null); setReason(""); }} className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-200">Cancel</button>
-              <button type="button" disabled={busy || (modal === "blacklist" && !visitor.isBlacklisted && !reason.trim()) || (modal === "merge" && !mergeTarget)} onClick={modal === "blacklist" ? updateBlacklist : modal === "erase" ? eraseVisitor : mergeVisitor} className="rounded-lg bg-rose-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Working…" : modal === "blacklist" ? (visitor.isBlacklisted ? "Remove flag" : "Blacklist") : modal === "erase" ? "Erase personal data" : "Merge records"}</button>
+      <Dialog
+        open={modal !== null}
+        onOpenChange={(open) => {
+          if (!open) closeModal();
+        }}
+      >
+        <DialogContent aria-label={t("actions.closeDialog")} className="rounded-2xl p-5 sm:p-6">
+          <DialogHeader>
+            <DialogTitle className="text-left text-lg font-semibold text-foreground">{dialogTitle}</DialogTitle>
+            <DialogDescription className="text-left">{dialogDescription}</DialogDescription>
+          </DialogHeader>
+          {((!visitor.isBlacklisted && modal === "blacklist") || modal === "erase") && (
+            <div className="space-y-2">
+              <Label htmlFor="visitor-action-reason">
+                {modal === "blacklist" ? t("fields.reasonRequired") : t("fields.reasonOptional")}
+              </Label>
+              <Textarea
+                id="visitor-action-reason"
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+                maxLength={500}
+                rows={3}
+              />
             </div>
-          </section>
-        </div>
-      )}
+          )}
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" onClick={closeModal}>{t("actions.cancel")}</Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy || (modal === "blacklist" && !visitor.isBlacklisted && !reason.trim()) || (modal === "merge" && !mergeTarget)}
+              onClick={modal === "blacklist" ? updateBlacklist : modal === "erase" ? eraseVisitor : mergeVisitor}
+            >
+              {busy
+                ? t("actions.working")
+                : modal === "blacklist"
+                  ? visitor.isBlacklisted ? t("actions.removeFlag") : t("actions.blacklist")
+                  : modal === "erase"
+                    ? t("actions.erasePersonalData")
+                    : t("actions.mergeRecords")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
 
 function Info({ label, value }: { label: string; value: string }) {
-  return <div><dt className="text-xs uppercase tracking-wide text-slate-500">{label}</dt><dd className="mt-1 break-words text-slate-200">{value}</dd></div>;
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+      <dd className="mt-1 break-words text-foreground">{value}</dd>
+    </div>
+  );
 }

@@ -1,14 +1,18 @@
-export default function VisitorProfileLoading() {
+import { getTranslations } from "next-intl/server";
+import { Skeleton } from "@/components/ui/Feedback";
+
+export default async function VisitorProfileLoading() {
+  const t = await getTranslations("visitorProfile");
   return (
-    <div className="mx-auto max-w-6xl animate-pulse space-y-6" aria-label="Loading visitor profile">
-      <div className="h-4 w-40 rounded bg-slate-800" />
+    <div className="mx-auto max-w-6xl space-y-6" role="status" aria-label={t("loading")}>
+      <Skeleton className="h-4 w-40" />
       <div className="space-y-2">
-        <div className="h-8 w-64 rounded bg-slate-800" />
-        <div className="h-4 w-80 max-w-full rounded bg-slate-800" />
+        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-4 w-80 max-w-full" />
       </div>
-      <div className="h-48 rounded-2xl border border-slate-800 bg-slate-900/60" />
-      <div className="h-12 rounded-xl bg-slate-900/60" />
-      <div className="h-64 rounded-2xl border border-slate-800 bg-slate-900/60" />
+      <Skeleton className="h-48 rounded-2xl" />
+      <Skeleton className="h-12 rounded-xl" />
+      <Skeleton className="h-64 rounded-2xl" />
     </div>
   );
 }

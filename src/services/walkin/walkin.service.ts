@@ -16,7 +16,12 @@ import { persistBase64Image } from "@/services/storage/persist-image";
 import { getVisitorValidNda, signNda } from "@/services/documents/nda.service";
 import { audit } from "@/services/audit/audit.service";
 import { dispatchWebhookEvent } from "@/services/webhooks/webhook.service";
-import { performCheckin } from "@/services/visitors/checkin.service";
+import {
+  performCheckin,
+  resolveCheckinVehicleForTransaction,
+} from "@/services/visitors/checkin.service";
+import { checkInVehicleSchema, type CheckInVehicleInput } from "@/lib/vehicle-input";
+import { activeVisitWhere } from "@/lib/visit-predicates";
 import {
   getWalkinEscalationCutoff,
   shouldEscalateWalkinApproval,
@@ -40,6 +45,8 @@ export interface WalkInInput {
   signatureUrl?: string | null;
   consentGiven?: boolean | null;
   consentVersion?: string | null;
+  vehicle?: CheckInVehicleInput;
+  saveVehicleForPendingApproval?: boolean;
 }
 
 export interface WalkInCheckInResult {
@@ -99,10 +106,24 @@ export interface WalkInError {
   status: number;
   isBlacklisted?: boolean;
   reason?: string;
+  conflict?: {
+    checkInId: string;
+    visitorId: string;
+    href: string;
+  };
 }
 
 export async function performWalkIn(input: WalkInInput): Promise<WalkInResult | WalkInError> {
   const { organizationId: orgId } = input;
+  const parsedVehicle = input.vehicle ? checkInVehicleSchema.safeParse(input.vehicle) : null;
+  if (parsedVehicle && !parsedVehicle.success) {
+    return {
+      success: false,
+      error: parsedVehicle.error.issues[0]?.message ?? "Invalid vehicle details.",
+      status: 400,
+    };
+  }
+  const vehicle = parsedVehicle?.success ? parsedVehicle.data : undefined;
 
   // Verify host employee belongs to org
   const hostEmp = await prisma.employee.findFirst({
@@ -261,7 +282,7 @@ export async function performWalkIn(input: WalkInInput): Promise<WalkInResult | 
   // Already checked in?
   const activeCheckIn = await prisma.checkIn.findFirst({
     where: {
-      status: "CHECKED_IN",
+      ...activeVisitWhere(),
       visitor: {
         organizationId: orgId,
         OR: [{ phone: cleanPhone }, ...(cleanEmail ? [{ email: cleanEmail }] : [])],
@@ -286,7 +307,9 @@ export async function performWalkIn(input: WalkInInput): Promise<WalkInResult | 
     const passUrl = `${getAppUrl()}/pass/${qrToken}`;
     const storedPhotoUrl = await persistBase64Image(input.photoUrl, orgId, "VISITOR_PHOTO");
 
-    const invitation = await prisma.$transaction(async (tx) => {
+    let invitation;
+    try {
+      invitation = await prisma.$transaction(async (tx) => {
       let visitor = await tx.visitor.findFirst({
         where: {
           organizationId: orgId,
@@ -325,6 +348,14 @@ export async function performWalkIn(input: WalkInInput): Promise<WalkInResult | 
         });
       }
 
+      if (
+        requiresHostApproval &&
+        vehicle &&
+        input.saveVehicleForPendingApproval !== false
+      ) {
+        await resolveCheckinVehicleForTransaction(tx, orgId, visitor.id, vehicle);
+      }
+
       return tx.invitation.create({
         data: {
           organizationId: orgId,
@@ -361,7 +392,34 @@ export async function performWalkIn(input: WalkInInput): Promise<WalkInResult | 
           hostEmployee: { include: { user: true, office: true } },
         },
       });
-    });
+      });
+    } catch (error: unknown) {
+        const failure = error instanceof Error ? error : new Error("Walk-in registration failed.");
+        const details = typeof error === "object" && error !== null
+          ? error as { checkInId?: string; visitorId?: string }
+          : {};
+        if (failure.message === "ACTIVE_VEHICLE_CONFLICT") {
+          return {
+            success: false,
+            error: "This vehicle is already linked to an active visitor check-in.",
+            status: 409,
+            conflict: details.checkInId && details.visitorId
+              ? {
+                  checkInId: details.checkInId,
+                  visitorId: details.visitorId,
+                  href: `/visitors/${details.visitorId}`,
+                }
+              : undefined,
+          };
+        }
+        if (failure.message === "CHECKIN_VEHICLE_NOT_FOUND") {
+          return { success: false, error: "Selected vehicle was not found for this visitor.", status: 404 };
+        }
+        if (failure.message === "INVALID_VEHICLE_INPUT") {
+          return { success: false, error: "Vehicle details are invalid.", status: 400 };
+        }
+        throw error;
+      }
 
     if (requiresNda && !existingNda && input.signatureUrl) {
       try {
@@ -409,6 +467,7 @@ export async function performWalkIn(input: WalkInInput): Promise<WalkInResult | 
         signatureUrl: input.signatureUrl,
         consentGiven: input.consentGiven,
         consentVersion: input.consentVersion,
+        vehicle,
       });
       if (!checkin.success) {
         return { success: false, error: checkin.error, status: checkin.status };

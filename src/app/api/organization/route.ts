@@ -1,33 +1,15 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { requireUser, can } from "@/lib/rbac";
+import { requireUser, requirePermission, can } from "@/lib/rbac";
 import { requireOrg } from "@/lib/tenant";
-import { z } from "zod";
-import { optionalString, optionalEmail } from "@/lib/zod-helpers";
 import { audit } from "@/services/audit/audit.service";
 import { invalidateOrgPolicyCache } from "@/lib/settings-registry";
-import { OrgPolicySchema } from "@/lib/settings-schema";
 import { checkRateLimit } from "@/lib/rate-limit";
-
-const updateOrgSchema = z.object({
-  name: optionalString(),
-  logo: optionalString(),
-  brandColor: optionalString(),
-  timezone: optionalString(),
-  locale: optionalString(),
-  workingHours: optionalString(),
-  address: optionalString(),
-  city: optionalString(),
-  country: optionalString(),
-  contactEmail: optionalEmail(),
-  contactPhone: optionalString(),
-  checkInPolicy: optionalString(),
-  policies: OrgPolicySchema.partial().optional().nullable(),
-});
+import { organizationProfileFieldsSchema } from "@/lib/organization-schemas";
 
 export async function GET() {
   try {
-    const auth = await requireUser();
+    const auth = await requirePermission("org.manage");
     if (auth.response) return auth.response;
 
     const org = requireOrg(auth.user);
@@ -64,9 +46,9 @@ export async function PUT(request: Request) {
     const auth = await requireUser();
     if (auth.response) return auth.response;
 
-    if (!can(auth.user, "org.manage") && !can(auth.user, "settings.manage")) {
+    if (!can(auth.user, "org.manage")) {
       return NextResponse.json(
-        { success: false, error: "Forbidden: missing permission 'settings.manage' or 'org.manage'" },
+        { success: false, error: "Forbidden: missing permission 'org.manage'" },
         { status: 403 }
       );
     }
@@ -83,13 +65,25 @@ export async function PUT(request: Request) {
     }
 
     const body = await request.json();
-    const parsed = updateOrgSchema.safeParse(body);
+    const parsed = organizationProfileFieldsSchema.partial().superRefine((value, ctx) => {
+      if (!value.workingHours) return;
+      const match = /^([01]\d|2[0-3]):[0-5]\d\s*-\s*([01]\d|2[0-3]):[0-5]\d$/.exec(value.workingHours);
+      if (!match) {
+        ctx.addIssue({ code: "custom", path: ["workingHours"], message: "Use HH:mm - HH:mm format." });
+        return;
+      }
+      const start = value.workingHours.slice(0, 5);
+      const end = value.workingHours.slice(-5);
+      const toMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+      if (toMinutes(start) >= toMinutes(end)) ctx.addIssue({ code: "custom", path: ["workingHours"], message: "Start time must be before end time." });
+    }).safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ success: false, error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
     }
 
     const {
       name,
+      domain,
       logo,
       brandColor,
       timezone,
@@ -113,7 +107,7 @@ export async function PUT(request: Request) {
       }),
     ]);
 
-    const existingSettingsMap: Record<string, any> = {};
+    const existingSettingsMap: Record<string, string> = {};
     for (const s of existingSettings) {
       existingSettingsMap[s.key] = s.value;
     }
@@ -123,6 +117,7 @@ export async function PUT(request: Request) {
       where: { id: organizationId },
       data: {
         ...(name ? { name } : {}),
+        ...(domain !== undefined ? { domain: domain || null } : {}),
         ...(logo !== undefined ? { logo: logo || null } : {}),
         ...(brandColor !== undefined ? { brandColor: brandColor || null } : {}),
         ...(timezone !== undefined ? { timezone: timezone || "Asia/Kolkata" } : {}),
@@ -183,23 +178,39 @@ export async function PUT(request: Request) {
       entityId: organizationId,
       before: {
         name: existingOrg?.name,
+        domain: existingOrg?.domain,
+        address: existingOrg?.address,
+        city: existingOrg?.city,
+        country: existingOrg?.country,
+        contactEmail: existingOrg?.contactEmail,
+        contactPhone: existingOrg?.contactPhone,
         brandColor: existingOrg?.brandColor,
         timezone: existingOrg?.timezone,
         locale: existingOrg?.locale,
+        workingHours: existingOrg?.workingHours,
+        checkInPolicy: existingOrg?.checkInPolicy,
       },
       after: {
         name: updatedOrg.name,
+        domain: updatedOrg.domain,
+        address: updatedOrg.address,
+        city: updatedOrg.city,
+        country: updatedOrg.country,
+        contactEmail: updatedOrg.contactEmail,
+        contactPhone: updatedOrg.contactPhone,
         brandColor: updatedOrg.brandColor,
         timezone: updatedOrg.timezone,
         locale: updatedOrg.locale,
+        workingHours: updatedOrg.workingHours,
+        checkInPolicy: updatedOrg.checkInPolicy,
         policies: changedPolicies,
       },
       details: { summary: "Organization profile and policy settings updated." },
     }).catch(() => console.error("Organization settings audit write failed."));
 
     return NextResponse.json({ success: true, data: updatedOrg });
-  } catch (error: any) {
-    console.error("Organization PUT error:", error);
-    return NextResponse.json({ success: false, error: error.message || "Failed to update organization" }, { status: 500 });
+  } catch (error) {
+    console.error("Organization PUT failed");
+    return NextResponse.json({ success: false, error: "Failed to update organization" }, { status: 500 });
   }
 }

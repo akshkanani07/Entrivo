@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { WalkinForm } from "./WalkinForm";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,7 @@ export default async function NewWalkinPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const user = await requirePagePermission("visitors.write");
+  const t = await getTranslations("walkinDesk");
   const orgId = user.organizationId;
   const params = await searchParams;
   const firstValue = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] : value;
@@ -33,8 +35,8 @@ export default async function NewWalkinPage({
 
   if (!orgId) {
     return (
-      <div className="p-8 text-center text-slate-400">
-        No organization associated with this account.
+      <div className="p-8 text-center text-muted-foreground">
+        {t("noOrganization")}
       </div>
     );
   }
@@ -57,7 +59,18 @@ export default async function NewWalkinPage({
     parsedParams.data.visitorId
       ? prisma.visitor.findFirst({
           where: { id: parsedParams.data.visitorId, organizationId: orgId, deletedAt: null },
-          select: { name: true, email: true, phone: true, company: true, visitorTypeId: true },
+          select: {
+            name: true,
+            email: true,
+            phone: true,
+            company: true,
+            visitorTypeId: true,
+            vehicles: {
+              where: { organizationId: orgId },
+              orderBy: { createdAt: "desc" },
+              select: { id: true, plateDisplay: true, type: true },
+            },
+          },
         })
       : Promise.resolve(null),
   ]);
@@ -65,9 +78,12 @@ export default async function NewWalkinPage({
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader
-        title="Register a walk-in"
-        description="Add the visitor, choose who they are meeting, then capture their photo and any required agreement."
-        breadcrumbs={[{ label: "Visitors", href: "/visitors" }, { label: "Walk-in" }]}
+        title={t("page.title")}
+        description={t("page.description")}
+        breadcrumbs={[
+          { label: t("page.visitors"), href: "/visitors" },
+          { label: t("page.walkin") },
+        ]}
       />
 
       <WalkinForm
@@ -81,6 +97,7 @@ export default async function NewWalkinPage({
           company: visitor?.company ?? parsedParams.data.company ?? "",
           visitorTypeId: visitor?.visitorTypeId ?? null,
         }}
+        savedVehicles={visitor?.vehicles ?? []}
       />
     </div>
   );

@@ -1,19 +1,25 @@
-import React from "react";
 import prisma from "@/lib/db";
 import { requirePagePermission } from "@/lib/rbac";
+import { getTranslations } from "next-intl/server";
 import { DashboardClient } from "@/components/dashboard/DashboardClient";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/Feedback";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
+  const t = await getTranslations("dashboard");
   const user = await requirePagePermission("dashboard.view");
   const orgId = user.organizationId;
 
   if (!orgId) {
     return (
-      <div className="p-8 text-center text-slate-400">
-        No organization associated with this account.
-      </div>
+      <Card variant="bordered" role="status">
+        <EmptyState
+          title={t("noOrganizationTitle")}
+          description={t("noOrganizationDescription")}
+        />
+      </Card>
     );
   }
 
@@ -28,6 +34,7 @@ export default async function DashboardPage() {
       branches={branches}
       userRole={user.role}
       userId={user.id}
+      userName={user.name}
     />
   );
 }

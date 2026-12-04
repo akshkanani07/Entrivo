@@ -5,6 +5,8 @@ import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/rbac";
 import { requireOrg } from "@/lib/tenant";
 import { requiredString, optionalString } from "@/lib/zod-helpers";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { audit } from "@/services/audit/audit.service";
 
 const holidaySchema = z.object({
   name: requiredString("Holiday name is required"),
@@ -25,9 +27,10 @@ export async function GET(request: Request) {
     if (orgCheck.response) return orgCheck.response;
 
     const orgId = orgCheck.organizationId;
+    const limit = checkRateLimit(`org-holiday-create:${auth.user.id}`, { maxRequests: 30, windowMs: 60_000 });
+    if (!limit.allowed) return NextResponse.json({ success: false, error: "Too many holiday updates." }, { status: 429 });
     const { searchParams } = new URL(request.url);
     const branchId = searchParams.get("branchId");
-    const year = searchParams.get("year");
 
     const holidays = await prisma.holiday.findMany({
       where: {
@@ -59,6 +62,8 @@ export async function POST(request: Request) {
 
     // CSV Import Action
     if (body?.action === "import_csv" && body.csvContent) {
+      const limit = checkRateLimit(`org-holiday-import:${auth.user.id}`, { maxRequests: 10, windowMs: 60_000 });
+      if (!limit.allowed) return NextResponse.json({ success: false, error: "Too many holiday imports." }, { status: 429 });
       const lines = (body.csvContent as string)
         .split("\n")
         .map((l) => l.trim())
@@ -97,15 +102,7 @@ export async function POST(request: Request) {
         }
       }
 
-      await prisma.auditLog.create({
-        data: {
-          organizationId: orgId,
-          userId: auth.user.id,
-          action: "HOLIDAYS_IMPORTED",
-          entity: "Holiday",
-          details: `Imported ${createdList.length} holidays via CSV.`,
-        },
-      });
+      await audit({ organizationId: orgId, userId: auth.user.id, action: "HOLIDAYS_IMPORTED", entity: "Holiday", before: null, after: { importedCount: createdList.length } });
 
       return NextResponse.json({
         success: true,
@@ -147,16 +144,7 @@ export async function POST(request: Request) {
       include: { branch: true },
     });
 
-    await prisma.auditLog.create({
-      data: {
-        organizationId: orgId,
-        userId: auth.user.id,
-        action: "HOLIDAY_CREATED",
-        entity: "Holiday",
-        entityId: holiday.id,
-        details: JSON.stringify({ name: holiday.name, date: holiday.date }),
-      },
-    });
+    await audit({ organizationId: orgId, userId: auth.user.id, action: "HOLIDAY_CREATED", entity: "Holiday", entityId: holiday.id, before: null, after: { name: holiday.name, date: holiday.date, endDate: holiday.endDate, isRecurring: holiday.isRecurring, branchId: holiday.branchId } });
 
     return NextResponse.json({ success: true, data: holiday }, { status: 201 });
   } catch (error) {

@@ -5,6 +5,7 @@ import { requireOrg } from "@/lib/tenant";
 import { performWalkIn } from "@/services/walkin/walkin.service";
 import { requiredString, optionalString, optionalEmail } from "@/lib/zod-helpers";
 import { getIdempotencyResult, saveIdempotencyResult } from "@/lib/idempotency";
+import { checkInVehicleSchema } from "@/lib/vehicle-input";
 
 const walkinSchema = z.object({
   name: requiredString("Name is required"),
@@ -20,6 +21,7 @@ const walkinSchema = z.object({
   signatureUrl: optionalString(),
   consentGiven: z.boolean().optional().nullable(),
   consentVersion: optionalString(),
+  vehicle: checkInVehicleSchema.optional(),
 });
 
 export async function POST(request: Request) {
@@ -63,6 +65,7 @@ export async function POST(request: Request) {
       signatureUrl: parsed.data.signatureUrl || undefined,
       consentGiven: parsed.data.consentGiven ?? true,
       consentVersion: parsed.data.consentVersion || "v1.0",
+      vehicle: parsed.data.vehicle,
       organizationId: orgId,
       actorId: user.id,
       actorName: user.name,
@@ -73,6 +76,7 @@ export async function POST(request: Request) {
         {
           success: false,
           error: result.error,
+          ...(result.conflict ? { conflict: result.conflict } : {}),
           ...(result.isBlacklisted && { isBlacklisted: true, reason: result.reason }),
         },
         { status: result.status }
@@ -100,10 +104,10 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json(responsePayload);
-  } catch (error: any) {
-    console.error("Walkin error:", error);
+  } catch {
+    console.error("Walk-in request failed.");
     return NextResponse.json(
-      { success: false, error: error.message || "Failed to process walk-in check-in." },
+      { success: false, error: "Failed to process walk-in check-in." },
       { status: 500 }
     );
   }

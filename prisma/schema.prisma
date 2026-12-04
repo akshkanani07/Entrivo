@@ -81,6 +81,7 @@ model Branch {
   name            String
   code            String
   address         String?
+  isMain          Boolean          @default(false)
   workingHours    Json?
   organizationId  String
   deletedAt       DateTime?
@@ -268,6 +269,7 @@ model Employee {
   @@index([organizationId])
   @@index([departmentId])
   @@index([managerId])
+  @@index([officeId])
 }
 
 model VisitorType {
@@ -389,6 +391,8 @@ model Invitation {
   @@index([qrToken])
   @@index([organizationId])
   @@index([organizationId, status, isWalkIn])
+  @@index([organizationId, scheduledDate, status])
+  @@index([hostEmployeeId, scheduledDate])
   @@index([scheduledDate])
 }
 
@@ -446,6 +450,7 @@ model CheckIn {
   id                 String               @id @default(cuid())
   visitorId          String
   invitationId       String?
+  vehicleId          String?
   hostEmployeeId     String
   checkInTime        DateTime             @default(now())
   hostNotifiedAt     DateTime?
@@ -473,6 +478,7 @@ model CheckIn {
   visitor            Visitor              @relation(fields: [visitorId], references: [id], onDelete: Cascade)
   checkOut           CheckOut?
   parkingAssignments ParkingAssignment[]
+  vehicle            Vehicle?             @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
   floor              Floor?               @relation(fields: [floorId], references: [id], onDelete: SetNull)
   qrCodes            QRCode[]
   feedbackRequest    FeedbackRequest?
@@ -484,7 +490,9 @@ model CheckIn {
   @@index([status, floorId, zoneId])
   @@index([badgeNumber])
   @@index([checkInTime])
+  @@index([vehicleId])
   @@index([visitorId])
+  @@index([visitorId, checkInTime, status])
   @@index([hostEmployeeId])
   @@index([checkInTime, status])
   @@index([floorId])
@@ -893,6 +901,7 @@ model Vehicle {
   parkingAssignments ParkingAssignment[]
   parkingEvents      ParkingEvent[]
   contractorPermits  ContractorPermit[]
+  checkIns           CheckIn[]
 
   @@unique([organizationId, plateNumber, visitorId])
   @@index([organizationId])
@@ -936,7 +945,7 @@ model ParkingAssignment {
   organizationId String
   slotId         String
   vehicleId      String
-  checkInId      String?                 @unique
+  checkInId      String?
   invitationId   String?
   status         ParkingAssignmentStatus @default(RESERVED)
   reservedFrom   DateTime
@@ -960,6 +969,9 @@ model ParkingAssignment {
   @@index([slotId, status, reservedFrom, reservedUntil])
   @@index([vehicleId, status])
   @@index([invitationId])
+  // Note: Active-only uniqueness on checkInId (WHERE "checkInId" IS NOT NULL AND "status" IN ('RESERVED','OCCUPIED','OVERSTAY'))
+  // is enforced by partial unique index "ParkingAssignment_checkInId_active_key" in migration 20261127164500_p4e_parking_checkin_partial_unique.
+  @@index([checkInId])
 }
 
 model ParkingEvent {

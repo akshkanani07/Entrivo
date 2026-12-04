@@ -1,35 +1,52 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  ShieldCheck,
-  ShieldAlert,
-  Printer,
+  Calendar,
+  Copy,
+  Ellipsis,
+  Download,
+  Eye,
+  FileText,
   LogOut,
   Loader2,
-  Eye,
-  Calendar,
-  UserCheck,
-  Trash2,
-  X,
-  Phone,
   Mail,
-  FileText,
-  Download,
+  Phone,
+  Printer,
+  ShieldAlert,
+  ShieldCheck,
+  Trash2,
+  UserCheck,
+  SlidersHorizontal,
+  X,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { Button } from "@/components/ui/Button";
 import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
+import { UserAvatar } from "@/components/ui/UserAvatar";
+import { DateRangePicker } from "@/components/ui/DateRangePicker";
 import { StatusPill } from "@/components/ui/StatusPill";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { EmptyState, Skeleton } from "@/components/ui/Feedback";
+import { getVisitorActionAvailability } from "@/lib/visitor-status";
+import { VisitorStatusPill } from "@/components/ui/VisitorStatusPill";
+import { parseVisitorListFilters, serializeVisitorListFilters } from "@/lib/visitor-list-state";
 
 interface VisitorItem {
   id: string;
   name: string;
   email: string;
   phone: string;
-  company: string;
+  company: string | null;
+  visitorTypeId: string | null;
   avatarUrl?: string | null;
   idProofType?: string | null;
   idProofNumber?: string | null;
@@ -37,13 +54,15 @@ interface VisitorItem {
   isVip: boolean;
   isRegularVendor: boolean;
   blacklistReason?: string | null;
-  typeName: string;
-  typeColor: string;
+  typeName: string | null;
   isCheckedIn: boolean;
+  visitStatus: string | null;
   activeCheckInId?: string | null;
   activeBadgeNumber?: string | null;
   checkInTime?: string | null;
-  hostName: string;
+  hostName: string | null;
+  lastVisitAt?: string | null;
+  lastVisits?: Array<{ id: string; checkInTime: string; checkOutTime: string | null; status: string; badgeNumber: string | null; hostName: string | null }>;
 }
 
 interface VisitorDocument {
@@ -54,25 +73,63 @@ interface VisitorDocument {
   expiryDate?: string | null;
 }
 
+function getErrorMessage(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback;
+}
+
+function dateParam(date: Date | undefined) {
+  if (!date) return "";
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
 export function VisitorsClientList({
   initialVisitors,
   visitorTypes,
   canManageVisitors,
   canDeleteVisitors,
+  canManageBlacklist,
+  canInvite,
 }: {
   initialVisitors: VisitorItem[];
   visitorTypes: { id: string; name: string; badgeColor: string }[];
   canManageVisitors: boolean;
   canDeleteVisitors: boolean;
+  canManageBlacklist: boolean;
+  canInvite: boolean;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const urlQuery = searchParams.toString();
+  const locale = useLocale();
+  const t = useTranslations("visitorList");
   const [visitors, setVisitors] = useState<VisitorItem[]>(initialVisitors);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedType, setSelectedType] = useState<string>("ALL");
-  const [activeTab, setActiveTab] = useState<"ALL" | "INSIDE" | "BLACKLISTED">("ALL");
+  const [searchTerm, setSearchTerm] = useState(searchParams.get("q") ?? "");
+  const [selectedType, setSelectedType] = useState<string>(searchParams.get("type") ?? "ALL");
+  const [selectedHost, setSelectedHost] = useState(searchParams.get("host") ?? "");
+  const [selectedFromDate, setSelectedFromDate] = useState<Date | undefined>(() => searchParams.get("from") ? new Date(`${searchParams.get("from")}T00:00:00`) : undefined);
+  const [selectedToDate, setSelectedToDate] = useState<Date | undefined>(() => searchParams.get("to") ? new Date(`${searchParams.get("to")}T00:00:00`) : undefined);
+  const [activeTab, setActiveTab] = useState<"ALL" | "INSIDE" | "BLACKLISTED">((searchParams.get("status") as "ALL" | "INSIDE" | "BLACKLISTED") || "ALL");
   const [checkingOutId, setCheckingOutId] = useState<string | null>(null);
 
-  // Profile Modal State
+  useEffect(() => {
+    const filters = parseVisitorListFilters(urlQuery);
+    setSearchTerm(filters.q);
+    setSelectedType(filters.type);
+    setSelectedHost(filters.host);
+    setSelectedFromDate(filters.from ? new Date(`${filters.from}T00:00:00`) : undefined);
+    setSelectedToDate(filters.to ? new Date(`${filters.to}T00:00:00`) : undefined);
+    setActiveTab(filters.status);
+  }, [urlQuery]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const nextQuery = serializeVisitorListFilters({ q: searchTerm, type: selectedType, host: selectedHost, from: dateParam(selectedFromDate), to: dateParam(selectedToDate), status: activeTab }, urlQuery);
+      if (nextQuery !== urlQuery) router.replace(`${pathname}${nextQuery ? `?${nextQuery}` : ""}`, { scroll: false });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [activeTab, pathname, router, searchTerm, selectedFromDate, selectedHost, selectedToDate, selectedType, urlQuery]);
+
   const [inspectVisitor, setInspectVisitor] = useState<VisitorItem | null>(null);
   const [inspectTab, setInspectTab] = useState<"profile" | "documents">("profile");
   const [visitorDocs, setVisitorDocs] = useState<VisitorDocument[]>([]);
@@ -81,31 +138,31 @@ export function VisitorsClientList({
 
   const fetchVisitorDocuments = async (visitorId: string) => {
     setLoadingDocs(true);
+    setVisitorDocs([]);
     setVisitorDocsError(null);
     try {
       const res = await fetch(`/api/documents?visitorId=${visitorId}`);
       const data = await res.json();
       if (!res.ok || !data?.success || !Array.isArray(data?.data)) {
-        throw new Error(data?.error || "Could not load this visitor's documents.");
+        throw new Error(data?.error || t("documentsLoadFailed"));
       }
       if (Array.isArray(data.data)) {
         setVisitorDocs(data.data);
       }
-    } catch (error) {
+    } catch (error: unknown) {
       setVisitorDocs([]);
-      setVisitorDocsError(error instanceof Error ? error.message : "Could not load this visitor's documents.");
+      setVisitorDocsError(getErrorMessage(error, t("documentsLoadFailed")));
     } finally {
       setLoadingDocs(false);
     }
   };
 
-  const handleOpenInspect = (v: VisitorItem) => {
-    setInspectVisitor(v);
+  const handleOpenInspect = (visitor: VisitorItem) => {
+    setInspectVisitor(visitor);
     setInspectTab("profile");
-    void fetchVisitorDocuments(v.id);
+    void fetchVisitorDocuments(visitor.id);
   };
 
-  // Confirm Delete Dialog
   const [deleteDialog, setDeleteDialog] = useState<{
     isOpen: boolean;
     visitorId: string;
@@ -118,22 +175,39 @@ export function VisitorsClientList({
     loading: false,
   });
 
-  const filteredVisitors = visitors.filter((v) => {
-    const q = (searchTerm || "").toLowerCase();
+  const filteredVisitors = visitors.filter((visitor) => {
+    const query = (searchTerm || "").toLowerCase();
     const matchesSearch =
-      (v.name || "").toLowerCase().includes(q) ||
-      (v.company || "").toLowerCase().includes(q) ||
-      (v.phone || "").includes(q) ||
-      (v.email || "").toLowerCase().includes(q) ||
-      (v.activeBadgeNumber ? v.activeBadgeNumber.toLowerCase().includes(q) : false);
+      (visitor.name || "").toLowerCase().includes(query) ||
+      (visitor.company || "").toLowerCase().includes(query) ||
+      (visitor.phone || "").includes(query) ||
+      (visitor.email || "").toLowerCase().includes(query) ||
+      (visitor.activeBadgeNumber ? visitor.activeBadgeNumber.toLowerCase().includes(query) : false);
 
     if (!matchesSearch) return false;
-    if (selectedType !== "ALL" && v.typeName !== selectedType) return false;
-    if (activeTab === "INSIDE" && !v.isCheckedIn) return false;
-    if (activeTab === "BLACKLISTED" && !v.isBlacklisted) return false;
+    if (selectedType !== "ALL" && visitor.visitorTypeId !== selectedType) return false;
+    if (selectedHost && visitor.hostName !== selectedHost) return false;
+    if (selectedFromDate && (!visitor.lastVisitAt || new Date(visitor.lastVisitAt) < selectedFromDate)) return false;
+    if (selectedToDate) {
+      const end = new Date(selectedToDate);
+      end.setHours(23, 59, 59, 999);
+      if (!visitor.lastVisitAt || new Date(visitor.lastVisitAt) > end) return false;
+    }
+    if (activeTab === "INSIDE" && !visitor.isCheckedIn) return false;
+    if (activeTab === "BLACKLISTED" && !visitor.isBlacklisted) return false;
 
     return true;
   });
+
+  const insideCount = visitors.filter((visitor) => visitor.isCheckedIn).length;
+  const watchlistCount = visitors.filter((visitor) => visitor.isBlacklisted).length;
+  const vipCount = visitors.filter((visitor) => visitor.isVip).length;
+  const hosts = [...new Set(visitors.map((visitor) => visitor.hostName).filter((host): host is string => Boolean(host)))]
+    .sort((first, second) => first.localeCompare(second));
+  const hasActiveFilters =
+    Boolean(searchTerm || selectedHost || selectedFromDate || selectedToDate) ||
+    selectedType !== "ALL" ||
+    activeTab !== "ALL";
 
   const handleCheckout = async (checkInId: string, visitorName: string) => {
     setCheckingOutId(checkInId);
@@ -145,19 +219,19 @@ export function VisitorsClientList({
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Checkout failed");
+      if (!res.ok) throw new Error(data.error || t("checkoutFailed"));
 
       setVisitors((prev) =>
         prev.map((item) =>
           item.activeCheckInId === checkInId
-            ? { ...item, isCheckedIn: false, activeCheckInId: null, activeBadgeNumber: null }
+            ? { ...item, isCheckedIn: false, visitStatus: "CHECKED_OUT", activeCheckInId: null, activeBadgeNumber: null }
             : item
         )
       );
-      toast.success(`Visitor ${visitorName} checked out successfully.`);
+      toast.success(t("checkoutSuccess", { name: visitorName }));
       router.refresh();
-    } catch (err: any) {
-      toast.error(err.message || "Checkout failed");
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, t("checkoutFailed")));
     } finally {
       setCheckingOutId(null);
     }
@@ -176,19 +250,23 @@ export function VisitorsClientList({
         }),
       });
 
-      if (!res.ok) throw new Error("Failed to update status");
+      if (!res.ok) throw new Error(t("watchlistUpdateFailed"));
 
       setVisitors((prev) =>
-        prev.map((v) =>
-          v.id === visitor.id
-            ? { ...v, isBlacklisted: newStatus, blacklistReason: newStatus ? "Flagged for security review" : null }
-            : v
+        prev.map((item) =>
+          item.id === visitor.id
+            ? { ...item, isBlacklisted: newStatus, blacklistReason: newStatus ? "Flagged for security review" : null }
+            : item
         )
       );
 
-      toast.info(newStatus ? `Added ${visitor.name} to Security Watchlist` : `Removed ${visitor.name} from Security Watchlist`);
-    } catch (err: any) {
-      toast.error(err.message || "Failed to update security flag");
+      toast.info(
+        newStatus
+          ? t("watchlistAdded", { name: visitor.name })
+          : t("watchlistRemoved", { name: visitor.name })
+      );
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, t("watchlistUpdateFailed")));
     }
   };
 
@@ -201,13 +279,13 @@ export function VisitorsClientList({
         body: JSON.stringify({ isRegularVendor }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Failed to update vendor status.");
+      if (!response.ok) throw new Error(data.error || t("vendorUpdateFailed"));
       setVisitors((current) =>
         current.map((item) => item.id === visitor.id ? { ...item, isRegularVendor } : item)
       );
-      toast.success(isRegularVendor ? "Marked as a regular vendor." : "Removed from regular vendors.");
-    } catch (reason) {
-      toast.error(reason instanceof Error ? reason.message : "Failed to update vendor status.");
+      toast.success(isRegularVendor ? t("vendorAdded") : t("vendorRemoved"));
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, t("vendorUpdateFailed")));
     }
   };
 
@@ -219,489 +297,430 @@ export function VisitorsClientList({
       });
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.error || "Failed to delete");
+        throw new Error(data.error || t("deleteFailed"));
       }
 
-      setVisitors((prev) => prev.filter((v) => v.id !== deleteDialog.visitorId));
-      toast.success(`Visitor record for ${deleteDialog.visitorName} deleted.`);
+      setVisitors((prev) => prev.filter((visitor) => visitor.id !== deleteDialog.visitorId));
+      toast.success(t("deleteSuccess", { name: deleteDialog.visitorName }));
       setDeleteDialog({ isOpen: false, visitorId: "", visitorName: "", loading: false });
       router.refresh();
-    } catch (err: any) {
-      toast.error(err.message || "Failed to delete visitor");
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, t("deleteFailed")));
       setDeleteDialog((prev) => ({ ...prev, loading: false }));
     }
   };
 
-  const renderActions = (visitor: VisitorItem, compact = false) => (
-    <div className={`flex gap-2 ${compact ? "flex-wrap" : "items-center justify-end"}`}>
-      {visitor.isCheckedIn && visitor.activeCheckInId ? (
-        <>
-          <Link
-            href={`/badge/${visitor.activeCheckInId}`}
-            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-brand/40 bg-brand/15 px-2.5 text-xs font-semibold text-brand-200 hover:bg-brand/30"
-          >
-            <Printer className="h-3.5 w-3.5" />
-            Badge
-          </Link>
-          <button
-            type="button"
-            onClick={() => handleCheckout(visitor.activeCheckInId!, visitor.name)}
-            disabled={checkingOutId === visitor.activeCheckInId}
-            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-rose-800/60 bg-rose-950/60 px-2.5 text-xs font-semibold text-rose-200 hover:bg-rose-900 disabled:opacity-50"
-          >
-            {checkingOutId === visitor.activeCheckInId ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <LogOut className="h-3.5 w-3.5" />
-            )}
-            Check out
-          </button>
-        </>
-      ) : (
-        <>
-          <Link
-            href={`/visitors/new?name=${encodeURIComponent(visitor.name)}&phone=${encodeURIComponent(visitor.phone)}&company=${encodeURIComponent(visitor.company)}`}
-            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-brand/40 bg-brand/15 px-2.5 text-xs font-semibold text-brand-200 hover:bg-brand/30"
-          >
-            <UserCheck className="h-3.5 w-3.5" />
-            Check in
-          </Link>
-          <Link
-            href={`/invitations?visitorEmail=${encodeURIComponent(visitor.email)}`}
-            aria-label={`Schedule a visit for ${visitor.name}`}
-            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-surface-border bg-surface px-2.5 text-xs font-semibold text-text hover:bg-surface-hover"
-          >
-            <Calendar className="h-3.5 w-3.5" />
-            Invite
-          </Link>
-        </>
-      )}
-      <Link
-        href={`/visitors/${visitor.id}`}
-        className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-surface-border bg-surface px-2.5 text-xs font-semibold text-text hover:bg-surface-hover"
-      >
-        <Eye className="h-3.5 w-3.5" />
-        Profile
-      </Link>
-      <button
-        type="button"
-        onClick={() => handleOpenInspect(visitor)}
-        className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-surface-border bg-surface px-2.5 text-xs font-semibold text-text-muted hover:text-text"
-      >
-        <Eye className="h-3.5 w-3.5" />
-        Quick view
-      </button>
-      <button
-        type="button"
-        onClick={() => toggleBlacklist(visitor)}
-        aria-label={visitor.isBlacklisted ? `Remove ${visitor.name} from watchlist` : `Add ${visitor.name} to watchlist`}
-        className={`inline-flex min-h-9 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold ${
-          visitor.isBlacklisted
-            ? "border-rose-800 bg-rose-950 text-rose-200 hover:bg-rose-900"
-            : "border-surface-border bg-surface text-text-muted hover:text-amber-300"
-        }`}
-      >
-        {visitor.isBlacklisted ? <ShieldAlert className="h-3.5 w-3.5" /> : <ShieldCheck className="h-3.5 w-3.5" />}
-        {visitor.isBlacklisted ? "Watchlisted" : "Watchlist"}
-      </button>
-      {canManageVisitors && (
-        <button
-          type="button"
-          onClick={() => toggleRegularVendor(visitor)}
-          className="min-h-9 rounded-lg border border-surface-border bg-surface px-2.5 text-xs font-semibold text-text-muted hover:text-text"
-        >
-          {visitor.isRegularVendor ? "Regular vendor" : "Mark vendor"}
-        </button>
-      )}
-      {canDeleteVisitors && (
-        <button
-          type="button"
-          onClick={() =>
-            setDeleteDialog({
-              isOpen: true,
-              visitorId: visitor.id,
-              visitorName: visitor.name,
-              loading: false,
-            })
-          }
-          aria-label={`Delete ${visitor.name}`}
-          className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-rose-900/70 px-2.5 text-xs font-semibold text-rose-300 hover:bg-rose-950"
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-          Delete
-        </button>
-      )}
+  const renderActions = (visitor: VisitorItem) => {
+    const actions = getVisitorActionAvailability({ canManage: canManageVisitors, canInvite, canDelete: canDeleteVisitors, canManageBlacklist, isInside: visitor.isCheckedIn, hasActiveCheckIn: Boolean(visitor.activeCheckInId) });
+    return (
+    <div className="flex items-center justify-end gap-2 whitespace-nowrap" onClick={(event) => event.stopPropagation()}>
+      {actions.checkOut ? (
+        <Button variant="outline" className="min-h-10" onClick={() => void handleCheckout(visitor.activeCheckInId!, visitor.name)} disabled={checkingOutId === visitor.activeCheckInId}>
+          {checkingOutId === visitor.activeCheckInId ? <Loader2 aria-hidden="true" className="animate-spin" /> : <LogOut aria-hidden="true" />}{t("checkOut")}
+        </Button>
+      ) : actions.checkIn ? (
+        <Button asChild variant="primary" className="min-h-10" aria-label={t("checkInVisitor", { name: visitor.name })}>
+          <Link href={`/visitors/new?name=${encodeURIComponent(visitor.name)}&phone=${encodeURIComponent(visitor.phone)}&company=${encodeURIComponent(visitor.company ?? "")}`}><UserCheck aria-hidden="true" />{t("checkIn")}</Link>
+        </Button>
+      ) : null}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild><Button variant="outline" size="icon" className="min-h-10 min-w-10" aria-label={t("moreActionsFor", { name: visitor.name })}><Ellipsis aria-hidden="true" /></Button></DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-56">
+          <DropdownMenuItem onSelect={() => router.push(`/visitors/${visitor.id}`)}><Eye aria-hidden="true" />{t("profile")}</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => handleOpenInspect(visitor)}><Eye aria-hidden="true" />{t("quickView")}</DropdownMenuItem>
+          {actions.invite && <DropdownMenuItem onSelect={() => router.push(`/invitations?visitorEmail=${encodeURIComponent(visitor.email)}`)}><Calendar aria-hidden="true" />{t("invite")}</DropdownMenuItem>}
+          {actions.printBadge && <DropdownMenuItem onSelect={() => router.push(`/badge/${visitor.activeCheckInId}`)}><Printer aria-hidden="true" />{t("badge")}</DropdownMenuItem>}
+          {actions.toggleWatchlist && <DropdownMenuItem onSelect={() => void toggleBlacklist(visitor)}>{visitor.isBlacklisted ? <ShieldCheck aria-hidden="true" /> : <ShieldAlert aria-hidden="true" />}{visitor.isBlacklisted ? t("removeFromWatchlist", { name: visitor.name }) : t("addToWatchlist", { name: visitor.name })}</DropdownMenuItem>}
+          {actions.toggleVendor && <DropdownMenuItem onSelect={() => void toggleRegularVendor(visitor)}>{visitor.isRegularVendor ? t("vendorRemove") : t("markVendor")}</DropdownMenuItem>}
+          {actions.delete && <><DropdownMenuSeparator /><DropdownMenuItem onSelect={() => setDeleteDialog({ isOpen: true, visitorId: visitor.id, visitorName: visitor.name, loading: false })}><Trash2 aria-hidden="true" />{t("delete")}</DropdownMenuItem></>}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
-  );
+    );
+  };
 
   const columns: DataTableColumn<VisitorItem>[] = [
     {
       key: "visitor",
-      label: "Visitor",
+      label: t("visitor"),
+      className: "sticky left-0 z-[1] min-w-[16rem] bg-card",
+      sortValue: (visitor) => visitor.name,
       render: (visitor) => (
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-surface-border bg-surface text-sm font-bold text-brand-300">
-            {visitor.avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={visitor.avatarUrl} alt="" className="h-full w-full object-cover" />
-            ) : (
-              visitor.name.charAt(0).toUpperCase()
-            )}
-          </div>
+          <UserAvatar name={visitor.name} src={visitor.avatarUrl ?? undefined} size="md" seed={visitor.id} />
           <div className="min-w-0">
-            <Link href={`/visitors/${visitor.id}`} className="font-semibold text-text hover:text-brand-300">
+            <button type="button" onClick={(event) => { event.stopPropagation(); handleOpenInspect(visitor); }} className="block max-w-52 truncate text-left font-semibold text-foreground hover:text-primary" title={visitor.name}>
               {visitor.name}
-            </Link>
-            <p className="text-xs text-text-muted">{visitor.company}</p>
-            <p className="break-all text-xs text-text-muted">{visitor.phone}</p>
+            </button>
+            {visitor.company && <p className="max-w-52 truncate text-xs text-muted-foreground" title={visitor.company}>{visitor.company}</p>}
+            <p className="max-w-52 truncate text-xs tabular-nums text-muted-foreground" title={visitor.phone}>{visitor.phone}</p>
           </div>
         </div>
       ),
     },
     {
       key: "type",
-      label: "Type",
-      render: (visitor) => <span className="font-medium text-text">{visitor.typeName}</span>,
+      label: t("type"),
+      className: "min-w-32 whitespace-nowrap",
+      sortValue: (visitor) => visitor.typeName ?? "",
+      render: (visitor) => visitor.typeName ? <StatusPill tone="info">{visitor.typeName}</StatusPill> : null,
     },
     {
       key: "host",
-      label: "Host",
-      render: (visitor) => (
+      label: t("host"),
+      className: "min-w-40 whitespace-nowrap",
+      sortValue: (visitor) => visitor.hostName ?? "",
+      render: (visitor) => visitor.hostName ? (
         <div>
-          <span className="font-medium text-text">{visitor.hostName}</span>
-          {visitor.checkInTime && <p className="mt-1 text-xs text-text-muted">Arrived {visitor.checkInTime}</p>}
+          <span className="font-medium text-foreground">{visitor.hostName}</span>
+          {visitor.checkInTime && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              {t("arrivedAt", { time: visitor.checkInTime })}
+            </p>
+          )}
         </div>
-      ),
+      ) : null,
     },
     {
       key: "status",
-      label: "Status",
+      label: t("status"),
+      className: "min-w-36 whitespace-nowrap",
       render: (visitor) => (
         <div className="space-y-1">
-          <StatusPill tone={visitor.isCheckedIn ? "success" : "neutral"}>
-            {visitor.isCheckedIn ? "Inside" : "Checked out"}
-          </StatusPill>
+          {visitor.visitStatus && <VisitorStatusPill status={visitor.visitStatus} label={visitor.visitStatus === "OVERSTAYED" ? t("overstay") : visitor.isCheckedIn ? t("inside") : t("checkedOut")} />}
           {visitor.isCheckedIn && visitor.activeBadgeNumber && (
-            <p className="font-mono text-xs text-text-muted">{visitor.activeBadgeNumber}</p>
+            <p className="font-mono text-xs text-muted-foreground">{visitor.activeBadgeNumber}</p>
           )}
-          {visitor.isBlacklisted && <StatusPill tone="danger">Watchlisted</StatusPill>}
+          {visitor.isBlacklisted && <VisitorStatusPill status="WATCHLISTED" label={t("watchlisted")} />}
         </div>
       ),
     },
     {
       key: "id-proof",
-      label: "ID proof",
+      label: t("idProof"),
+      className: "min-w-44 whitespace-nowrap",
       render: (visitor) => (
-        <span className="text-xs text-text-muted">
+        <span className={`inline-flex items-center gap-1.5 text-xs ${visitor.idProofType ? "text-muted-foreground" : "text-warning"}`}>
+          {visitor.idProofType ? <ShieldCheck aria-hidden="true" className="h-4 w-4 shrink-0" /> : <ShieldAlert aria-hidden="true" className="h-4 w-4 shrink-0" />}
           {visitor.idProofType
-            ? `${visitor.idProofType}: ${visitor.idProofNumber || "Verified"}`
-            : "Not on file"}
+            ? `${visitor.idProofType}${visitor.idProofNumber ? `: ${visitor.idProofNumber}` : ""}`
+            : t("notOnFile")}
         </span>
       ),
     },
+    { key: "last-visit", label: t("lastVisit"), className: "min-w-36 whitespace-nowrap tabular-nums", sortValue: (visitor) => visitor.lastVisitAt ?? "", render: (visitor) => visitor.lastVisitAt ? <time dateTime={visitor.lastVisitAt}>{new Date(visitor.lastVisitAt).toLocaleDateString(locale)}</time> : null },
     {
       key: "actions",
-      label: "Actions",
-      className: "text-right",
+      label: t("actions"),
+      className: "sticky right-0 z-[1] min-w-32 bg-card",
       render: (visitor) => renderActions(visitor),
     },
   ];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
+      {(watchlistCount > 0 || vipCount > 0) && (
+        <div role="status" className="flex items-center gap-3 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-sm">
+          <ShieldAlert aria-hidden="true" className="h-4 w-4 shrink-0 text-warning" />
+          <p className="text-foreground">{watchlistCount > 0 ? t("priorityWatchlist", { count: watchlistCount, vipCount }) : t("priorityVipOnly", { count: vipCount })}</p>
+        </div>
+      )}
+
       <DataTable
-        key={`${activeTab}:${selectedType}`}
+        key={`${activeTab}:${selectedType}:${selectedHost}:${selectedFromDate?.toISOString() ?? ""}:${selectedToDate?.toISOString() ?? ""}`}
         rows={filteredVisitors}
         columns={columns}
         getRowKey={(visitor) => visitor.id}
         renderMobileCard={(visitor) => (
-          <div className="space-y-3">
+          <div className="space-y-4">
             <div className="flex min-w-0 items-start gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-surface-border bg-surface text-sm font-bold text-brand-300">
-                {visitor.avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={visitor.avatarUrl} alt="" className="h-full w-full object-cover" />
-                ) : (
-                  visitor.name.charAt(0).toUpperCase()
-                )}
-              </div>
+              <UserAvatar name={visitor.name} src={visitor.avatarUrl ?? undefined} size="md" seed={visitor.id} />
               <div className="min-w-0 flex-1">
-                <Link href={`/visitors/${visitor.id}`} className="font-semibold text-text hover:text-brand-300">
+                <button type="button" onClick={(event) => { event.stopPropagation(); handleOpenInspect(visitor); }} className="max-w-full truncate text-left font-semibold text-foreground hover:text-primary">
                   {visitor.name}
-                </Link>
-                <p className="break-words text-sm text-text-muted">{visitor.company}</p>
-                <p className="break-all text-xs text-text-muted">{visitor.phone}</p>
+                </button>
+                {visitor.company && <p className="truncate text-sm text-muted-foreground">{visitor.company}</p>}
+                <p className="truncate text-xs tabular-nums text-muted-foreground">{visitor.phone}</p>
               </div>
-              <StatusPill tone={visitor.isCheckedIn ? "success" : "neutral"}>
-                {visitor.isCheckedIn ? "Inside" : "Out"}
-              </StatusPill>
+              {visitor.visitStatus && <VisitorStatusPill status={visitor.visitStatus} label={visitor.visitStatus === "OVERSTAYED" ? t("overstay") : visitor.isCheckedIn ? t("inside") : t("checkedOut")} />}
             </div>
             <dl className="grid grid-cols-2 gap-3 text-sm">
-              <div>
-                <dt className="text-xs text-text-muted">Host</dt>
-                <dd className="mt-0.5 break-words text-text">{visitor.hostName}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-text-muted">Visitor type</dt>
-                <dd className="mt-0.5 break-words text-text">{visitor.typeName}</dd>
-              </div>
+              {visitor.hostName && <div>
+                <dt className="text-xs text-muted-foreground">{t("host")}</dt>
+                <dd className="mt-0.5 truncate text-foreground">{visitor.hostName}</dd>
+              </div>}
+              {visitor.typeName && <div>
+                <dt className="text-xs text-muted-foreground">{t("type")}</dt>
+                <dd className="mt-0.5 truncate text-foreground">{visitor.typeName}</dd>
+              </div>}
               {visitor.idProofType && (
                 <div className="col-span-2">
-                  <dt className="text-xs text-text-muted">ID proof</dt>
-                  <dd className="mt-0.5 break-words text-text">{visitor.idProofType}: {visitor.idProofNumber || "Verified"}</dd>
+                  <dt className="text-xs text-muted-foreground">{t("idProof")}</dt>
+                  <dd className="mt-0.5 break-words text-foreground">
+                    {visitor.idProofType}{visitor.idProofNumber ? `: ${visitor.idProofNumber}` : ""}
+                  </dd>
                 </div>
               )}
             </dl>
             <div className="flex flex-wrap gap-2">
-              {visitor.isVip && <StatusPill tone="warning">VIP</StatusPill>}
-              {visitor.isBlacklisted && <StatusPill tone="danger">Watchlisted</StatusPill>}
-              {visitor.isRegularVendor && <StatusPill tone="info">Regular vendor</StatusPill>}
+              {visitor.isVip && <VisitorStatusPill status="VIP" label={t("vip")} />}
+              {visitor.isBlacklisted && <VisitorStatusPill status="WATCHLISTED" label={t("watchlisted")} />}
+              {visitor.isRegularVendor && <VisitorStatusPill status="REGULAR_VENDOR" label={t("regularVendor")} />}
             </div>
-            {renderActions(visitor, true)}
+            {renderActions(visitor)}
           </div>
         )}
+        onRowOpen={handleOpenInspect}
+        caption={t("tableCaption")}
+        hasActiveFilters={hasActiveFilters}
+        noResultsTitle={t("noMatchesTitle")}
+        noResultsDescription={t("noMatchesDescription")}
+        onClearFilters={() => { setSearchTerm(""); setSelectedType("ALL"); setSelectedHost(""); setSelectedFromDate(undefined); setSelectedToDate(undefined); setActiveTab("ALL"); }}
+        secondaryToolbar={<div role="group" aria-label={t("filterStatus")} className="flex flex-wrap gap-1 rounded-xl bg-muted/40 p-1">{([ ["ALL", t("allStatus", { count: visitors.length })], ["INSIDE", t("insideStatus", { count: insideCount })], ["BLACKLISTED", t("watchlistStatus", { count: watchlistCount })] ] as const).map(([tab, label]) => <Button key={tab} type="button" variant={activeTab === tab ? "secondary" : "ghost"} aria-pressed={activeTab === tab} onClick={() => setActiveTab(tab)} className="min-h-10 px-3">{label}</Button>)}</div>}
+        urlState
         searchValue={searchTerm}
         onSearchChange={setSearchTerm}
-        searchPlaceholder="Search visitor, phone, company, email, or badge"
-        filters={
-          <>
-            <div className="flex flex-wrap gap-1 rounded-lg border border-surface-border bg-surface p-1" aria-label="Filter visitors by presence or watchlist">
-              {([
-                ["ALL", `All (${visitors.length})`],
-                ["INSIDE", `Inside (${visitors.filter((visitor) => visitor.isCheckedIn).length})`],
-                ["BLACKLISTED", `Watchlist (${visitors.filter((visitor) => visitor.isBlacklisted).length})`],
-              ] as const).map(([tab, label]) => (
-                <button
-                  key={tab}
-                  type="button"
-                  aria-pressed={activeTab === tab}
-                  onClick={() => setActiveTab(tab)}
-                  className={`min-h-9 rounded-md px-2.5 text-xs font-semibold ${
-                    activeTab === tab ? "bg-brand text-white" : "text-text-muted hover:text-text"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <label className="sr-only" htmlFor="visitor-type-filter">Filter by visitor type</label>
-            <select
-              id="visitor-type-filter"
-              value={selectedType}
-              onChange={(event) => setSelectedType(event.target.value)}
-              className="min-h-11 max-w-full rounded-lg border border-surface-border bg-surface px-3 text-sm text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
-            >
-              <option value="ALL">All visitor types</option>
-              {visitorTypes.map((type) => <option key={type.id} value={type.name}>{type.name}</option>)}
-            </select>
-          </>
-        }
-        emptyTitle={visitors.length === 0 ? "No visitors yet" : "No visitors match these filters"}
-        emptyDescription={
-          visitors.length === 0
-            ? "Register a walk-in or invite a visitor to get started."
-            : "Try another name, visitor type, or status filter."
-        }
+        searchPlaceholder={t("searchPlaceholder")}
+        filters={<>
+          <Popover><PopoverTrigger asChild><Button type="button" variant="outline" className="min-h-10"><SlidersHorizontal aria-hidden="true" className="h-4 w-4" />{t("filters")}</Button></PopoverTrigger><PopoverContent align="end" className="max-h-[80vh] w-[min(24rem,calc(100vw-2rem))] space-y-4 overflow-y-auto p-4">
+            <div className="space-y-2"><h3 className="text-sm font-semibold">{t("typeFilter")}</h3><Select value={selectedType} onValueChange={setSelectedType}><SelectTrigger aria-label={t("typeFilter")}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ALL">{t("allTypes")}</SelectItem>{visitorTypes.map((type) => <SelectItem key={type.id} value={type.id}>{type.name}</SelectItem>)}</SelectContent></Select></div>
+            <div className="space-y-2"><h3 className="text-sm font-semibold">{t("hostFilter")}</h3><Command><CommandInput aria-label={t("searchHosts")} placeholder={t("searchHosts")}/><CommandList><CommandEmpty>{t("noHostMatches")}</CommandEmpty><CommandItem value="all" onSelect={() => setSelectedHost("")}>{t("allHosts")}</CommandItem>{hosts.map((host) => <CommandItem key={host} value={host} onSelect={() => setSelectedHost(host)}>{host}</CommandItem>)}</CommandList></Command></div>
+            <div className="space-y-2"><h3 className="text-sm font-semibold">{t("lastVisitDateFilter")}</h3><DateRangePicker label={t("lastVisitDateFilter")} from={selectedFromDate} to={selectedToDate} locale={locale} onChange={(range) => { setSelectedFromDate(range?.from); setSelectedToDate(range?.to); }} labels={{ today: t("today"), lastDays: (count) => t("lastDays", { count }), custom: t("custom"), clear: t("clearDate") }} /></div>
+          </PopoverContent></Popover>
+          {hasActiveFilters && <div className="flex flex-wrap items-center gap-1.5">
+            {searchTerm && <Button size="sm" variant="secondary" onClick={() => setSearchTerm("")}>{t("searchChip", { value: searchTerm })}<X aria-hidden="true" className="h-3.5 w-3.5" /></Button>}
+            {selectedType !== "ALL" && <Button size="sm" variant="secondary" onClick={() => setSelectedType("ALL")}>{visitorTypes.find((type) => type.id === selectedType)?.name}<X aria-hidden="true" className="h-3.5 w-3.5" /></Button>}
+            {selectedHost && <Button size="sm" variant="secondary" onClick={() => setSelectedHost("")}>{selectedHost}<X aria-hidden="true" className="h-3.5 w-3.5" /></Button>}
+            {(selectedFromDate || selectedToDate) && <Button size="sm" variant="secondary" onClick={() => { setSelectedFromDate(undefined); setSelectedToDate(undefined); }}>{selectedFromDate?.toLocaleDateString(locale)} – {selectedToDate?.toLocaleDateString(locale)}<X aria-hidden="true" className="h-3.5 w-3.5" /></Button>}
+            {activeTab !== "ALL" && <Button size="sm" variant="secondary" onClick={() => setActiveTab("ALL")}>{activeTab === "INSIDE" ? t("inside") : t("watchlisted")}<X aria-hidden="true" className="h-3.5 w-3.5" /></Button>}
+            <Button size="sm" variant="ghost" onClick={() => { setSearchTerm(""); setSelectedType("ALL"); setSelectedHost(""); setSelectedFromDate(undefined); setSelectedToDate(undefined); setActiveTab("ALL"); }}>{t("clearAll")}</Button>
+          </div>}
+        </>}
+        emptyTitle={visitors.length === 0 ? t("emptyTitle") : t("noMatchesTitle")}
+        emptyDescription={visitors.length === 0 ? t("emptyDescription") : t("noMatchesDescription")}
       />
-
-      {/* Inspect Visitor Modal */}
-      {inspectVisitor && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="glass-card max-w-md w-full rounded-2xl border border-indigo-500/30 p-6 shadow-2xl relative animate-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
+      <Sheet
+        open={Boolean(inspectVisitor)}
+        onOpenChange={(open) => {
+          if (!open) setInspectVisitor(null);
+        }}
+      >
+        {inspectVisitor && (
+          <SheetContent side="right" className="w-full overflow-y-auto border-border bg-card p-5 sm:max-w-xl sm:p-6">
+            <SheetHeader className="pr-8 text-left">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-700 to-indigo-900 text-white flex items-center justify-center font-bold text-sm">
-                  {inspectVisitor.name.charAt(0).toUpperCase()}
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-white">{inspectVisitor.name}</h3>
-                  <p className="text-xs text-indigo-400">{inspectVisitor.company}</p>
+                <UserAvatar name={inspectVisitor.name} src={inspectVisitor.avatarUrl ?? undefined} size="lg" seed={inspectVisitor.id} />
+                <div className="min-w-0">
+                  <SheetTitle className="truncate text-foreground">{inspectVisitor.name}</SheetTitle>
+                  {inspectVisitor.company && <SheetDescription className="truncate">{inspectVisitor.company}</SheetDescription>}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setInspectVisitor(null)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+              <div className="flex flex-wrap gap-2 pt-1">
+                {inspectVisitor.visitStatus && <VisitorStatusPill status={inspectVisitor.visitStatus} label={inspectVisitor.visitStatus === "OVERSTAYED" ? t("overstay") : inspectVisitor.isCheckedIn ? t("inside") : t("checkedOut")} />}
+                {inspectVisitor.isVip && <VisitorStatusPill status="VIP" label={t("vip")} />}
+                {inspectVisitor.isBlacklisted && <VisitorStatusPill status="WATCHLISTED" label={t("watchlisted")} />}
+                {inspectVisitor.isRegularVendor && <VisitorStatusPill status="REGULAR_VENDOR" label={t("regularVendor")} />}
+              </div>
+            </SheetHeader>
 
-            {/* Modal Tabs */}
-            <div className="flex border-b border-slate-800 mb-4">
-              <button
+            <div
+              role="tablist"
+              aria-label={t("quickViewSections")}
+              className="flex gap-2 border-b border-border"
+            >
+              <Button
                 type="button"
+                role="tab"
+                id="visitor-profile-tab"
+                aria-selected={inspectTab === "profile"}
+                aria-controls="visitor-profile-panel"
+                variant={inspectTab === "profile" ? "secondary" : "ghost"}
                 onClick={() => setInspectTab("profile")}
-                className={`px-3 py-1.5 text-xs font-bold border-b-2 transition-colors ${
-                  inspectTab === "profile"
-                    ? "border-indigo-500 text-indigo-400"
-                    : "border-transparent text-slate-400 hover:text-slate-200"
-                }`}
+                className="min-h-11 rounded-b-none"
               >
-                Profile Details
-              </button>
-              <button
+                {t("profileDetails")}
+              </Button>
+              <Button
                 type="button"
+                role="tab"
+                id="visitor-documents-tab"
+                aria-selected={inspectTab === "documents"}
+                aria-controls="visitor-documents-panel"
+                variant={inspectTab === "documents" ? "secondary" : "ghost"}
                 onClick={() => setInspectTab("documents")}
-                className={`px-3 py-1.5 text-xs font-bold border-b-2 transition-colors flex items-center gap-1.5 ${
-                  inspectTab === "documents"
-                    ? "border-indigo-500 text-indigo-400"
-                    : "border-transparent text-slate-400 hover:text-slate-200"
-                }`}
+                className="min-h-11 rounded-b-none"
               >
-                <span>Documents</span>
-                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-slate-800 text-slate-300 font-mono">
+                <FileText aria-hidden="true" />
+                {t("documents")}
+                <span className="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums text-muted-foreground">
                   {visitorDocs.length}
                 </span>
-              </button>
+              </Button>
             </div>
 
             {inspectTab === "profile" ? (
-              <div className="space-y-2.5 text-xs">
-                <div className="flex items-center justify-between py-1.5 border-b border-slate-800/80">
-                  <span className="text-slate-400 flex items-center gap-1.5">
-                    <Mail className="w-3.5 h-3.5 text-slate-500" /> Email
+              <div
+                id="visitor-profile-panel"
+                role="tabpanel"
+                aria-labelledby="visitor-profile-tab"
+                className="space-y-3"
+              >
+                <div className="flex items-center justify-between gap-4 border-b border-border py-2">
+                  <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Mail aria-hidden="true" className="h-4 w-4" /> {t("email")}
                   </span>
-                  <span className="text-white font-medium">{inspectVisitor.email}</span>
+                  <span className="flex min-w-0 items-center gap-2"><span className="max-w-56 truncate text-right text-sm font-medium text-foreground">{inspectVisitor.email}</span><Button type="button" size="icon" variant="ghost" className="h-9 w-9 shrink-0" aria-label={t("copyEmail")} onClick={() => void navigator.clipboard.writeText(inspectVisitor.email)}><Copy aria-hidden="true" className="h-4 w-4" /></Button></span>
                 </div>
-                <div className="flex items-center justify-between py-1.5 border-b border-slate-800/80">
-                  <span className="text-slate-400 flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5 text-slate-500" /> Phone
+                <div className="flex items-center justify-between gap-4 border-b border-border py-2">
+                  <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Phone aria-hidden="true" className="h-4 w-4" /> {t("phone")}
                   </span>
-                  <span className="text-white font-mono">{inspectVisitor.phone}</span>
+                  <span className="flex items-center gap-2"><span className="text-right text-sm font-medium tabular-nums text-foreground">{inspectVisitor.phone}</span><Button type="button" size="icon" variant="ghost" className="h-9 w-9 shrink-0" aria-label={t("copyPhone")} onClick={() => void navigator.clipboard.writeText(inspectVisitor.phone)}><Copy aria-hidden="true" className="h-4 w-4" /></Button></span>
                 </div>
-                <div className="flex items-center justify-between py-1.5 border-b border-slate-800/80">
-                  <span className="text-slate-400">Visitor Classification</span>
-                  <span
-                    className="px-2 py-0.5 rounded text-[10px] font-bold uppercase text-white"
-                    style={{ backgroundColor: inspectVisitor.typeColor }}
-                  >
-                    {inspectVisitor.typeName}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between py-1.5 border-b border-slate-800/80">
-                  <span className="text-slate-400">ID Proof Verification</span>
-                  <span className="text-slate-300 font-mono">
-                    {inspectVisitor.idProofType ? `${inspectVisitor.idProofType}: ${inspectVisitor.idProofNumber || "Verified"}` : "None on file"}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between py-1.5 border-b border-slate-800/80">
-                  <span className="text-slate-400">Current Campus Status</span>
-                  <span className={inspectVisitor.isCheckedIn ? "text-emerald-400 font-bold" : "text-slate-400"}>
-                    {inspectVisitor.isCheckedIn ? `Inside (Badge ${inspectVisitor.activeBadgeNumber || "Assigned"})` : "Checked Out"}
+                {inspectVisitor.typeName && <div className="flex items-center justify-between gap-4 border-b border-border py-2">
+                  <span className="text-sm text-muted-foreground">{t("visitorClassification")}</span>
+                  <StatusPill tone="info">{inspectVisitor.typeName}</StatusPill>
+                </div>}
+                <div className="flex items-center justify-between gap-4 border-b border-border py-2">
+                  <span className="text-sm text-muted-foreground">{t("idProofVerification")}</span>
+                  <span className="text-right text-sm text-foreground">
+                    {inspectVisitor.idProofType
+                      ? `${inspectVisitor.idProofType}${inspectVisitor.idProofNumber ? `: ${inspectVisitor.idProofNumber}` : ""}`
+                      : <span className="text-warning">{t("notOnFile")}</span>}
                   </span>
                 </div>
-                <div className="flex items-center justify-between py-1.5">
-                  <span className="text-slate-400">Security Clearance</span>
-                  <span className={inspectVisitor.isBlacklisted ? "text-rose-400 font-bold" : "text-emerald-400 font-semibold"}>
-                    {inspectVisitor.isBlacklisted ? `Flagged: ${inspectVisitor.blacklistReason || "Watchlisted"}` : "Cleared / Approved"}
+                {inspectVisitor.visitStatus && <div className="flex items-center justify-between gap-4 border-b border-border py-2">
+                  <span className="text-sm text-muted-foreground">{t("campusStatus")}</span>
+                  <span className="text-right text-sm text-foreground">
+                    {inspectVisitor.isCheckedIn
+                      ? <>{t("inside")}{inspectVisitor.activeBadgeNumber ? ` · ${inspectVisitor.activeBadgeNumber}` : ""}</>
+                      : t("checkedOut")}
                   </span>
+                </div>}
+                <div className="flex items-center justify-between gap-4 py-2">
+                  <span className="text-sm text-muted-foreground">{t("securityClearance")}</span>
+                  {inspectVisitor.isBlacklisted ? (
+                    <StatusPill tone="danger">
+                      {t("flaggedReason", {
+                        reason:
+                          inspectVisitor.blacklistReason === "Flagged for security review"
+                            ? t("securityReviewReason")
+                            : inspectVisitor.blacklistReason || t("watchlisted"),
+                      })}
+                    </StatusPill>
+                  ) : (
+                    <VisitorStatusPill status="NO_WATCHLIST_FLAG" label={t("notOnWatchlist")} />
+                  )}
                 </div>
               </div>
             ) : (
-              <div className="space-y-3 text-xs">
+              <div
+                id="visitor-documents-panel"
+                role="tabpanel"
+                aria-labelledby="visitor-documents-tab"
+                aria-busy={loadingDocs}
+                className="space-y-3"
+              >
                 {loadingDocs ? (
-                  <div className="py-8 text-center text-slate-400 flex items-center justify-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin text-indigo-400" />
-                    <span>Loading vault documents...</span>
+                  <div role="status" aria-label={t("documentsLoading")} aria-live="polite" className="space-y-3 rounded-xl bg-muted/40 px-4 py-6">
+                    <Skeleton className="h-5 w-2/3" />
+                    <Skeleton className="h-4 w-1/2" />
+                    <Skeleton className="h-12 w-full" />
                   </div>
                 ) : visitorDocsError ? (
-                  <div role="alert" className="space-y-3 rounded-xl border border-rose-800 bg-rose-950/30 p-4 text-sm text-rose-200">
-                    <p>{visitorDocsError}</p>
-                    <button
+                  <div
+                    role="alert"
+                    className="space-y-3 rounded-xl border border-destructive/30 bg-destructive/10 p-4"
+                  >
+                    <p className="text-sm text-foreground">{visitorDocsError}</p>
+                    <Button
                       type="button"
+                      variant="outline"
+                      className="min-h-11"
                       onClick={() => void fetchVisitorDocuments(inspectVisitor.id)}
-                      className="min-h-10 rounded-lg border border-rose-700 px-3 font-semibold hover:bg-rose-900/50"
                     >
-                      Try again
-                    </button>
+                      {t("retry")}
+                    </Button>
                   </div>
                 ) : visitorDocs.length === 0 ? (
-                  <div className="py-8 text-center text-slate-400">
-                    <FileText className="w-8 h-8 text-slate-600 mx-auto mb-2" />
-                    <p className="font-semibold text-white">No Documents on File</p>
-                    <p className="text-[11px] text-slate-500 mt-1">No signed NDAs or ID proofs uploaded for this visitor.</p>
-                  </div>
+                  <EmptyState
+                    icon={<FileText aria-hidden="true" className="h-6 w-6" />}
+                    title={t("documentsEmptyTitle")}
+                    description={t("documentsEmptyDescription")}
+                    className="rounded-xl bg-muted/30 py-8"
+                  />
                 ) : (
-                  <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                  <div className="max-h-64 space-y-2 overflow-y-auto">
                     {visitorDocs.map((doc) => (
-                      <div
+                      <article
                         key={doc.id}
-                        className="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between gap-2"
+                        className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/30 p-3"
                       >
                         <div className="min-w-0">
-                          <p className="font-bold text-white truncate">{doc.title}</p>
-                          <div className="flex items-center gap-2 mt-0.5">
-                            <span className="text-[10px] uppercase font-bold text-indigo-400">
-                              {doc.docType}
-                            </span>
-                            <span className="text-[10px] text-slate-500">
-                              {doc.expiryDate ? new Date(doc.expiryDate).toLocaleDateString() : "Permanent"}
-                            </span>
-                            <span className="text-[10px] px-1.5 py-0.2 rounded font-bold uppercase bg-emerald-950 text-emerald-400 border border-emerald-800/40">
-                              {doc.status || "VALID"}
-                            </span>
+                          <p className="truncate text-sm font-semibold text-foreground">{doc.title}</p>
+                          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <span className="text-xs font-semibold text-primary">{doc.docType}</span>
+                            {doc.expiryDate && <time className="text-xs text-muted-foreground" dateTime={doc.expiryDate}>{new Date(doc.expiryDate).toLocaleDateString(locale)}</time>}
+                    {doc.status && <VisitorStatusPill status={doc.status} label={doc.status} />}
                           </div>
                         </div>
-                        <button
+                        <Button
                           type="button"
+                          variant="outline"
+                          size="icon"
+                          className="min-h-11 min-w-11 shrink-0"
+                          aria-label={t("downloadDocument", { title: doc.title })}
+                          title={t("downloadDocument", { title: doc.title })}
                           onClick={async () => {
                             try {
-                              const r = await fetch(`/api/documents/${doc.id}/download`);
-                              const d = await r.json();
-                              if (d?.downloadUrl) {
-                                window.open(d.downloadUrl, "_blank");
+                              const response = await fetch(`/api/documents/${doc.id}/download`);
+                              const data = await response.json();
+                              if (data?.downloadUrl) {
+                                window.open(data.downloadUrl, "_blank");
                               } else {
-                                toast.info("Document verified in vault.");
+                                toast.info(t("documentVerified"));
                               }
                             } catch {
-                              toast.error("Failed to download");
+                              toast.error(t("downloadFailed"));
                             }
                           }}
-                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-indigo-950 text-slate-400 hover:text-indigo-300 transition-colors"
-                          title="Download Document"
                         >
-                          <Download className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+                          <Download aria-hidden="true" />
+                        </Button>
+                      </article>
                     ))}
                   </div>
                 )}
-                <div className="pt-2 text-right">
-                  <Link
-                    href="/documents"
-                    className="inline-flex items-center gap-1 text-[11px] text-indigo-400 hover:text-indigo-300 font-semibold"
-                  >
-                    Open Full Document Vault &rarr;
-                  </Link>
+              <div className="flex justify-end pt-1">
+                  <Button asChild variant="link" className="min-h-11">
+                    <Link href="/documents">{t("openDocumentVault")}</Link>
+                  </Button>
                 </div>
               </div>
             )}
 
-            <div className="pt-4 mt-2 border-t border-slate-800 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setInspectVisitor(null)}
-                className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs font-semibold"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+            <section aria-label={t("visitTimeline")} className="space-y-3 border-t border-border pt-4">
+              <h3 className="text-sm font-semibold text-foreground">{t("visitTimeline")}</h3>
+              {(inspectVisitor.lastVisits ?? []).length === 0 ? <p className="text-sm text-muted-foreground">{t("noVisitHistory")}</p> : <ol className="space-y-2">{inspectVisitor.lastVisits?.slice(0, 5).map((visit) => <li key={visit.id} className="flex items-start gap-3 text-sm"><span className="mt-1 h-2 w-2 rounded-full bg-primary" aria-hidden="true"/><div><p className="font-medium text-foreground">{visit.status === "OVERSTAYED" ? t("overstay") : visit.status === "CHECKED_IN" ? t("checkedInEvent") : visit.checkOutTime ? t("checkedOut") : t("arrivedEvent")}</p><time className="text-xs text-muted-foreground" dateTime={visit.checkInTime}>{new Date(visit.checkInTime).toLocaleString(locale)}</time>{visit.hostName && <p className="text-xs text-muted-foreground">{t("host")}: {visit.hostName}</p>}</div></li>)}</ol>}
+            </section>
+            <div className="border-t border-border pt-4">{renderActions(inspectVisitor)}</div>
 
-      {/* Confirmation Dialog (Zero Native Browser Confirm) */}
-      <ConfirmDialog
-        isOpen={deleteDialog.isOpen}
-        onClose={() => setDeleteDialog({ isOpen: false, visitorId: "", visitorName: "", loading: false })}
-        onConfirm={confirmDeleteVisitor}
-        title="Delete Visitor Record?"
-        description={`Are you sure you want to delete the visitor profile for "${deleteDialog.visitorName}"? All historical visit records linked to this visitor will be permanently removed.`}
-        confirmLabel="Delete Visitor"
-        variant="danger"
-        isLoading={deleteDialog.loading}
-      />
+          </SheetContent>
+        )}
+      </Sheet>
+
+      <AlertDialog open={deleteDialog.isOpen} onOpenChange={(open) => { if (!open && !deleteDialog.loading) setDeleteDialog({ isOpen: false, visitorId: "", visitorName: "", loading: false }); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("deleteDialogTitle", { name: deleteDialog.visitorName })}</AlertDialogTitle>
+            <AlertDialogDescription>{t("deleteDialogDescription")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteDialog.loading}>{t("cancel")}</AlertDialogCancel>
+            <AlertDialogAction disabled={deleteDialog.loading} onClick={(event) => { event.preventDefault(); void confirmDeleteVisitor(); }} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">{deleteDialog.loading ? <><Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />{t("deleting")}</> : t("deleteVisitorAction")}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

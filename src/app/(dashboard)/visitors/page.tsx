@@ -2,23 +2,26 @@ import React from "react";
 import prisma from "@/lib/db";
 import { can, requirePagePermission } from "@/lib/rbac";
 import Link from "next/link";
-import { UserPlus, QrCode } from "lucide-react";
+import { UserPlus, Mail } from "lucide-react";
 import { formatTime } from "@/lib/utils";
 import { VisitorsClientList } from "./VisitorsClientList";
 import { maskIdNumber } from "@/lib/preregistration";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { NextStepHint } from "@/components/ui/NextStepHint";
+import { getTranslations } from "next-intl/server";
+import { Button } from "@/components/ui/Button";
+import { isActiveVisit } from "@/lib/visit-predicates";
 
 export const dynamic = "force-dynamic";
 
 export default async function VisitorsPage() {
+  const t = await getTranslations("visitorList");
   const user = await requirePagePermission("visitors.read");
   const orgId = user.organizationId;
 
   if (!orgId) {
     return (
-      <div className="p-8 text-center text-slate-400">
-        No organization associated with this account.
+      <div className="rounded-xl border border-border bg-card p-8 text-center text-muted-foreground">
+        {t("noOrganization")}
       </div>
     );
   }
@@ -29,8 +32,10 @@ export default async function VisitorsPage() {
       visitorType: true,
       checkIns: {
         orderBy: { checkInTime: "desc" },
-        take: 1,
+      take: 5,
+        where: { deletedAt: null },
         include: {
+          checkOut: true,
           hostEmployee: {
             include: { user: true, office: true },
           },
@@ -46,70 +51,66 @@ export default async function VisitorsPage() {
 
   const formattedVisitors = visitors.map((v) => {
     const latest = v.checkIns[0];
-    const isCheckedIn = latest?.status === "CHECKED_IN";
+    const isCheckedIn = latest ? isActiveVisit(latest.status, latest.checkOut?.checkOutTime) : false;
 
     return {
       id: v.id,
+      visitorTypeId: v.visitorTypeId,
       name: v.name,
       email: v.email,
       phone: v.phone,
-      company: v.company || "Guest",
+      company: v.company,
       avatarUrl: v.avatarUrl,
       idProofType: v.idProofType,
       idProofNumber:
         v.idProofNumberMasked ||
         (v.idProofNumber
           ? v.idProofNumber.includes(":")
-            ? "Stored securely"
+            ? t("storedSecurely")
             : maskIdNumber(v.idProofNumber)
           : null),
       isBlacklisted: v.isBlacklisted,
       isVip: v.isVip,
       isRegularVendor: v.isRegularVendor,
       blacklistReason: v.blacklistReason,
-      typeName: v.visitorType?.name || "General",
-      typeColor: v.visitorType?.badgeColor || "#6366f1",
+      typeName: v.visitorType?.name ?? null,
       isCheckedIn,
+      visitStatus: latest?.status ?? null,
       activeCheckInId: isCheckedIn && latest ? latest.id : null,
       activeBadgeNumber: isCheckedIn && latest ? latest.badgeNumber : null,
       checkInTime: latest ? formatTime(latest.checkInTime) : null,
-      hostName: latest?.hostEmployee?.user?.name || "None",
+      lastVisitAt: latest?.checkInTime.toISOString() ?? null,
+      hostName: latest?.hostEmployee?.user?.name ?? null,
+      lastVisits: v.checkIns.map((checkIn) => ({
+        id: checkIn.id,
+        checkInTime: checkIn.checkInTime.toISOString(),
+        checkOutTime: checkIn.checkOut?.checkOutTime?.toISOString() ?? null,
+        status: checkIn.status,
+        badgeNumber: checkIn.badgeNumber,
+        hostName: checkIn.hostEmployee?.user?.name ?? null,
+      })),
     };
   });
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Visitor directory"
-        description="Find guests, check who is on site, and review their visit history."
+        title={t("title")}
+        description={t("description")}
         actions={
           <>
-          <Link
-            href="/checkin"
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-surface-border bg-surface px-4 py-2 text-sm font-semibold text-text hover:bg-surface-hover"
-          >
-            <QrCode aria-hidden="true" className="h-4 w-4 text-brand-300" />
-            Check-in desk
-          </Link>
-          <Link
-            href="/visitors/new"
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white shadow-glow-sm hover:bg-brand-500"
-          >
-            <UserPlus aria-hidden="true" className="h-4 w-4" />
-            Register walk-in
-          </Link>
+            {can(user, "visitors.write") && <Button asChild className="min-h-11"><Link href="/visitors/new"><UserPlus aria-hidden="true" className="h-4 w-4" />{t("registerWalkin")}</Link></Button>}
+            {can(user, "invitations.create") && <Button asChild variant="outline" className="min-h-11"><Link href="/invitations/new"><Mail aria-hidden="true" className="h-4 w-4" />{t("inviteVisitor")}</Link></Button>}
           </>
         }
       />
-      <NextStepHint href="/invitations/new" actionLabel="Invite a visitor">
-        Send a visitor an invitation; they can complete their details before arriving.
-      </NextStepHint>
-
       <VisitorsClientList
         initialVisitors={formattedVisitors}
         visitorTypes={visitorTypes}
         canManageVisitors={can(user, "visitors.write")}
         canDeleteVisitors={can(user, "visitors.delete")}
+        canManageBlacklist={can(user, "blacklist.manage")}
+        canInvite={can(user, "invitations.create")}
       />
     </div>
   );

@@ -31,8 +31,8 @@ Audit date: 2026-11-24. This is a static code audit; no browser/E2E run was perf
 | Item | Status | Code evidence and exact gap | Estimate |
 |---|---|---|---:|
 | Cookie-based next-intl wiring without locale URL prefixes | DONE | `next.config.ts` installs `src/i18n/request.ts`; request locale resolution reads `NEXT_LOCALE`, user/org preference, and Accept-Language. `src/middleware.ts` does not add locale path prefixes. | — |
-| en/gu/hi message parity and CI check | DONE | `scripts/check-i18n.ts` compares key parity/placeholders; `.github/workflows/i18n-check.yml` runs `pnpm i18n:check`. The check now passes with 3 locales and 638 keys. | — |
-| Header language control | PARTIAL | `src/components/layout/Header.tsx` renders a “Language” button, but its handler only closes the menu; it has no picker or locale persistence. | S |
+| en/gu/hi message parity and CI check | DONE | `scripts/check-i18n.ts` compares key parity/placeholders; `.github/workflows/i18n-check.yml` runs `pnpm i18n:check`. The latest check passes with 3 locales and 963 message keys. | — |
+| Header language control | PARTIAL | R2 adds a translated English/ગુજરાતી/हिन्दी picker to `src/components/layout/Header.tsx`, persisting through the existing `/api/locale` endpoint and refreshing the router. Language selectors on login/register, kiosk, and pass remain absent. | S |
 | Language selector on login/register, kiosk, and pass | MISSING | `src/app/(auth)/login/page.tsx`, `src/app/(auth)/register/page.tsx`, `src/app/kiosk/KioskClientView.tsx`, and `src/app/pass/[token]/page.tsx` use translated messages or locale rendering but contain no functional language selector. | M |
 | Language selector on pre-registration and self-check-in | DONE | `src/app/preregister/[token]/PreRegistrationWizard.tsx` begins with a language step and persists locale. `src/app/self-checkin/SelfCheckinClient.tsx` has a locale selector that persists the choice. Static code verified. | — |
 | Share of user-facing strings still hard-coded | PARTIAL | Reproducible TypeScript AST lexical scan over 312 `.ts/.tsx` files in `src/app` and `src/components`: 1,867 literal JSX display sites vs 481 `t()`/`formatMessage()` calls under JSX, or **79.5% hard-coded** by this heuristic. It counts visible JSX text, literal child expressions, and literal placeholder/title/aria-label/aria-description/alt attributes; dynamic strings and wrapper translation helpers are not fully represented. Top 15 files are listed in Cross-check. Broad migration remains. | L |
@@ -80,7 +80,7 @@ The following 29 dashboard routes have neither a colocated `loading.tsx` nor `er
 
 `/`, `/analytics`, `/approvals`, `/audit-logs`, `/badge/[id]`, `/contractors`, `/deliveries`, `/desk/self-checkins`, `/documents`, `/employees`, `/feedback`, `/integrations`, `/invitations`, `/invitations/bulk`, `/invitations/group`, `/invitations/new`, `/invitations/series`, `/invitations/[id]/group`, `/meeting-rooms`, `/muster`, `/notifications`, `/notifications/email-preview`, `/organization`, `/parking`, `/preregistrations`, `/reports`, `/self-checkin/points`, `/settings`, `/visitors/new`.
 
-The five routes with both boundaries are `/checkin`, `/security`, `/visitors`, `/visitors/[id]`, and `/invitations/[id]`. Dashboard navigation in `src/components/layout/navigation.ts` includes the primary module routes, including Muster. Deep/detail and utility pages are reached by in-page links/actions rather than individual sidebar items. Mobile tabs in `src/components/layout/DashboardShell.tsx` are role-specific; only the SECURITY_GUARD tab set includes Muster.
+The five routes with both boundaries are `/checkin`, `/security`, `/visitors`, `/visitors/[id]`, and `/invitations/[id]`. Dashboard navigation in `src/components/layout/navigation.ts` includes the primary module routes, including Muster. Deep/detail and utility pages are reached by in-page links/actions rather than individual sidebar items. Mobile tabs in `src/components/layout/DashboardShell.tsx` are role-specific; the SECURITY_GUARD and default administrator tab sets include Muster.
 
 ### Largest files still using native buttons/inputs
 
@@ -111,6 +111,21 @@ This lexical inventory ranks `.tsx` files under `src/app` and `src/components` t
 - **Contractors and deliveries:** collection/list screens exist, but dynamic company/worker and delivery detail pages are absent even though related mutation APIs exist.
 - The P10-A, P10-D, P10-E, P10-F, P10-G, and P10-H areas have corresponding public/review/list/dashboard pages in the route inventory. Their missing subflows are captured above; this is not a claim that every end-to-end journey was browser-tested.
 - No original “23-module” checklist was found in the repository documentation or local session-history search. The route/API comparison here is therefore based on the checked-in App Router tree, navigation configuration, API routes, and the explicit P10-A–H scope, not an invented reconstruction of that list.
+
+## P11 R2 — Shell and Home dashboard
+
+| Area | Status | Evidence / remaining verification |
+|---|---|---|
+| Shared design-system guide | DONE | `docs/DESIGN_SYSTEM.md` documents tokens, primitives, usage rules, and the migration checklist. |
+| Dashboard shell and role-based navigation | IMPLEMENTED | Navigation/header/mobile tabs use translations and semantic tokens; role filtering, collapse persistence, emergency/offline panels, logout cleanup, and existing badge requests are preserved. |
+| Home dashboard role presentations | IMPLEMENTED | `/` uses extracted Admin, Guard, Receptionist, and Employee views with translated states, shared components, and tokenized charts. Existing fetch/polling behavior is retained. |
+| Locale picker | IMPLEMENTED | Header picker posts the existing `/api/locale` contract and refreshes on success; failures show an error toast. No API changes. |
+| Browser/axe acceptance | WRITTEN, NOT YET RUN | `tests/e2e/shell-dashboard.spec.ts` covers seeded roles, mobile navigation, themes, axe, and language switching. Run only with the dedicated guarded E2E database (see command in `docs/PROGRESS.md`). |
+
+Observation retained for follow-up: the shell requests `/api/approvals` and
+`/api/self-checkin/sessions` on route changes to compute badge counts for every role.
+This R2 work deliberately leaves that behavior unchanged; assess role-scoped or
+centralized badge fetching separately.
 
 ## Recommended order
 

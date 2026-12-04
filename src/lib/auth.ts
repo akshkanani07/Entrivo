@@ -5,6 +5,8 @@ import crypto from "crypto";
 import { cookies } from "next/headers";
 import { prisma } from "./db";
 import { CurrentUser, UserRole } from "@/types";
+import { debugTiming } from "./debug-timing";
+import { logger } from "./logger";
 
 const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET) {
@@ -152,6 +154,7 @@ export async function createDatabaseSession(
 }
 
 export async function getCurrentUser(): Promise<CurrentUser | null> {
+  const startedAt = performance.now();
   try {
     const cookieStore = await cookies();
     const token = cookieStore.get("entrivo_session_token")?.value;
@@ -189,7 +192,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
 
     if (sessionAge > absoluteLifetimeMs || idleDuration > idleTimeoutMs) {
       // Session has expired due to idle timeout or absolute lifetime cap
-      prisma.session.delete({ where: { id: dbSession.id } }).catch(() => {});
+      prisma.session.deleteMany({ where: { id: dbSession.id } }).catch(() => {});
       return null;
     }
 
@@ -224,15 +227,20 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
       termsAcceptedAt: user.termsAcceptedAt,
     };
   } catch (error) {
-    console.error("Error retrieving current user:", error);
+    logger.warn(
+      { errorType: error instanceof Error ? error.name : "UnknownError" },
+      "Unable to retrieve current user."
+    );
     return null;
+  } finally {
+    debugTiming("auth.getCurrentUser", performance.now() - startedAt);
   }
 }
 
 export async function revokeSession(sessionId: string): Promise<boolean> {
   try {
-    await prisma.session.delete({ where: { id: sessionId } });
-    return true;
+    const result = await prisma.session.deleteMany({ where: { id: sessionId } });
+    return result.count > 0;
   } catch {
     return false;
   }

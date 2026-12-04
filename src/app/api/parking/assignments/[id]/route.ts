@@ -8,7 +8,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { audit } from "@/services/audit/audit.service";
 import { notify } from "@/services/notifications/dispatcher";
 import { NotificationEvent } from "@/services/notifications/events";
-import { normalizePlateNumber } from "@/lib/parking";
+import { normalizePlateNumber } from "@/lib/plate";
 
 const releaseSchema = z.object({ action: z.literal("RELEASE") });
 
